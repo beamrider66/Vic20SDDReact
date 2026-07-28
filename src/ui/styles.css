@@ -206,6 +206,116 @@ select {
   border: 0;
 }
 
+.help-dialog {
+  width: min(72rem, calc(100vw - 2rem));
+  height: min(54rem, calc(100vh - 2rem));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #596784;
+  border-radius: 0.65rem;
+  color: #e7ebf3;
+  background: #191e29;
+  box-shadow: 0 1rem 4rem rgb(0 0 0 / 65%);
+}
+
+.help-dialog::backdrop {
+  background: rgb(5 7 12 / 72%);
+  backdrop-filter: blur(2px);
+}
+
+.help-dialog-shell {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.help-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #465066;
+  background: #202635;
+}
+
+.help-dialog-header strong {
+  font-size: 1rem;
+}
+
+.help-dialog-header button {
+  min-height: 2rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #596784;
+  border-radius: 0.35rem;
+  color: #eef1fb;
+  background: #2a3141;
+  cursor: pointer;
+}
+
+.help-content {
+  padding: clamp(1rem, 3vw, 2.25rem);
+  overflow: auto;
+  line-height: 1.6;
+}
+
+.help-content > * {
+  max-width: 68rem;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.help-content h1,
+.help-content h2,
+.help-content h3 {
+  color: #f4f6ff;
+  line-height: 1.25;
+}
+
+.help-content h1 {
+  margin-top: 0;
+  font-size: clamp(1.65rem, 4vw, 2.4rem);
+}
+
+.help-content h2 {
+  margin-top: 2.2rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid #3c465d;
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+}
+
+.help-content h3 {
+  margin-top: 1.5rem;
+  font-size: 1.08rem;
+}
+
+.help-content p,
+.help-content li {
+  color: #cbd3e3;
+}
+
+.help-content li + li {
+  margin-top: 0.3rem;
+}
+
+.help-content strong {
+  color: #f0f3ff;
+}
+
+.help-content code {
+  padding: 0.1rem 0.3rem;
+  border: 1px solid #3c465d;
+  border-radius: 0.25rem;
+  color: #d9e2ff;
+  background: #121721;
+}
+
+.help-content a {
+  color: #9eb5ff;
+}
+
 .layout-host {
   position: relative;
   min-height: 0;

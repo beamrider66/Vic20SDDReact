@@ -561,7 +561,7 @@ export function ScreenPanel({
       direction,
     )
     session.execute(
-      `Layout ${commands.length} sprite cells by ${direction}`,
+      `Layout ${commands.length} graphics cells by ${direction}`,
       { type: 'project/batch', commands },
     )
     const commandsByCell = new Map(
@@ -1152,7 +1152,7 @@ export function ScreenPanel({
                 type="button"
                 className={interactionMode === 'select' ? 'selected' : undefined}
                 aria-pressed={interactionMode === 'select'}
-                title="Select a rectangular cell range for clipboard and sprite operations"
+                title="Select a rectangular cell range for clipboard and graphics operations"
                 onClick={() => changeInteractionMode('select')}
               >
                 Select
@@ -1296,7 +1296,7 @@ export function ScreenPanel({
             disabled={selection === undefined}
             aria-haspopup="menu"
             aria-expanded={spritesMenu !== undefined}
-            title="Lay out or edit the selected cells as a sprite bitmap"
+            title="Lay out or edit the selected cells as graphics"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               if (spritesMenu !== undefined) {
@@ -1311,7 +1311,7 @@ export function ScreenPanel({
               })
             }}
           >
-            Sprites
+            Graphics
           </button>
         </div>
       </div>

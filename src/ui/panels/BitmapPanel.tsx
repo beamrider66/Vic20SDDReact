@@ -467,8 +467,8 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             <legend>Transforms</legend>
             <span>Flip</span>
             <div className="bitmap-transform-buttons two-column">
-              <button type="button" disabled={selection === undefined} title="Mirror selected pixels from left to right" onClick={() => handleOperation('flip-horizontal')}>Horizontal</button>
-              <button type="button" disabled={selection === undefined} title="Mirror selected pixels from top to bottom" onClick={() => handleOperation('flip-vertical')}>Vertical</button>
+              <button type="button" disabled={selection === undefined} title="Mirror selected pixels from left to right" onClick={() => handleOperation('flip-horizontal')}>Horz</button>
+              <button type="button" disabled={selection === undefined} title="Mirror selected pixels from top to bottom" onClick={() => handleOperation('flip-vertical')}>Vert</button>
               <button
                 type="button"
                 className="wide"
@@ -476,7 +476,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
                 title={canFlipMulticolour ? 'Reverse two-bit MC pixels' : 'MC flip requires an even, pair-aligned width'}
                 onClick={() => handleOperation('flip-horizontal-multicolour')}
               >
-                MC Horizontal
+                MC Horz
               </button>
             </div>
             <span>Shift (wrap)</span>

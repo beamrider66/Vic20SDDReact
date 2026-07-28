@@ -41,14 +41,14 @@ export function CharacterOperationsPanel({
             title="Mirror the character from left to right"
             onClick={() => onOperation('flip-horizontal')}
           >
-            Horizontal
+            Horz
           </button>
           <button
             type="button"
             title="Mirror the character from top to bottom"
             onClick={() => onOperation('flip-vertical')}
           >
-            Vertical
+            Vert
           </button>
         </div>
       </fieldset>

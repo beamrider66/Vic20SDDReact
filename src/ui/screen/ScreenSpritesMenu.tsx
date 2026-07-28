@@ -69,7 +69,7 @@ export function ScreenSpritesMenu({
       ref={menuRef}
       className="screen-sprites-menu"
       role="menu"
-      aria-label="Sprite selection operations"
+      aria-label="Graphics selection operations"
       style={{ left: position.x, top: position.y }}
     >
       <div className="screen-sprites-heading">

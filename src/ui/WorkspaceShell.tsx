@@ -31,6 +31,7 @@ import type { BitmapEditorConfig } from './bitmap/bitmapSelection'
 import { GlobalRegisterRuler } from './GlobalRegisterRuler'
 import { HistoryControls } from './HistoryControls'
 import { ProjectMenu } from './ProjectMenu'
+import { HelpButton } from './Help'
 
 export function WorkspaceShell() {
   const layoutRef = useRef<ILayoutApi>(null)
@@ -165,6 +166,7 @@ export function WorkspaceShell() {
           >
             Reset layout
           </button>
+          <HelpButton />
         </div>
       </header>
       <div

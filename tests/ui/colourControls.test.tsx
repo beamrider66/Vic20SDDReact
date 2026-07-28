@@ -112,7 +112,7 @@ describe('VIC colour controls', () => {
     for (const operation of ['Select All', 'Clear', 'Copy', 'Paste', 'Revert', 'Invert']) {
       expect(markup).toContain(`>${operation}<`)
     }
-    for (const operation of ['Horizontal', 'Vertical', 'MC Horizontal', 'Up', 'Down', 'Left', 'Right', '+90', '−90']) {
+    for (const operation of ['Horz', 'Vert', 'MC Horz', 'Up', 'Down', 'Left', 'Right', '+90', '−90']) {
       expect(markup).toContain(`>${operation}<`)
     }
     expect(markup).toContain('No pixel selection')
@@ -147,7 +147,7 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-label="Character bitmap operations"')
     for (const operation of [
       'Clear', 'Copy', 'Paste', 'Invert', 'Revert',
-      'Horizontal', 'Vertical', '+90', '−90',
+      'Horz', 'Vert', '+90', '−90',
       'Up', 'Down', 'Left', 'Right', 'Show grid',
     ]) {
       expect(markup).toContain(`>${operation}<`)
@@ -220,9 +220,9 @@ describe('VIC colour controls', () => {
     expect(markup.indexOf('aria-label="Screen cell multicolour"')).toBeLessThan(
       markup.indexOf('aria-label="Screen cell CHAR colour"'),
     )
-    expect(markup).toContain('>Sprites<')
+    expect(markup).toContain('>Graphics<')
     expect(markup.indexOf('aria-label="Screen cell CHAR colour"')).toBeLessThan(
-      markup.indexOf('>Sprites<'),
+      markup.indexOf('>Graphics<'),
     )
     expect(markup).not.toContain('aria-label="Pixel colour source"')
     expect(markup).not.toContain('>Hires<')

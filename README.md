@@ -29,6 +29,7 @@ until the character, screen, bitmap, and shared-window editors are proven.
 
 ## Documentation
 
+- [User help](docs/HELP.md)
 - [Migration plan](docs/MIGRATION_PLAN.md)
 - [Current migration status](docs/STATUS.md)
 - [Legacy feature matrix](docs/LEGACY_FEATURE_MATRIX.md)

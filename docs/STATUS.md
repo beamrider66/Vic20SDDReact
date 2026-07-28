@@ -72,6 +72,9 @@ The first Stage 4 bitmap slice is now integrated.
 - Made undo and redo available from work panels, including popouts.
 - Consolidated Undo and Redo into one compact global top-toolbar control instead
   of repeating large history buttons at the bottom of every work pane.
+- Added a top-toolbar Help dialog rendered directly from the durable user guide,
+  with Getting started first and complete workspace, editor, shortcut, file,
+  multi-window, hardware-model, and troubleshooting coverage.
 - Versioned and persisted layout independently from native project data.
 - Added a same-origin popout host and a recoverable default-layout reset.
 - Recorded the portal-based multi-window architecture decision.
@@ -110,8 +113,8 @@ The first Stage 4 bitmap slice is now integrated.
 - Moved large-screen viewport coordinates into a secondary disclosure.
 - Ported the complete legacy upper-case/graphics VIC-20 ROM into the hardware
   layer and verified it byte-for-byte against the original source.
-- Seeded standard new projects with editable ROM characters and a centered
-  starter screen. Legacy import uses the same ROM fallback before applying the
+- Seeded standard new projects with editable ROM characters and a top-left
+  READY starter screen. Legacy import uses the same ROM fallback before applying the
   character bytes actually present in the old file.
 - Made the profile-owned initial CHAR preview colour contrast with the initial
   Background register and warn when a user deliberately makes them equal.
@@ -218,7 +221,7 @@ The first Stage 4 bitmap slice is now integrated.
   cell cursor.
 - Split the Screen command surface into two compact rows to keep clipboard and
   cell-attribute controls visible without a long single-row scroll.
-- Added a `Sprites` dropdown immediately after Screen CHAR colour. Its legacy
+- Added a `Graphics` dropdown immediately after Screen CHAR colour. Its legacy
   Layout Rows and Layout Cols operations assign sequential character numbers
   from the displayed active character, wrap at the hardware character count,
   preserve the current Affects choices for colour/MC, and commit as one global
@@ -270,7 +273,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           134 tests pass
+npm.cmd test           159 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
