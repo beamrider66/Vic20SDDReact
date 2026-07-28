@@ -2,8 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createDefaultProject } from '../../src/domain/project'
 import { ProjectSessionProvider } from '../../src/state/ProjectSessionContext'
+import { EditorToolsProvider } from '../../src/state/EditorToolsContext'
 import { GlobalRegisterRuler } from '../../src/ui/GlobalRegisterRuler'
 import { PixelSourcePicker } from '../../src/ui/character/PixelSourcePicker'
+import { ScreenPanel } from '../../src/ui/panels/ScreenPanel'
 
 function renderWithProject(content: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -43,5 +45,18 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-pressed="true"')
     expect(markup).toContain('Border requires multicolour mode')
     expect(markup).toContain('AUX requires multicolour mode')
+  })
+
+  it('uses one horizontal Screen command row with stepper zoom', () => {
+    const markup = renderWithProject(
+      <EditorToolsProvider>
+        <ScreenPanel instanceId="screen-test" />
+      </EditorToolsProvider>,
+    )
+
+    expect(markup.match(/screen-toolbar-row/g)).toHaveLength(1)
+    expect(markup).toContain('aria-label="Zoom out"')
+    expect(markup).toContain('aria-label="Zoom in"')
+    expect(markup).not.toContain('type="range"')
   })
 })

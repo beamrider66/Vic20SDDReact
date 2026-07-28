@@ -416,14 +416,94 @@ select {
   font-size: 0.78rem;
 }
 
-.screen-command-bar {
-  display: grid;
-  grid-template-columns: minmax(10rem, 1fr) minmax(9rem, 1fr) auto;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+.screen-toolbar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.55rem;
+  padding: 0.55rem;
+  overflow-x: auto;
+  border: 1px solid #3d475d;
+  border-radius: 0.5rem;
+  background: #1b202b;
 }
 
-.screen-command-bar label,
+.screen-toolbar-row > * {
+  flex: none;
+}
+
+.screen-select-control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #aeb7ca;
+  font-size: 0.75rem;
+}
+
+.screen-select-control select {
+  width: 9rem;
+}
+
+.screen-select-control select,
+.zoom-stepper button,
+.screen-grid-control {
+  min-height: 2rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.35rem;
+  color: #e7ebf3;
+  background: #202635;
+}
+
+.screen-select-control select {
+  padding: 0.25rem 0.4rem;
+}
+
+.zoom-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #aeb7ca;
+  font-size: 0.75rem;
+}
+
+.zoom-stepper button {
+  width: 2rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+.zoom-stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zoom-stepper output {
+  min-width: 2rem;
+  color: #ffffff;
+  text-align: center;
+}
+
+.screen-grid-control {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.75rem;
+}
+
+.screen-toolbar-row .pixel-source-chooser {
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.screen-toolbar-row .paint-sources {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
 .viewport-controls label {
   display: grid;
   gap: 0.35rem;
@@ -431,8 +511,6 @@ select {
   font-size: 0.75rem;
 }
 
-.screen-command-bar input,
-.screen-command-bar select,
 .viewport-controls input {
   min-width: 0;
   min-height: 2.25rem;
@@ -441,33 +519,6 @@ select {
   border-radius: 0.4rem;
   color: #e7ebf3;
   background: #202635;
-}
-
-.screen-command-bar .checkbox-control {
-  display: flex;
-  align-items: center;
-  align-self: end;
-  min-height: 2.25rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #4a5670;
-  border-radius: 0.4rem;
-  background: #202635;
-}
-
-.screen-command-bar .checkbox-control input {
-  min-height: auto;
-}
-
-.active-cell-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 0.75rem;
-  padding: 0.65rem;
-  border: 1px solid #3d475d;
-  border-radius: 0.5rem;
-  background: #1b202b;
 }
 
 .active-character {

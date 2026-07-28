@@ -95,6 +95,8 @@ hardware-profile boundary.
   immediate stroke preview and one global undo entry per drag.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
   toggle; removed zoom and redundant Screen/Character panel title rows.
+- Combined the Screen selector, stepper zoom, Grid, Draw/Pick, active character,
+  Hires/MC, and colour-source controls into one responsive command row.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification
@@ -103,7 +105,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           53 tests pass
+npm.cmd test           54 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

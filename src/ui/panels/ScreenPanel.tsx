@@ -126,8 +126,8 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
 
   return (
     <section className="workspace-panel screen-panel" data-panel-instance={instanceId}>
-      <div className="screen-command-bar">
-        <label>
+      <div className="screen-toolbar-row">
+        <label className="screen-select-control">
           <span>Screen</span>
           <select
             value={activeScreenIndex}
@@ -138,17 +138,27 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             ))}
           </select>
         </label>
-        <label>
-          <span>Zoom {zoom}×</span>
-          <input
-            type="range"
-            min="1"
-            max="5"
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.currentTarget.value))}
-          />
-        </label>
-        <label className="checkbox-control">
+        <div className="zoom-stepper" aria-label="Screen zoom">
+          <span>Zoom</span>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            disabled={zoom === 1}
+            onClick={() => setZoom((current) => Math.max(1, current - 1))}
+          >
+            −
+          </button>
+          <output>{zoom}×</output>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            disabled={zoom === 5}
+            onClick={() => setZoom((current) => Math.min(5, current + 1))}
+          >
+            +
+          </button>
+        </div>
+        <label className="screen-grid-control">
           <input
             type="checkbox"
             checked={showGrid}
@@ -156,9 +166,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           />
           <span>Grid</span>
         </label>
-      </div>
-
-      <div className="active-cell-tools">
         <div className="mode-buttons" aria-label="Screen interaction mode">
           <button
             type="button"
@@ -199,13 +206,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             MC
           </button>
         </div>
+        <PixelSourcePicker
+          mode={tools.multicolour ? 'multicolour' : 'hires'}
+          characterColour={tools.characterColour}
+          onCharacterColourChange={tools.setCharacterColour}
+        />
       </div>
-
-      <PixelSourcePicker
-        mode={tools.multicolour ? 'multicolour' : 'hires'}
-        characterColour={tools.characterColour}
-        onCharacterColourChange={tools.setCharacterColour}
-      />
 
       <div className="screen-canvas-frame">
         <div
