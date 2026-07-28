@@ -161,6 +161,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         <label className="screen-grid-control">
           <input
             type="checkbox"
+            aria-label="Show screen grid"
             checked={showGrid}
             onChange={(event) => setShowGrid(event.currentTarget.checked)}
           />

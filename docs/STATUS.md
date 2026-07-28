@@ -99,6 +99,8 @@ hardware-profile boundary.
   Hires/MC, and colour-source controls into one responsive command row.
 - Made the rendered Screen fill its document pane at 1× while preserving aspect
   ratio; higher zoom steps expand from the fitted width for scrolling.
+- Kept the Screen grid enabled by default and reduced it to a fine neutral-grey
+  one-pixel overlay.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification

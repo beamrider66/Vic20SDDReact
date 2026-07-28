@@ -609,8 +609,8 @@ select {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, rgb(255 255 255 / 22%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 22%) 1px, transparent 1px);
+    linear-gradient(to right, rgb(126 134 148 / 28%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(126 134 148 / 28%) 1px, transparent 1px);
   background-size: var(--cell-width) var(--cell-height);
 }
 
