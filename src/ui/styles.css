@@ -559,6 +559,37 @@ select {
   cursor: pointer;
 }
 
+.paste-special-control {
+  display: flex;
+  min-height: 2rem;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid #4a5670;
+  border-radius: 999px;
+  background: #252c39;
+}
+
+.paste-special-control > span {
+  display: flex;
+  align-items: center;
+  padding: 0.3rem 0.65rem;
+  color: #aeb7ca;
+}
+
+.paste-special-control button {
+  padding: 0.3rem 0.65rem;
+  border: 0;
+  border-left: 1px solid #4a5670;
+  color: #cbd3e4;
+  background: transparent;
+  cursor: pointer;
+}
+
+.paste-special-control button:not(:disabled):hover {
+  color: #ffffff;
+  background: #35466f;
+}
+
 .screen-clipboard-controls button:disabled,
 .mode-buttons button:disabled {
   cursor: default;

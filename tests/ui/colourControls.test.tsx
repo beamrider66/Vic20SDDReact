@@ -73,6 +73,7 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('No selection')
     expect(markup).toContain('aria-label="Screen selection clipboard"')
     expect(markup).toContain('aria-label="Paste special"')
+    expect(markup).toContain('paste-special-control')
     expect(markup).toContain('>Cut<')
     expect(markup).toContain('>Copy<')
     expect(markup).toContain('>All<')

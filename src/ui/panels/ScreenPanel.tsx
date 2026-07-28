@@ -513,14 +513,14 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             >
               Copy
             </button>
-            <span>Paste</span>
             <div
-              className="mode-buttons"
+              className="paste-special-control"
               aria-label="Paste special"
               title={clipboard === undefined
                 ? 'Copy or cut a selection first'
                 : `${clipboard.columns}×${clipboard.rows} screen cells`}
             >
+              <span>Paste</span>
               <button
                 type="button"
                 disabled={selection === undefined || clipboard === undefined}
