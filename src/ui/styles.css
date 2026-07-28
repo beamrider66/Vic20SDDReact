@@ -375,6 +375,14 @@ select {
   line-height: 1.45;
 }
 
+.panel-subheading {
+  margin: 1.25rem 0 -0.5rem;
+  color: #cbd4e7;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .colour-collision-warning {
   margin: 0.5rem 0 0;
   color: #f0c36a;

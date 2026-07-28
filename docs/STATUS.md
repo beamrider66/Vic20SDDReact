@@ -85,6 +85,8 @@ hardware-profile boundary.
   when disabled.
 - Replaced repeated colour controls with a compact four-source chooser: global
   values are read-only there and only per-cell CHAR has a dropdown.
+- Positioned the focused character pixel editor above the character-set browser
+  so the primary edit surface remains visible first.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification

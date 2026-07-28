@@ -132,18 +132,6 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         </label>
       </div>
 
-      <CharacterPalette
-        mode={mode}
-        characterColour={characterColour}
-        selectedIndex={characterIndex}
-        onSelect={changeCharacterIndex}
-      />
-      {characterColour === project.registers.background && (
-        <p className="colour-collision-warning" role="status">
-          CHAR and BG are the same colour, so the character shapes are hidden.
-        </p>
-      )}
-
       <PixelSourcePicker
         mode={mode}
         selected={pixelSource}
@@ -151,12 +139,25 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         onChange={setPixelSource}
         onCharacterColourChange={changeCharacterColour}
       />
+      {characterColour === project.registers.background && (
+        <p className="colour-collision-warning" role="status">
+          CHAR and BG are the same colour, so the character shapes are hidden.
+        </p>
+      )}
       <CharacterPixelGrid
         characterIndex={characterIndex}
         mode={mode}
         source={pixelSource}
         characterColour={characterColour}
         pixelSize={zoom}
+      />
+
+      <h3 className="panel-subheading">Character set</h3>
+      <CharacterPalette
+        mode={mode}
+        characterColour={characterColour}
+        selectedIndex={characterIndex}
+        onSelect={changeCharacterIndex}
       />
 
       <p className="panel-hint">
