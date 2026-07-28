@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createFillSelectionCommands } from '../../src/ui/screen/fill'
+import {
+  createClearSelectionCommands,
+  createFillSelectionCommands,
+} from '../../src/ui/screen/fill'
 import { ALL_SCREEN_AFFECTS } from '../../src/ui/screen/affects'
 
 describe('screen selection fill', () => {
@@ -54,5 +57,22 @@ describe('screen selection fill', () => {
       character: 65,
       multicolour: true,
     }])
+  })
+
+  it('clears only the character index using the project background character', () => {
+    expect(createClearSelectionCommands('screen-0', [2, 7], 160)).toEqual([
+      {
+        type: 'screen/set-cell',
+        screenId: 'screen-0',
+        cellIndex: 2,
+        character: 160,
+      },
+      {
+        type: 'screen/set-cell',
+        screenId: 'screen-0',
+        cellIndex: 7,
+        character: 160,
+      },
+    ])
   })
 })

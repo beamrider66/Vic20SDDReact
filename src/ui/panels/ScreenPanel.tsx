@@ -70,7 +70,10 @@ import {
   type ScreenStrokePoint,
 } from '../screen/stroke'
 import { createScreenDrawCursor } from '../screen/cursor'
-import { createFillSelectionCommands } from '../screen/fill'
+import {
+  createClearSelectionCommands,
+  createFillSelectionCommands,
+} from '../screen/fill'
 import {
   SCREEN_ZOOM_STEPS,
   stepScreenZoom,
@@ -448,6 +451,21 @@ export function ScreenPanel({
         type: 'project/batch',
         commands,
       },
+    )
+  }
+
+  const clearSelection = () => {
+    if (selectedCellIndices.length === 0 || activeScreen === undefined) {
+      return
+    }
+    const commands = createClearSelectionCommands(
+      activeScreen.id,
+      selectedCellIndices,
+      project.backgroundCharacter,
+    )
+    session.execute(
+      `Clear ${selectedCellIndices.length} screen cells with character ${project.backgroundCharacter}`,
+      { type: 'project/batch', commands },
     )
   }
 
@@ -1031,6 +1049,14 @@ export function ScreenPanel({
               onClick={fillSelection}
             >
               Fill
+            </button>
+            <button
+              type="button"
+              disabled={selection === undefined}
+              title={`Fill selection with background character ${project.backgroundCharacter} while preserving colour and MC state`}
+              onClick={clearSelection}
+            >
+              Clear
             </button>
             <button
               className="screen-affects-trigger"

@@ -23,3 +23,16 @@ export function createFillSelectionCommands(
     }),
   }))
 }
+
+export function createClearSelectionCommands(
+  screenId: string,
+  cellIndices: readonly number[],
+  backgroundCharacter: number,
+): readonly SetScreenCellCommand[] {
+  return cellIndices.map((cellIndex) => ({
+    type: 'screen/set-cell',
+    screenId,
+    cellIndex,
+    character: backgroundCharacter,
+  }))
+}
