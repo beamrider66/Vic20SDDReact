@@ -62,6 +62,30 @@ describe('pervasive project history', () => {
     expect(history.project.characters[0]!.rows[0]).toBe(0)
   })
 
+  it('groups a dragged character stroke into one undo entry', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({ characterTemplate: 'blank' }),
+    )
+
+    history.execute('Paint character 0 stroke', {
+      type: 'project/batch',
+      commands: [0, 1, 2].map((column) => ({
+        type: 'character/paint-pixel' as const,
+        characterIndex: 0,
+        row: 0,
+        column,
+        mode: 'hires' as const,
+        source: 'character' as const,
+      })),
+    })
+
+    expect(history.project.characters[0]!.rows[0]).toBe(0b11100000)
+    expect(history.status.undoLabel).toBe('Paint character 0 stroke')
+    history.undo()
+    expect(history.project.characters[0]!.rows[0]).toBe(0)
+    expect(history.status.canUndo).toBe(false)
+  })
+
   it('rejects non-hardware colour sources in hires mode without adding history', () => {
     const history = new ProjectHistory(createDefaultProject())
 

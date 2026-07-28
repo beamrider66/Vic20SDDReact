@@ -236,11 +236,7 @@ select {
   background: #202635;
 }
 
-.character-editor-toolbar .zoom-control {
-  align-content: center;
-}
-
-.character-editor-toolbar .sync-control {
+.character-editor-toolbar .checkbox-control {
   display: flex;
   min-height: 2.25rem;
   flex-direction: row;
@@ -374,6 +370,8 @@ select {
   padding: 1px;
   background: #4a5367;
   image-rendering: pixelated;
+  touch-action: none;
+  user-select: none;
 }
 
 .character-pixel-grid.multicolour {

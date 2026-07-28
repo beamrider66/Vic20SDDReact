@@ -126,14 +126,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
 
   return (
     <section className="workspace-panel screen-panel" data-panel-instance={instanceId}>
-      <header className="panel-heading compact">
-        <div>
-          <p className="eyebrow">Viewport-based Canvas 2D</p>
-          <h2>Screen editor</h2>
-        </div>
-        <span className="revision">{activeScreen.name}</span>
-      </header>
-
       <div className="screen-command-bar">
         <label>
           <span>Screen</span>

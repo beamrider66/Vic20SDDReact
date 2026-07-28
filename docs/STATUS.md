@@ -91,6 +91,10 @@ hardware-profile boundary.
   paint source while retaining the adjacent per-cell colour dropdown.
 - Folded the CHAR swatch, label, and dropdown into the same rounded source pill
   used by BG, Border, and AUX.
+- Added continuous pointer-drag painting to the focused character grid with
+  immediate stroke preview and one global undo entry per drag.
+- Simplified the Character toolbar to Sync, character index, and a Multicolour
+  toggle; removed zoom and redundant Screen/Character panel title rows.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification
@@ -99,7 +103,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           52 tests pass
+npm.cmd test           53 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
@@ -108,7 +112,7 @@ npm audit              0 vulnerabilities reported during install
 
 Stage 2 will next add automated multi-window interaction coverage. Stage 3 now
 has initial character and screen editing slices; selection, bulk operations,
-pointer-stroke transactions, and render profiling remain next.
+screen-stroke transactions, and render profiling remain next.
 
 ## Verification note
 

@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import type {
-  CharacterMode,
-  PixelColourSource,
-} from '../../domain/types'
+import type { PixelColourSource } from '../../domain/types'
 import { getHardwareProfile } from '../../hardware'
 import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
 import { useEditorTools } from '../../state/EditorToolsContext'
@@ -17,7 +14,6 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const tools = useEditorTools()
-  const [zoom, setZoom] = useState(28)
   const [syncToScreen, setSyncToScreen] = useState(true)
   const [localCharacterIndex, setLocalCharacterIndex] = useState(tools.characterIndex)
   const [localCharacterColour, setLocalCharacterColour] = useState(
@@ -33,7 +29,7 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
     ? tools.characterColour
     : localCharacterColour
   const multicolour = syncToScreen ? tools.multicolour : localMulticolour
-  const mode: CharacterMode = multicolour ? 'multicolour' : 'hires'
+  const mode = multicolour ? 'multicolour' : 'hires'
 
   const changeCharacterIndex = (value: number) => {
     if (syncToScreen) {
@@ -51,15 +47,14 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
     }
   }
 
-  const changeMode = (nextMode: CharacterMode) => {
-    const nextMulticolour = nextMode === 'multicolour'
+  const changeMulticolour = (nextMulticolour: boolean) => {
     if (syncToScreen) {
       tools.setMulticolour(nextMulticolour)
     } else {
       setLocalMulticolour(nextMulticolour)
     }
     if (
-      nextMode === 'hires' &&
+      !nextMulticolour &&
       pixelSource !== 'background' &&
       pixelSource !== 'character'
     ) {
@@ -78,16 +73,8 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
 
   return (
     <section className="workspace-panel character-panel" data-panel-instance={instanceId}>
-      <header className="panel-heading compact">
-        <div>
-          <p className="eyebrow">Instance-local view</p>
-          <h2>Character editor</h2>
-        </div>
-        <span className="revision">Character {characterIndex}</span>
-      </header>
-
       <div className="character-editor-toolbar">
-        <label className="checkbox-control sync-control">
+        <label className="checkbox-control">
           <input
             type="checkbox"
             checked={syncToScreen}
@@ -110,25 +97,15 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
             }}
           />
         </label>
-        <label>
-          <span>Mode</span>
-          <select
-            value={mode}
-            onChange={(event) => changeMode(event.currentTarget.value as CharacterMode)}
-          >
-            <option value="hires">Hires</option>
-            <option value="multicolour">Multicolour</option>
-          </select>
-        </label>
-        <label className="zoom-control">
-          <span>Zoom {zoom}px</span>
+        <label className="checkbox-control">
           <input
-            type="range"
-            min="12"
-            max="48"
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.currentTarget.value))}
+            type="checkbox"
+            checked={multicolour}
+            onChange={(event) =>
+              changeMulticolour(event.currentTarget.checked)
+            }
           />
+          <span>Multicolour</span>
         </label>
       </div>
 
@@ -149,7 +126,7 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         mode={mode}
         source={pixelSource}
         characterColour={characterColour}
-        pixelSize={zoom}
+        pixelSize={28}
       />
 
       <h3 className="panel-subheading">Character set</h3>

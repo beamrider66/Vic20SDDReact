@@ -40,6 +40,11 @@ A batch command is applied to one draft and produces one patch pair, so fills,
 pastes, conversions, and strokes can each become a single user-visible undo
 step even if they touch many arrays and registers.
 
+The Character pixel grid collects distinct cells while a pointer is held,
+previews the pending source locally, and commits the collected paint commands as
+one batch when the pointer is released. Keyboard activation remains a one-pixel
+command. Screen pointer-stroke batching remains a later interaction slice.
+
 Subscribers are notified after execute, undo, and redo. The Stage 2 state
 adapter will expose this single history to all docked and popped-out panels.
 
