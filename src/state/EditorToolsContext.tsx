@@ -13,11 +13,18 @@ export interface EditorTools {
   readonly characterIndex: number
   readonly characterColour: number
   readonly multicolour: boolean
-  readonly screenSelectionCharacterIndices: readonly number[]
+  readonly screenSelectionCells: readonly ScreenSelectionCellToolState[]
   readonly setCharacterIndex: (value: number) => void
   readonly setCharacterColour: (value: number) => void
   readonly setMulticolour: (value: boolean) => void
-  readonly setScreenSelectionCharacterIndices: (values: readonly number[]) => void
+  readonly setScreenSelectionCells: (
+    values: readonly ScreenSelectionCellToolState[],
+  ) => void
+}
+
+export interface ScreenSelectionCellToolState {
+  readonly characterIndex: number
+  readonly multicolour: boolean
 }
 
 const EditorToolsContext = createContext<EditorTools | undefined>(undefined)
@@ -30,17 +37,20 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     hardware.character.initialForeground,
   )
   const [multicolour, setMulticolourState] = useState(false)
-  const [screenSelectionCharacterIndices, setScreenSelectionCharactersState] =
-    useState<readonly number[]>([])
+  const [screenSelectionCells, setScreenSelectionCellsState] =
+    useState<readonly ScreenSelectionCellToolState[]>([])
   const setMulticolour = useCallback((value: boolean) => {
     setMulticolourState(value)
   }, [])
-  const setScreenSelectionCharacterIndices = useCallback(
-    (values: readonly number[]) => {
-      const normalized = [...new Set(values)].sort((left, right) => left - right)
-      setScreenSelectionCharactersState((current) =>
-        current.length === normalized.length &&
-        current.every((value, index) => value === normalized[index])
+  const setScreenSelectionCells = useCallback(
+    (values: readonly ScreenSelectionCellToolState[]) => {
+      const normalized = values.map((value) => ({ ...value }))
+      setScreenSelectionCellsState((current) =>
+        current.length === normalized.length && current.every(
+          (value, index) =>
+            value.characterIndex === normalized[index]?.characterIndex &&
+            value.multicolour === normalized[index]?.multicolour,
+        )
           ? current
           : normalized,
       )
@@ -51,18 +61,18 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     characterIndex,
     characterColour,
     multicolour,
-    screenSelectionCharacterIndices,
+    screenSelectionCells,
     setCharacterIndex,
     setCharacterColour,
     setMulticolour,
-    setScreenSelectionCharacterIndices,
+    setScreenSelectionCells,
   }), [
     characterColour,
     characterIndex,
     multicolour,
-    screenSelectionCharacterIndices,
+    screenSelectionCells,
     setMulticolour,
-    setScreenSelectionCharacterIndices,
+    setScreenSelectionCells,
   ])
 
   return (

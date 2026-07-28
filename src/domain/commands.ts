@@ -346,6 +346,9 @@ export function mutateProject(
       }
       const oldColumns = draft.target.columns
       const oldRows = draft.target.rows
+      const initialCharacterColour = getHardwareProfile(
+        draft.target.hardware,
+      ).character.initialForeground
 
       for (const screen of draft.screens) {
         screen.characterRam = resizeArray(
@@ -362,7 +365,7 @@ export function mutateProject(
           oldRows,
           command.columns,
           command.rows,
-          1,
+          initialCharacterColour,
         )
       }
       draft.target.columns = command.columns
@@ -410,6 +413,7 @@ export function mutateProject(
           command.name.trim(),
           draft.target.columns,
           draft.target.rows,
+          getHardwareProfile(draft.target.hardware).character.initialForeground,
         ),
       )
       return

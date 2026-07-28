@@ -55,5 +55,6 @@ describe('VIC-20 character ROM defaults', () => {
 
     expect(project.characters[1]!.rows).toEqual(Array.from({ length: 8 }, () => 0))
     expect(project.screens[0]!.characterRam).toEqual([32, 32])
+    expect(project.screens[0]!.colourRam).toEqual([6, 6])
   })
 })

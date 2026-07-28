@@ -1,6 +1,15 @@
 import type { CharacterHeight, ProjectSnapshot } from '../../domain/types'
 import { getVic20UppercaseRomCharacter } from '../../hardware/vic20Rom'
 
+export type CharacterPreviewMode = 'hires' | 'multicolour' | 'mixed'
+
+export const NEUTRAL_CHARACTER_PREVIEW_COLOURS = {
+  background: '#ffffff',
+  border: '#aaaaaa',
+  character: '#000000',
+  auxiliary: '#555555',
+} as const
+
 export interface CharacterRowSelectionModifiers {
   readonly ctrlKey: boolean
   readonly metaKey: boolean
@@ -68,4 +77,24 @@ export function summarizeCharacterUsage(
   })
 
   return count
+}
+
+export function summarizeScreenSelectionPreviewModes(
+  cells: readonly {
+    readonly characterIndex: number
+    readonly multicolour: boolean
+  }[],
+): ReadonlyMap<number, CharacterPreviewMode> {
+  const modes = new Map<number, CharacterPreviewMode>()
+
+  cells.forEach(({ characterIndex, multicolour }) => {
+    const incoming = multicolour ? 'multicolour' : 'hires'
+    const current = modes.get(characterIndex)
+    modes.set(
+      characterIndex,
+      current === undefined || current === incoming ? incoming : 'mixed',
+    )
+  })
+
+  return modes
 }

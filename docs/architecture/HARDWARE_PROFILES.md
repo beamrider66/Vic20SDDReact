@@ -27,15 +27,18 @@ The profile currently defines:
 - Border and per-cell character colours from 0 through 7.
 - Colour-RAM bit 3 as the per-cell multicolour designation.
 - VIC-20 two-bit multicolour selector meanings.
+- Blue as the initial per-cell foreground and focused drawing colour.
 - The complete 2,048-byte upper-case/graphics character ROM used by the legacy
   editor, including its inverse character half.
 
 ## New-project templates
 
 New standard VIC-20 documents copy the ROM bytes into their editable character
-set and place a short, blue starter message on the first screen. The ROM is a
-template, not a separate rendering source: editing a character changes every
-screen cell that refers to that character, as it would on the machine.
+set, initialize screen colour RAM to VIC blue, and place a short starter message
+on the first screen. Added screens and cells introduced by resizing use the same
+profile-owned foreground. The ROM is a template, not a separate rendering
+source: editing a character changes every screen cell that refers to that
+character, as it would on the machine.
 
 Explicitly sized programmatic projects keep a blank screen unless a welcome
 template is requested. Legacy import requests blank character and screen

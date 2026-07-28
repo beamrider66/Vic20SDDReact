@@ -36,6 +36,7 @@ export function createBlankScreen(
   name: string,
   columns: number,
   rows: number,
+  characterColour = VIC20_HARDWARE_PROFILE.character.initialForeground,
 ): VicScreen {
   assertSupportedScreenGeometry(columns, rows)
   const cellCount = columns * rows
@@ -44,7 +45,7 @@ export function createBlankScreen(
     id,
     name,
     characterRam: Array.from({ length: cellCount }, () => 32),
-    colourRam: Array.from({ length: cellCount }, () => 1),
+    colourRam: Array.from({ length: cellCount }, () => characterColour),
   }
 }
 
@@ -121,7 +122,13 @@ export function createDefaultProject(
     return definition.initialValue
   }
 
-  const screen = createBlankScreen('screen-0', 'Screen 1', columns, rows)
+  const screen = createBlankScreen(
+    'screen-0',
+    'Screen 1',
+    columns,
+    rows,
+    VIC20_HARDWARE_PROFILE.character.initialForeground,
+  )
   if (screenTemplate === 'welcome') {
     addWelcomeText(screen, columns, rows)
   }

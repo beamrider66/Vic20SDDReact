@@ -85,6 +85,7 @@ avoids the competing undo stacks and eventual ordering problems of peer-to-peer
 
 ## Deliberate exclusions
 
-Zoom, hover, window placement, temporary selection, and merely choosing a tool
-do not alter the saved project and therefore do not enter document history.
-The document changes made with a tool always do.
+Zoom, hover, window placement, temporary selection, Character-browser Hires/MC
+preview choices, and merely choosing a tool do not alter the saved project and
+therefore do not enter document history. The document changes made with a tool
+always do.

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import type { CharacterMode } from '../../domain/types'
 import { getHardwareProfile } from '../../hardware'
 import {
   characterAtPalettePoint,
@@ -9,15 +8,13 @@ import {
 import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
 
 export interface CharacterPaletteProps {
-  readonly mode: CharacterMode
-  readonly characterColour: number
+  readonly multicolourIndices: ReadonlySet<number>
   readonly selectedIndex: number
   readonly onSelect: (index: number) => void
 }
 
 export function CharacterPalette({
-  mode,
-  characterColour,
+  multicolourIndices,
   selectedIndex,
   onSelect,
 }: CharacterPaletteProps) {
@@ -37,8 +34,7 @@ export function CharacterPalette({
       return
     }
     const draw = () => drawCharacterPalette(context, project, {
-      mode,
-      characterColour,
+      multicolourIndices,
       selectedIndex,
     })
     const ownerWindow = canvas.ownerDocument.defaultView
@@ -48,7 +44,7 @@ export function CharacterPalette({
     }
     const frame = ownerWindow.requestAnimationFrame(draw)
     return () => ownerWindow.cancelAnimationFrame(frame)
-  }, [characterColour, mode, project, selectedIndex])
+  }, [multicolourIndices, project, selectedIndex])
 
   return (
     <div className="character-palette-frame">

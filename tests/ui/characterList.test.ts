@@ -4,6 +4,7 @@ import {
   characterDiffersFromRom,
   formatPetsciiForScreenCode,
   originalCharacterRows,
+  summarizeScreenSelectionPreviewModes,
   summarizeCharacterUsage,
   updateCharacterRowSelection,
 } from '../../src/ui/character/characterListModel'
@@ -48,5 +49,19 @@ describe('character list model', () => {
     expect([...added]).toEqual([8, 4])
     const filled = updateCharacterRowSelection(added, 6, range)
     expect([...filled]).toEqual([4, 5, 6, 7, 8])
+  })
+
+  it('derives checked, unchecked, and mixed preview modes from screen cells', () => {
+    const modes = summarizeScreenSelectionPreviewModes([
+      { characterIndex: 1, multicolour: false },
+      { characterIndex: 2, multicolour: true },
+      { characterIndex: 3, multicolour: false },
+      { characterIndex: 3, multicolour: true },
+    ])
+
+    expect(modes.get(1)).toBe('hires')
+    expect(modes.get(2)).toBe('multicolour')
+    expect(modes.get(3)).toBe('mixed')
+    expect(modes.has(4)).toBe(false)
   })
 })

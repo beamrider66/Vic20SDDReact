@@ -15,15 +15,18 @@ their displayed colours without rewriting character data. The standalone CHAR
 colour is explicitly a transient preview/tool value because the real value
 belongs to a screen colour-RAM cell.
 
-Every renderer resolves the display palette saved on the project target. A
-palette change therefore redraws all views consistently without changing VIC
-registers, colour RAM, or character bytes.
+Every hardware-output renderer resolves the display palette saved on the project
+target. A palette change therefore redraws those views consistently without
+changing VIC registers, colour RAM, or character bytes.
 
 The Character tool window also renders its 256-character browser into one
-pixelated Canvas `ImageData` buffer. The primary Character pane can enable Sync
-to screen to follow and change the singleton Screen document's active character.
-Additional Character panes are always independent and keep their own palette
-selection.
+pixelated Canvas `ImageData` buffer. Browser glyphs deliberately use a fixed
+neutral scheme: black on white in Hires, and white/light-grey/dark-grey/black in
+MC. They therefore describe raw bitmap selectors without borrowing the focused
+editor's colour or implying a hardware attribute that belongs to a screen cell.
+The primary Character pane can enable Sync to screen to follow and change the
+singleton Screen document's active character. Additional Character panes remain
+independent.
 
 The focused bitmap is flanked by its colour/mode tools on the left and bitmap
 operations on the right. Its fine grid is a transient view overlay. At narrow
@@ -34,7 +37,10 @@ The lower browser offers the Canvas grid and a semantic scrolling list as tabs.
 The list compares current bytes with the built-in ROM and renders compact SVG
 previews for Original and Modified columns. Its Count column is derived from
 real character-RAM references across all project screens; it stores no ambient
-per-character attributes. Its condensed table supports one focused row plus
+per-character attributes. Its MC column is a local preview interpretation, not
+project data. Selecting the current Screen selection derives checked, unchecked,
+or mixed preview modes from the actual selected colour-RAM cells. Its condensed
+table supports one focused row plus
 legacy-style additive and continuous multi-row selection used by bulk Rows
 operations. Those commands are exposed from a compact Operations dropdown in
 the Character set header. Its menu is rendered as a portal into the panel's

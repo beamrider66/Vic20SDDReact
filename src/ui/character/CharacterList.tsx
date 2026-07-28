@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { characterPixelSource } from '../../domain/colour'
 import type {
   CharacterMode,
   PixelColourSource,
 } from '../../domain/types'
 import {
-  getHardwarePalette,
   getHardwareProfile,
   type HardwareProfile,
 } from '../../hardware'
@@ -13,20 +12,57 @@ import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
 import {
   characterDiffersFromRom,
   formatPetsciiForScreenCode,
+  NEUTRAL_CHARACTER_PREVIEW_COLOURS,
   originalCharacterRows,
   summarizeCharacterUsage,
+  type CharacterPreviewMode,
   type CharacterRowSelectionModifiers,
 } from './characterListModel'
 
 export interface CharacterListProps {
-  readonly mode: CharacterMode
-  readonly characterColour: number
   readonly focusedIndex: number
   readonly selectedIndices: ReadonlySet<number>
+  readonly previewModes: ReadonlyMap<number, CharacterPreviewMode>
   readonly onSelect: (
     index: number,
     modifiers: CharacterRowSelectionModifiers,
   ) => void
+  readonly onMulticolourPreviewChange: (
+    index: number,
+    multicolour: boolean,
+  ) => void
+}
+
+function MulticolourPreviewCheckbox({
+  characterIndex,
+  mode,
+  onChange,
+}: {
+  readonly characterIndex: number
+  readonly mode: CharacterPreviewMode
+  readonly onChange: (multicolour: boolean) => void
+}) {
+  const checkboxRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (checkboxRef.current !== null) {
+      checkboxRef.current.indeterminate = mode === 'mixed'
+    }
+  }, [mode])
+
+  return (
+    <input
+      ref={checkboxRef}
+      type="checkbox"
+      aria-label={`Character ${characterIndex} multicolour preview`}
+      title={mode === 'mixed'
+        ? 'Mixed Hires and MC use in the selected Screen cells'
+        : 'Transient MC preview; this is not a character attribute'}
+      checked={mode === 'multicolour'}
+      onClick={(event) => event.stopPropagation()}
+      onChange={(event) => onChange(event.currentTarget.checked)}
+    />
+  )
 }
 
 function CharacterGlyph({
@@ -74,21 +110,14 @@ function CharacterGlyph({
 }
 
 export function CharacterList({
-  mode,
-  characterColour,
   focusedIndex,
   selectedIndices,
+  previewModes,
   onSelect,
+  onMulticolourPreviewChange,
 }: CharacterListProps) {
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
-  const palette = getHardwarePalette(hardware, project.target.paletteId).colours
-  const sourceColours: Readonly<Record<PixelColourSource, string>> = {
-    background: palette[project.registers.background] ?? '#000000',
-    border: palette[project.registers.border] ?? '#000000',
-    character: palette[characterColour] ?? '#000000',
-    auxiliary: palette[project.registers.auxiliary] ?? '#000000',
-  }
   const usage = useMemo(() => summarizeCharacterUsage(project), [project])
 
   return (
@@ -105,6 +134,7 @@ export function CharacterList({
             <th scope="col">PETSCII</th>
             <th scope="col">Modified</th>
             <th scope="col" title="Occurrences across all project screens">Count</th>
+            <th scope="col" title="Transient Hires/MC preview interpretation">MC</th>
           </tr>
         </thead>
         <tbody>
@@ -113,6 +143,10 @@ export function CharacterList({
             const modified = characterDiffersFromRom(project, characterIndex)
             const selected = selectedIndices.has(characterIndex)
             const focused = characterIndex === focusedIndex
+            const previewMode = previewModes.get(characterIndex) ?? 'hires'
+            const glyphMode: CharacterMode = previewMode === 'multicolour'
+              ? 'multicolour'
+              : 'hires'
             return (
               <tr
                 key={characterIndex}
@@ -134,18 +168,18 @@ export function CharacterList({
                       characterIndex,
                       project.target.characterHeight,
                     )}
-                    mode={mode}
+                    mode={glyphMode}
                     hardware={hardware}
-                    sourceColours={sourceColours}
+                    sourceColours={NEUTRAL_CHARACTER_PREVIEW_COLOURS}
                   />
                 </td>
                 <td>{formatPetsciiForScreenCode(characterIndex)}</td>
                 <td className={modified ? 'modified' : undefined}>
                   <CharacterGlyph
                     rows={character.rows}
-                    mode={mode}
+                    mode={glyphMode}
                     hardware={hardware}
-                    sourceColours={sourceColours}
+                    sourceColours={NEUTRAL_CHARACTER_PREVIEW_COLOURS}
                   />
                   {modified ? (
                     <span className="character-modified-marker" title="Modified from ROM">
@@ -154,6 +188,15 @@ export function CharacterList({
                   ) : null}
                 </td>
                 <td>{rowUsage ?? 0}</td>
+                <td>
+                  <MulticolourPreviewCheckbox
+                    characterIndex={characterIndex}
+                    mode={previewMode}
+                    onChange={(nextMulticolour) =>
+                      onMulticolourPreviewChange(characterIndex, nextMulticolour)
+                    }
+                  />
+                </td>
               </tr>
             )
           })}

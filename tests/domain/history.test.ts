@@ -40,7 +40,7 @@ describe('pervasive project history', () => {
 
     history.undo()
     expect(history.project.screens[0]!.characterRam[0]).toBe(32)
-    expect(history.project.screens[0]!.colourRam[0]).toBe(1)
+    expect(history.project.screens[0]!.colourRam[0]).toBe(6)
   })
 
   it('stores the correct VIC selector bits for multicolour pixels', () => {
@@ -203,6 +203,20 @@ describe('pervasive project history', () => {
     expect(history.project.screens[0]!.characterRam).toEqual([32])
     history.undo()
     expect(history.project.screens[0]!.characterRam).toEqual([32, 32, 32, 9])
+  })
+
+  it('initializes newly expanded screen cells with the hardware foreground', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({ columns: 1, rows: 1 }),
+    )
+
+    history.execute('Expand screens', {
+      type: 'screen/resize-all',
+      columns: 2,
+      rows: 1,
+    })
+
+    expect(history.project.screens[0]!.colourRam).toEqual([6, 6])
   })
 
   it('bounds retained history without discarding the latest command', () => {

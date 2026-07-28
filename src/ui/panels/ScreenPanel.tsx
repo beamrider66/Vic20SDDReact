@@ -276,14 +276,18 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   }, [mixedMulticolour])
 
   useEffect(() => {
-    tools.setScreenSelectionCharacterIndices(
+    tools.setScreenSelectionCells(
       activeScreen === undefined
         ? []
-        : selectedCellIndices.map(
-            (cellIndex) => activeScreen.characterRam[cellIndex] ?? 0,
-          ),
+        : selectedCellIndices.map((cellIndex) => ({
+            characterIndex: activeScreen.characterRam[cellIndex] ?? 0,
+            multicolour: decodeColourCell(
+              hardware,
+              activeScreen.colourRam[cellIndex] ?? 0,
+            ).multicolour,
+          })),
     )
-  }, [activeScreen, selectedCellIndices, tools.setScreenSelectionCharacterIndices])
+  }, [activeScreen, hardware, selectedCellIndices, tools.setScreenSelectionCells])
 
   const cellAtPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget

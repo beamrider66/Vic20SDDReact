@@ -99,6 +99,9 @@ hardware-profile boundary.
   starter screen while preserving blank initialization for legacy import.
 - Made the profile-owned initial CHAR preview colour contrast with the initial
   Background register and warn when a user deliberately makes them equal.
+- Applied that profile-owned VIC blue foreground to every cell in new, added,
+  and expanded screens, as well as the initial focused paint tool. Selecting an
+  untouched Screen cell therefore retains the expected blue drawing colour.
 - Made the primary Character editor non-closeable and the only Character view
   with Sync to screen. Additional Character editors are closable independent
   views with the inapplicable Sync control hidden.
@@ -106,7 +109,15 @@ hardware-profile boundary.
   bitmap, removing the narrow-pane horizontal control scrollbar.
 - Split the lower Character-set browser into Grid and List tabs. The List ports
   the useful legacy Index, Original, PETSCII, Modified, and project-wide Count
-  columns; MC is deliberately omitted until a useful scope is defined.
+  columns.
+- Decoupled the lower Character-set browser from the focused editor's live
+  colours and mode. Grid and List now use stable neutral Hires previews plus a
+  transient per-row MC column; MC selectors use fixed greys so all four raw
+  values remain distinguishable without implying saved character attributes.
+- Made Select Screen Selection derive each referenced character's preview mode
+  from the selected colour-RAM cells. Uniform Hires and MC uses appear unchecked
+  or checked, while mixed usage appears indeterminate. These preview choices are
+  local to the Character pane and never enter project data or history.
 - Added legacy-style Character List row selection: plain click replaces the
   selection, Ctrl/Cmd-click adds a row, and Shift-click fills the range while
   retaining a distinct focused character. Condensed rows and glyph previews
@@ -183,7 +194,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           101 tests pass
+npm.cmd test           105 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

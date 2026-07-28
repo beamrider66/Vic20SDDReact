@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   transformCharacterBitmap,
   type CharacterBitmapOperation,
@@ -23,7 +23,9 @@ import {
   createSwapMulticolourRowsCommands,
   originalCharacterRows,
   PixelSourcePicker,
+  summarizeScreenSelectionPreviewModes,
   updateCharacterRowSelection,
+  type CharacterPreviewMode,
   type CharacterRowSelectionModifiers,
   type CharacterRowsClipboardEntry,
   type CharacterRowsMenuAction,
@@ -53,6 +55,8 @@ export function CharacterPanel({
   const [showCharacterGrid, setShowCharacterGrid] = useState(true)
   const [selectedCharacterIndices, setSelectedCharacterIndices] =
     useState<ReadonlySet<number>>(() => new Set([tools.characterIndex]))
+  const [characterPreviewModes, setCharacterPreviewModes] =
+    useState<ReadonlyMap<number, CharacterPreviewMode>>(() => new Map())
   const [characterRowsClipboard, setCharacterRowsClipboard] =
     useState<readonly CharacterRowsClipboardEntry[]>([])
   const [rowsOperationsMenu, setRowsOperationsMenu] = useState<{
@@ -72,6 +76,14 @@ export function CharacterPanel({
   const mode = multicolour ? 'multicolour' : 'hires'
   const characterRows = project.characters[characterIndex]?.rows ?? []
   const previousCharacterIndexRef = useRef(characterIndex)
+  const multicolourPreviewIndices = useMemo(
+    () => new Set(
+      [...characterPreviewModes]
+        .filter(([, previewMode]) => previewMode === 'multicolour')
+        .map(([previewCharacterIndex]) => previewCharacterIndex),
+    ),
+    [characterPreviewModes],
+  )
 
   useEffect(() => {
     if (previousCharacterIndexRef.current === characterIndex) {
@@ -127,6 +139,21 @@ export function CharacterPanel({
     ) {
       setPixelSource('character')
     }
+  }
+
+  const changeCharacterPreviewMode = (
+    previewCharacterIndex: number,
+    nextMulticolour: boolean,
+  ) => {
+    setCharacterPreviewModes((current) => {
+      const next = new Map(current)
+      if (nextMulticolour) {
+        next.set(previewCharacterIndex, 'multicolour')
+      } else {
+        next.delete(previewCharacterIndex)
+      }
+      return next
+    })
   }
 
   const changeSync = (checked: boolean) => {
@@ -230,12 +257,15 @@ export function CharacterPanel({
         )
         return
       case 'select-screen-selection': {
-        const first = tools.screenSelectionCharacterIndices[0]
+        const first = tools.screenSelectionCells[0]?.characterIndex
         if (first === undefined) {
           return
         }
         setSelectedCharacterIndices(
-          new Set(tools.screenSelectionCharacterIndices),
+          new Set(tools.screenSelectionCells.map((cell) => cell.characterIndex)),
+        )
+        setCharacterPreviewModes(
+          summarizeScreenSelectionPreviewModes(tools.screenSelectionCells),
         )
         changeCharacterIndex(first)
         return
@@ -416,8 +446,7 @@ export function CharacterPanel({
             aria-labelledby={`${characterSetTabsId}-grid-tab`}
           >
             <CharacterPalette
-              mode={mode}
-              characterColour={characterColour}
+              multicolourIndices={multicolourPreviewIndices}
               selectedIndex={characterIndex}
               onSelect={selectOnlyCharacter}
             />
@@ -429,11 +458,11 @@ export function CharacterPanel({
             aria-labelledby={`${characterSetTabsId}-list-tab`}
           >
             <CharacterList
-              mode={mode}
-              characterColour={characterColour}
               focusedIndex={characterIndex}
               selectedIndices={selectedCharacterIndices}
+              previewModes={characterPreviewModes}
               onSelect={selectCharacterRow}
+              onMulticolourPreviewChange={changeCharacterPreviewMode}
             />
           </div>
         )}
@@ -444,7 +473,8 @@ export function CharacterPanel({
           ? 'With sync enabled, the focused anchor cell in the Screen document selects the character, CHAR colour, and mode here. Disable sync to inspect another character independently. '
           : 'This additional Character editor keeps an independent character, CHAR colour, and mode. '}
         The character-set browser remains available for single- and multi-cell
-        selections. Bitmap bytes remain shared.
+        selections. Its neutral colours and per-row MC choices are transient
+        previews; bitmap bytes and operations remain shared project data.
       </p>
       {rowsOperationsMenu === undefined ? null : (
         <CharacterRowsOperationsMenu
@@ -459,7 +489,7 @@ export function CharacterPanel({
             )
           }
           canSelectScreenSelection={
-            tools.screenSelectionCharacterIndices.length > 0
+            tools.screenSelectionCells.length > 0
           }
           onAction={handleRowsMenuAction}
           onClose={() => setRowsOperationsMenu(undefined)}

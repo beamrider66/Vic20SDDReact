@@ -4,9 +4,8 @@ import type {
   PixelColourSource,
   ProjectSnapshot,
 } from '../domain/types'
-import { getHardwarePalette, getHardwareProfile } from '../hardware'
+import { getHardwareProfile } from '../hardware'
 import {
-  BLACK_RGB,
   fillPixelBuffer,
   parseHexColour,
   writePixel,
@@ -17,8 +16,7 @@ export const CHARACTER_PALETTE_COLUMNS = 16
 export const CHARACTER_TILE_PADDING = 1
 
 export interface CharacterPaletteOptions {
-  readonly mode: CharacterMode
-  readonly characterColour: number
+  readonly multicolourIndices: ReadonlySet<number>
   readonly selectedIndex: number
 }
 
@@ -67,16 +65,11 @@ export function characterAtPalettePoint(
     : undefined
 }
 
-function sourceColour(
-  project: ProjectSnapshot,
-  palette: readonly RgbColour[],
-  source: PixelColourSource,
-  characterColour: number,
-): RgbColour {
-  const index = source === 'character'
-    ? characterColour
-    : project.registers[source]
-  return palette[index] ?? BLACK_RGB
+const NEUTRAL_SOURCE_COLOURS: Readonly<Record<PixelColourSource, RgbColour>> = {
+  background: parseHexColour('#ffffff'),
+  border: parseHexColour('#aaaaaa'),
+  character: parseHexColour('#000000'),
+  auxiliary: parseHexColour('#555555'),
 }
 
 export function drawCharacterPalette(
@@ -88,8 +81,6 @@ export function drawCharacterPalette(
   const width = hardware.character.width
   const height = project.target.characterHeight
   const size = characterPaletteSize(project.characters.length, width, height)
-  const palette = getHardwarePalette(hardware, project.target.paletteId)
-    .colours.map(parseHexColour)
   const image = context.createImageData(size.width, size.height)
   fillPixelBuffer(image.data, parseHexColour('#171b24'))
 
@@ -98,8 +89,11 @@ export function drawCharacterPalette(
     const tileRow = Math.floor(characterIndex / CHARACTER_PALETTE_COLUMNS)
     const originX = tileColumn * size.tileWidth + CHARACTER_TILE_PADDING
     const originY = tileRow * size.tileHeight + CHARACTER_TILE_PADDING
-    const pixelColumns = options.mode === 'multicolour' ? width / 2 : width
-    const pixelWidth = options.mode === 'multicolour' ? 2 : 1
+    const mode: CharacterMode = options.multicolourIndices.has(characterIndex)
+      ? 'multicolour'
+      : 'hires'
+    const pixelColumns = mode === 'multicolour' ? width / 2 : width
+    const pixelWidth = mode === 'multicolour' ? 2 : 1
 
     character.rows.forEach((rowValue, row) => {
       for (let column = 0; column < pixelColumns; column += 1) {
@@ -107,7 +101,7 @@ export function drawCharacterPalette(
           hardware,
           rowValue,
           column,
-          options.mode,
+          mode,
         )
         writePixel(
           image.data,
@@ -115,7 +109,7 @@ export function drawCharacterPalette(
           originX + column * pixelWidth,
           originY + row,
           pixelWidth,
-          sourceColour(project, palette, source, options.characterColour),
+          NEUTRAL_SOURCE_COLOURS[source],
         )
       }
     })

@@ -19,7 +19,7 @@ coordinated through jQuery document events and deferred timer callbacks.
 | --- | --- | --- |
 | Character data | 256 programmable character slots, 8×8 or 8×16 rows | Stage 1 domain; Stage 3 UI |
 | Character editing | Pixel draw, clear, copy/paste, invert, flip, rotate, shift, revert, bulk row operations, and smart reference swaps | Stage 3; focused and bulk operations ported |
-| Character attributes | Intended per-cell colour and MC mode are stored on character objects for previews | Replace with explicit workspace defaults; hardware result remains in colour RAM |
+| Character attributes | Intended per-cell colour and MC mode are stored on character objects for previews | Replace with transient focused-editor tools and neutral per-row browser preview modes; hardware result remains in colour RAM |
 | Screens | Up to five character and colour buffers | Stage 1 domain; Stage 3 UI |
 | Screen editing | Draw/select modes, keyboard entry, fill, copy/paste and selection manipulation | Stage 3; inclusive rectangle selection, clipboard/drop operations, and continuous constrained drawing ported |
 | VIC colours | Global BG, Border and AUX controls plus per-cell CHAR/MC values and selectable display palettes | Stage 1 hardware model; singleton global controls, compact local selectors, and a saved VICE palette choice |

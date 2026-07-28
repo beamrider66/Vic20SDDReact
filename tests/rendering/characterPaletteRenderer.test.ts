@@ -5,7 +5,6 @@ import {
   characterPaletteSize,
   drawCharacterPalette,
 } from '../../src/rendering'
-import { VIC20_HARDWARE_PROFILE } from '../../src/hardware/vic20'
 
 function createContextRecorder() {
   let rendered: ImageData | undefined
@@ -43,32 +42,47 @@ describe('character palette renderer', () => {
     expect(characterAtPalettePoint(160, 160, 256, 8, 8)).toBeUndefined()
   })
 
-  it('renders character bytes using the shared preview attributes', () => {
+  it('renders hires character bytes in fixed black and white', () => {
     const project = createDefaultProject()
     project.characters[0]!.rows[0] = 0b10000000
     const recorder = createContextRecorder()
 
     drawCharacterPalette(recorder.context, project, {
-      mode: 'hires',
-      characterColour: 6,
+      multicolourIndices: new Set(),
       selectedIndex: 0,
     })
 
-    expect(pixelAt(recorder.rendered()!, 1, 1)).toEqual([26, 52, 255, 255])
+    expect(pixelAt(recorder.rendered()!, 1, 1)).toEqual([0, 0, 0, 255])
+    expect(pixelAt(recorder.rendered()!, 2, 1)).toEqual([255, 255, 255, 255])
   })
 
-  it('renders default ROM glyphs with a contrasting preview colour', () => {
+  it('renders default ROM glyphs independently from editor colours', () => {
     const project = createDefaultProject()
     const recorder = createContextRecorder()
 
     drawCharacterPalette(recorder.context, project, {
-      mode: 'hires',
-      characterColour: VIC20_HARDWARE_PROFILE.character.initialForeground,
+      multicolourIndices: new Set(),
       selectedIndex: 1,
     })
 
     const image = recorder.rendered()!
     expect(pixelAt(image, 11, 1)).toEqual([255, 255, 255, 255])
-    expect(pixelAt(image, 14, 1)).toEqual([26, 52, 255, 255])
+    expect(pixelAt(image, 14, 1)).toEqual([0, 0, 0, 255])
+  })
+
+  it('uses each character row preview mode and neutral MC selector shades', () => {
+    const project = createDefaultProject()
+    project.characters[0]!.rows.fill(0)
+    project.characters[0]!.rows[0] = 0b01000000
+    const recorder = createContextRecorder()
+
+    drawCharacterPalette(recorder.context, project, {
+      multicolourIndices: new Set([0]),
+      selectedIndex: 0,
+    })
+
+    const image = recorder.rendered()!
+    expect(pixelAt(image, 1, 1)).toEqual([170, 170, 170, 255])
+    expect(pixelAt(image, 2, 1)).toEqual([170, 170, 170, 255])
   })
 })
