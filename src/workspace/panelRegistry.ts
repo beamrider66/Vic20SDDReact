@@ -11,7 +11,7 @@ interface PanelDefinition {
 export const WORKSPACE_PANELS: Readonly<Record<WorkspacePanelType, PanelDefinition>> = {
   project: {
     title: 'Project',
-    allowMultiple: true,
+    allowMultiple: false,
     preferredTabsetId: 'project-tool-tabset',
   },
   character: {
@@ -27,7 +27,6 @@ export const WORKSPACE_PANELS: Readonly<Record<WorkspacePanelType, PanelDefiniti
 }
 
 export const ADDABLE_WORKSPACE_PANEL_TYPES: readonly WorkspacePanelType[] = [
-  'project',
   'character',
 ]
 

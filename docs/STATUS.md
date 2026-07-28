@@ -31,8 +31,10 @@ hardware-profile boundary.
   and multiple screens.
 - Added semantic legacy import/export round-trip coverage.
 - Implemented the versioned native JSON project schema and migration boundary.
-- Implemented IndexedDB and in-memory project repositories.
-- Implemented debounced autosave, recovery, flush, disposal, and error handling.
+- Implemented and tested IndexedDB and in-memory project repositories as the
+  persistence foundation.
+- Implemented debounced autosave, recovery, flush, disposal, and error handling;
+  live SharedWorker hookup remains a later integration slice.
 - Bounded global history by entry count and estimated patch memory.
 - Implemented the React external-store session shared by all future panels.
 - Added working shared BG, Border, and AUX controls with global undo/redo.
@@ -56,7 +58,8 @@ hardware-profile boundary.
   app instance; FlexLayout portal popouts continue sharing their provider
   directly.
 - Kept one shared project session and global history above every panel instance.
-- Added multiple Project and editor panel instances through a typed registry.
+- Added a typed panel registry with singleton Project and Screen panes plus
+  multiple independent Character editor instances.
 - Made undo and redo available from work panels, including popouts.
 - Consolidated Undo and Redo into one compact global top-toolbar control instead
   of repeating large history buttons at the bottom of every work pane.
@@ -189,6 +192,14 @@ hardware-profile boundary.
 - Kept the initially clicked cell as the focused character during rectangle
   selection, marked it with a thicker outline, and retained the full Character
   palette for both single- and multi-cell selections.
+- Replaced Add Project with a compact Project menu containing New, Load, and
+  Save. New creates the standard document as `Untitled`; Load validates and
+  migrates native JSON; Save downloads a `.vic20sdd.json` file named from the
+  project. New and Load clear shared history and transient pane state in every
+  window, and only confirm when changes exist beyond the last save point.
+- Made the singleton Project pane the editing surface for project name and
+  display palette, removed the meaningless Panel instance field, and reduced
+  the top ruler to real VIC registers plus a small read-only palette label.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification
@@ -197,7 +208,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           106 tests pass
+npm.cmd test           114 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

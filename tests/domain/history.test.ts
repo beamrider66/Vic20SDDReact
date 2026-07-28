@@ -184,6 +184,42 @@ describe('pervasive project history', () => {
     expect(listener).toHaveBeenCalledTimes(3)
   })
 
+  it('starts a new project with empty undo and redo history', () => {
+    const history = new ProjectHistory(createDefaultProject())
+    history.execute('Change AUX', {
+      type: 'register/set-colour',
+      register: 'auxiliary',
+      value: 9,
+    })
+    history.undo()
+
+    history.reset(createDefaultProject({ name: 'Fresh project' }))
+
+    expect(history.project.name).toBe('Fresh project')
+    expect(history.status).toEqual({ canUndo: false, canRedo: false })
+    expect(Object.isFrozen(history.project)).toBe(true)
+    expect(history.isDirty).toBe(false)
+  })
+
+  it('tracks the saved state through execute, undo, and redo', () => {
+    const history = new ProjectHistory(createDefaultProject())
+    expect(history.isDirty).toBe(false)
+
+    history.execute('Change AUX', {
+      type: 'register/set-colour',
+      register: 'auxiliary',
+      value: 9,
+    })
+    expect(history.isDirty).toBe(true)
+    expect(history.markClean()).toBe(true)
+    expect(history.isDirty).toBe(false)
+
+    history.undo()
+    expect(history.isDirty).toBe(true)
+    history.redo()
+    expect(history.isDirty).toBe(false)
+  })
+
   it('preserves the top-left screen region when an atomic resize is undone', () => {
     const history = new ProjectHistory(
       createDefaultProject({ columns: 2, rows: 2 }),

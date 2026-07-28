@@ -16,6 +16,8 @@ export interface HistoryEntry {
   readonly patches: readonly Patch[]
   readonly inversePatches: readonly Patch[]
   readonly estimatedBytes: number
+  readonly beforeStateId: number
+  readonly afterStateId: number
 }
 
 export interface ProjectHistoryOptions {
@@ -40,6 +42,9 @@ export class ProjectHistory {
   readonly #maxEntries: number
   readonly #maxEstimatedBytes: number
   #estimatedBytes = 0
+  #nextStateId = 1
+  #currentStateId = 0
+  #cleanStateId = 0
 
   constructor(initialProject: ProjectState, options: ProjectHistoryOptions = {}) {
     assertValidProject(initialProject)
@@ -72,6 +77,10 @@ export class ProjectHistory {
     }
   }
 
+  get isDirty(): boolean {
+    return this.#currentStateId !== this.#cleanStateId
+  }
+
   execute(label: string, command: ProjectCommand): boolean {
     const [nextProject, patches, inversePatches] = produceWithPatches(
       this.#project,
@@ -83,10 +92,21 @@ export class ProjectHistory {
       return false
     }
 
+    const beforeStateId = this.#currentStateId
+    const afterStateId = this.#nextStateId
+    this.#nextStateId += 1
+    this.#currentStateId = afterStateId
     this.#project = nextProject
     this.#clearRedo()
     const estimatedBytes = JSON.stringify([patches, inversePatches]).length * 2
-    this.#undoStack.push({ label, patches, inversePatches, estimatedBytes })
+    this.#undoStack.push({
+      label,
+      patches,
+      inversePatches,
+      estimatedBytes,
+      beforeStateId,
+      afterStateId,
+    })
     this.#estimatedBytes += estimatedBytes
     this.#trimHistory()
     this.#emit()
@@ -100,6 +120,7 @@ export class ProjectHistory {
     }
 
     this.#project = applyPatches(this.#project, entry.inversePatches)
+    this.#currentStateId = entry.beforeStateId
     assertValidProject(this.#project)
     this.#redoStack.push(entry)
     this.#emit()
@@ -113,8 +134,30 @@ export class ProjectHistory {
     }
 
     this.#project = applyPatches(this.#project, entry.patches)
+    this.#currentStateId = entry.afterStateId
     assertValidProject(this.#project)
     this.#undoStack.push(entry)
+    this.#emit()
+    return true
+  }
+
+  reset(project: ProjectState): void {
+    assertValidProject(project)
+    this.#project = freeze(structuredClone(project), true)
+    this.#undoStack.length = 0
+    this.#redoStack.length = 0
+    this.#estimatedBytes = 0
+    this.#currentStateId = this.#nextStateId
+    this.#cleanStateId = this.#currentStateId
+    this.#nextStateId += 1
+    this.#emit()
+  }
+
+  markClean(): boolean {
+    if (!this.isDirty) {
+      return false
+    }
+    this.#cleanStateId = this.#currentStateId
     this.#emit()
     return true
   }

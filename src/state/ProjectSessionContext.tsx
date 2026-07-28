@@ -30,7 +30,7 @@ function getBrowserProjectSession(): ProjectSessionApi {
   try {
     const worker = new SharedWorker(
       new URL('./ProjectSession.worker.ts', import.meta.url),
-      { type: 'module', name: 'vic20-sdd-project-session' },
+      { type: 'module', name: 'vic20-sdd-project-session-v2' },
     )
     browserProjectSession = new SharedProjectSession(initialProject, worker.port)
   } catch {

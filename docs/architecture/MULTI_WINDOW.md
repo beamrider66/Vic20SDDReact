@@ -24,11 +24,11 @@ is consequently reflected in all of them. If SharedWorker construction is not
 available, the provider falls back to a local session rather than preventing
 the editor from starting.
 
-Only saved project state and its history cross this boundary. Selection,
-viewport, clipboard buffers, and other transient editor tools remain local to
-their app instance. A Cut changes character and colour RAM through a project
-command, so its visible result does propagate even though the selection and
-clipboard that initiated it do not.
+Only project state, its history, dirty status, and the document-reset epoch cross
+this boundary. Selection, viewport, clipboard buffers, and other transient
+editor tools remain local to their app instance. A Cut changes character and
+colour RAM through a project command, so its visible result does propagate even
+though the selection and clipboard that initiated it do not.
 
 The workspace adds tear-out behavior around FlexLayout's native drag manager.
 An accepted drop still docks in the main layout or an existing popout. If a tab
@@ -41,10 +41,9 @@ The built-in popout icon remains available as a fallback.
 
 Each tab has a stable identifier and a registered component type. The factory
 creates a panel from those two values; it does not use global DOM identifiers.
-Multiple Project and Character panels can therefore be open simultaneously,
-docked or popped out. The Screen document is deliberately a non-closeable
-singleton because it is the authoritative work surface rather than another
-inspection view.
+Multiple Character panels can be open simultaneously, docked or popped out.
+The Project pane and Screen document are non-closeable singletons: one owns
+document metadata and the other is its authoritative work surface.
 
 Background, Border, and Auxiliary are one hardware register block and have one
 mutation surface: the compact global ruler on the same toolbar row as the panel
@@ -95,12 +94,14 @@ positions directly onto a secondary display.
 
 ## Current shell
 
-- Project panels expose target status and undoable logical resizing.
+- The singleton Project pane exposes editable name and palette, target status,
+  and undoable logical resizing.
 - One compact Undo/Redo group in the main top toolbar operates on shared history;
   repeated bottom-of-pane history controls are deliberately omitted for now.
 - The top ruler is the only UI that can change shared Background, Border, and
   Auxiliary values.
-- The toolbar can create multiple Project and Character Editor instances.
+- The toolbar Project menu provides New, Load, and Save; only Character Editor
+  panes can be added as multiple instances.
 - The single Screen document is non-closeable, dockable, and pop-out capable.
 - The primary Character editor is non-closeable and can optionally follow the
   singleton Screen document's active character and cell attributes. Additional

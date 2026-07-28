@@ -91,7 +91,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const selectionDragRef = useRef<ScreenSelectionDrag | undefined>(undefined)
   const paintStrokeRef = useRef<ScreenPaintStroke | undefined>(undefined)
   const session = useProjectSession()
-  const { project } = useProjectSessionSnapshot()
+  const { documentEpoch, project } = useProjectSessionSnapshot()
   const tools = useEditorTools()
   const hardware = getHardwareProfile(project.target.hardware)
   const palette = getHardwarePalette(hardware, project.target.paletteId).colours
@@ -267,7 +267,19 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     setSelectionDragPreview(undefined)
     paintStrokeRef.current = undefined
     setPaintPreview(new Map())
-  }, [activeScreenIndex, project.target.columns, project.target.rows])
+    setClipboard(undefined)
+  }, [
+    activeScreenIndex,
+    documentEpoch,
+    project.target.columns,
+    project.target.rows,
+  ])
+
+  useEffect(() => {
+    setScreenIndex(0)
+    setViewportColumn(0)
+    setViewportRow(0)
+  }, [documentEpoch])
 
   useEffect(() => {
     if (multicolourCheckboxRef.current !== null) {

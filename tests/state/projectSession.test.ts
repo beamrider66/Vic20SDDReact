@@ -49,4 +49,38 @@ describe('React project session adapter', () => {
     expect(session.getSnapshot().project.registers.background).toBe(6)
     session.dispose()
   })
+
+  it('publishes a new document epoch and clears history for a new project', () => {
+    const session = new ProjectSession(createDefaultProject())
+    session.execute('Change AUX', {
+      type: 'register/set-colour',
+      register: 'auxiliary',
+      value: 9,
+    })
+
+    session.startNewProject(createDefaultProject({ name: 'Fresh project' }))
+
+    expect(session.getSnapshot()).toMatchObject({
+      documentEpoch: 1,
+      isDirty: false,
+      project: { name: 'Fresh project' },
+      history: { canUndo: false, canRedo: false },
+    })
+    session.dispose()
+  })
+
+  it('publishes the shared dirty state when a project is saved', () => {
+    const session = new ProjectSession(createDefaultProject())
+    session.execute('Change AUX', {
+      type: 'register/set-colour',
+      register: 'auxiliary',
+      value: 9,
+    })
+    expect(session.getSnapshot().isDirty).toBe(true)
+
+    session.markSaved()
+
+    expect(session.getSnapshot().isDirty).toBe(false)
+    session.dispose()
+  })
 })

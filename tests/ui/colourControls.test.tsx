@@ -7,6 +7,7 @@ import { GlobalRegisterRuler } from '../../src/ui/GlobalRegisterRuler'
 import { PixelSourcePicker } from '../../src/ui/character/PixelSourcePicker'
 import { ScreenPanel } from '../../src/ui/panels/ScreenPanel'
 import { CharacterPanel } from '../../src/ui/panels/CharacterPanel'
+import { ProjectPanel } from '../../src/ui/panels/ProjectPanel'
 
 function renderWithProject(content: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -17,14 +18,13 @@ function renderWithProject(content: React.ReactNode): string {
 }
 
 describe('VIC colour controls', () => {
-  it('keeps global register mutation in one compact ruler', () => {
+  it('keeps only global register mutation in the compact ruler', () => {
     const markup = renderWithProject(<GlobalRegisterRuler />)
 
-    expect(markup.match(/<select/g)).toHaveLength(4)
-    expect(markup).toContain('Project display palette')
-    expect(markup).toContain('>Mike (PAL)<')
-    expect(markup).toContain('>Colodore (PAL)<')
-    expect(markup).toContain('>PALette 6561-101_v1<')
+    expect(markup.match(/<select/g)).toHaveLength(3)
+    expect(markup).not.toContain('Project display palette')
+    expect(markup).toContain('class="global-colours-heading"')
+    expect(markup).toContain('>Mike (PAL)</small>')
     expect(markup).toContain('Background register colour')
     expect(markup).toContain('Border register colour')
     expect(markup).toContain('Auxiliary register colour')
@@ -32,6 +32,18 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('>Pink<')
     expect(markup).not.toContain('register-swatch')
     expect(markup).not.toContain('CHAR colour')
+  })
+
+  it('edits project name and display palette in the singleton Project pane', () => {
+    const markup = renderWithProject(<ProjectPanel instanceId="project-primary" />)
+
+    expect(markup).toContain('aria-label="Project name"')
+    expect(markup).toContain('value="Untitled"')
+    expect(markup).toContain('aria-label="Project display palette"')
+    expect(markup).toContain('>Mike (PAL)<')
+    expect(markup).toContain('>Colodore (PAL)<')
+    expect(markup).toContain('>PALette 6561-101_v1<')
+    expect(markup).not.toContain('Panel instance')
   })
 
   it('shows four pixel sources but only a CHAR colour dropdown', () => {

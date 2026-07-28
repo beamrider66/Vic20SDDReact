@@ -80,6 +80,34 @@ describe('workspace layout persistence', () => {
     expect(restored.getNodeById('screen-duplicate')).toBeUndefined()
   })
 
+  it('keeps one non-closeable Project pane instead of offering Add Project', () => {
+    const storage = new MemoryStorage()
+    const model = loadWorkspaceModel(storage)
+    const projectNode = model.getNodeById('project-primary')
+
+    expect(projectNode).toBeInstanceOf(TabNode)
+    expect((projectNode as TabNode).isEnableClose()).toBe(false)
+    expect(ADDABLE_WORKSPACE_PANEL_TYPES).not.toContain('project')
+
+    model.doAction(Actions.addTab(
+      {
+        type: 'tab',
+        id: 'project-duplicate',
+        name: 'Duplicate project pane',
+        component: 'project',
+        enableClose: true,
+      },
+      'project-tool-tabset',
+      DockLocation.CENTER,
+      -1,
+    ))
+    saveWorkspaceModel(storage, model)
+
+    const restored = loadWorkspaceModel(storage)
+    expect(restored.getNodeById('project-primary')).toBeDefined()
+    expect(restored.getNodeById('project-duplicate')).toBeUndefined()
+  })
+
   it('starts with separate document and tool panes', () => {
     const model = loadWorkspaceModel(new MemoryStorage())
     const screen = model.getNodeById('screen-primary')

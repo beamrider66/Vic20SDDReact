@@ -52,6 +52,12 @@ export class SharedProjectSessionHost {
         case 'redo':
           this.#session.redo()
           return
+        case 'new-project':
+          this.#session.startNewProject(request.project)
+          return
+        case 'mark-saved':
+          this.#session.markSaved()
+          return
         case 'disconnect':
           port.onmessage = null
           this.#ports.delete(port)

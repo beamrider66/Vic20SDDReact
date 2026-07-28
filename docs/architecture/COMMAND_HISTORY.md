@@ -83,6 +83,17 @@ send typed execute/undo/redo requests and receive authoritative snapshots. This
 avoids the competing undo stacks and eventual ordering problems of peer-to-peer
 `BroadcastChannel` replication.
 
+New and successfully loaded projects use a session reset rather than an
+undoable `project/replace` command. The authority validates and freezes the new
+document, clears both history stacks, increments a document epoch, and broadcasts
+the clean snapshot. Panels use that epoch to discard selections, clipboards,
+and other document-specific transient state.
+
+History state identifiers also track the last explicit Save point. New and Load
+therefore need confirmation only when edits would be lost; undoing or redoing
+back to the saved identifier restores the clean state without comparing large
+project snapshots.
+
 ## Deliberate exclusions
 
 Zoom, hover, window placement, temporary selection, Character-browser Hires/MC

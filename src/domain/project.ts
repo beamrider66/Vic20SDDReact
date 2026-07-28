@@ -16,6 +16,8 @@ import {
 export type CharacterTemplate = 'vic20-rom' | 'blank'
 export type ScreenTemplate = 'welcome' | 'blank'
 
+export const DEFAULT_PROJECT_NAME = 'Untitled'
+
 export interface CreateProjectOptions {
   readonly name?: string
   readonly videoStandard?: VideoStandard
@@ -135,7 +137,7 @@ export function createDefaultProject(
 
   return {
     formatVersion: PROJECT_FORMAT_VERSION,
-    name: options.name ?? 'Untitled VIC-20 project',
+    name: options.name ?? DEFAULT_PROJECT_NAME,
     target: {
       hardware: VIC20_HARDWARE_PROFILE.id,
       videoStandard,

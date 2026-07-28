@@ -61,11 +61,22 @@ select {
   background: #191e29;
 }
 
-.global-register-ruler > strong {
+.global-colours-heading {
+  display: grid;
+  align-self: center;
+  gap: 0.05rem;
+  white-space: nowrap;
+}
+
+.global-colours-heading strong {
   align-self: center;
   color: #aeb9d0;
   font-size: 0.72rem;
-  white-space: nowrap;
+}
+
+.global-colours-heading small {
+  color: #77839b;
+  font-size: 0.58rem;
 }
 
 .global-register-ruler label {
@@ -81,11 +92,6 @@ select {
   border: 1px solid #4a5670;
   border-radius: 0.3rem;
   background: #202635;
-}
-
-.global-palette-control select {
-  width: 9.5rem;
-  color: #e7ebf3;
 }
 
 .global-colour-select {
@@ -144,6 +150,56 @@ select {
   background: #252b38;
 }
 
+.project-menu-control {
+  position: relative;
+}
+
+.project-menu-chevron {
+  display: inline-block;
+  margin-left: 0.25rem;
+  border-width: 0.3rem 0.22rem 0;
+  border-style: solid;
+  border-color: currentcolor transparent transparent;
+  vertical-align: middle;
+}
+
+.project-menu {
+  position: absolute;
+  z-index: 1000;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  display: grid;
+  width: 8rem;
+  padding: 0.3rem;
+  border: 1px solid #596784;
+  border-radius: 0.45rem;
+  background: #202635;
+  box-shadow: 0 0.6rem 1.5rem rgb(0 0 0 / 45%);
+}
+
+.panel-actions .project-menu button {
+  min-height: 1.9rem;
+  border: 0;
+  text-align: left;
+  background: transparent;
+}
+
+.panel-actions .project-menu button:hover,
+.panel-actions .project-menu button:focus-visible {
+  background: #35466f;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .layout-host {
   position: relative;
   min-height: 0;
@@ -171,6 +227,33 @@ select {
 .panel-heading h2 {
   margin: 0;
   font-size: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.project-name-input {
+  width: min(28rem, 100%);
+  padding: 0.3rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  color: #eef2ff;
+  background: transparent;
+  font-size: clamp(1.1rem, 2vw, 1.55rem);
+  font-weight: 700;
+}
+
+.project-name-input:hover,
+.project-name-input:focus {
+  border-color: #596784;
+  outline: none;
+  background: #202635;
+}
+
+.project-palette-select {
+  min-width: 10rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.35rem;
+  color: #eef2ff;
+  background: #202635;
 }
 
 .validity,

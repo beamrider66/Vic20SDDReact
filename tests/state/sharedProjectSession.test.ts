@@ -94,6 +94,43 @@ describe('shared browser project session', () => {
     host.dispose()
   })
 
+  it('broadcasts a new project and cleared history to every window', () => {
+    const host = new SharedProjectSessionHost(createDefaultProject())
+    const firstWindow = new FakeHostPort()
+    const secondWindow = new FakeHostPort()
+    host.connect(firstWindow)
+    host.connect(secondWindow)
+    firstWindow.receive({
+      type: 'execute',
+      label: 'Change AUX',
+      command: {
+        type: 'register/set-colour',
+        register: 'auxiliary',
+        value: 9,
+      },
+    })
+
+    secondWindow.receive({
+      type: 'new-project',
+      project: createDefaultProject({ name: 'Fresh project' }),
+    })
+
+    for (const port of [firstWindow, secondWindow]) {
+      const response = port.posted.at(-1)
+      expect(response?.type).toBe('snapshot')
+      if (response?.type === 'snapshot') {
+        expect(response.snapshot.project.name).toBe('Fresh project')
+        expect(response.snapshot.documentEpoch).toBe(1)
+        expect(response.snapshot.isDirty).toBe(false)
+        expect(response.snapshot.history).toEqual({
+          canUndo: false,
+          canRedo: false,
+        })
+      }
+    }
+    host.dispose()
+  })
+
   it('sends commands and publishes immutable worker snapshots locally', () => {
     const port = new FakeClientPort()
     const shared = new SharedProjectSession(createDefaultProject(), port)
@@ -126,6 +163,14 @@ describe('shared browser project session', () => {
     expect(listener).toHaveBeenCalledOnce()
     expect(shared.undo()).toBe(true)
     expect(port.posted.at(-1)).toEqual({ type: 'undo' })
+
+    shared.startNewProject(createDefaultProject({ name: 'Fresh project' }))
+    expect(port.posted.at(-1)).toMatchObject({
+      type: 'new-project',
+      project: { name: 'Fresh project' },
+    })
+    shared.markSaved()
+    expect(port.posted.at(-1)).toEqual({ type: 'mark-saved' })
 
     authoritative.dispose()
     shared.dispose()

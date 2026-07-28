@@ -56,36 +56,16 @@ function GlobalRegisterControl({
 }
 
 export function GlobalRegisterRuler() {
-  const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const selectedPalette = getHardwarePalette(hardware, project.target.paletteId)
 
   return (
     <div className="global-register-ruler" aria-label="Global VIC colour registers">
-      <strong>Global colours</strong>
-      <label className="global-palette-control">
-        <span>Palette</span>
-        <select
-          aria-label="Project display palette"
-          value={project.target.paletteId}
-          title={selectedPalette.source}
-          onChange={(event) => {
-            const paletteId = event.currentTarget.value
-            const palette = hardware.palettes.find(
-              (candidate) => candidate.id === paletteId,
-            )
-            session.execute(`Set palette to ${palette?.label ?? paletteId}`, {
-              type: 'target/set-palette',
-              paletteId,
-            })
-          }}
-        >
-          {hardware.palettes.map((palette) => (
-            <option key={palette.id} value={palette.id}>{palette.label}</option>
-          ))}
-        </select>
-      </label>
+      <div className="global-colours-heading">
+        <strong>Global colours</strong>
+        <small title={selectedPalette.source}>{selectedPalette.label}</small>
+      </div>
       {hardware.colourRegisters.map((register) => (
         <GlobalRegisterControl
           key={register.id}

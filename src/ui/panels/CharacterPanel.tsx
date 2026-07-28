@@ -40,7 +40,7 @@ export function CharacterPanel({
   readonly canSyncToScreen: boolean
 }) {
   const session = useProjectSession()
-  const { project } = useProjectSessionSnapshot()
+  const { documentEpoch, project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const tools = useEditorTools()
   const [syncToScreen, setSyncToScreen] = useState(canSyncToScreen)
@@ -95,6 +95,18 @@ export function CharacterPanel({
       current.has(characterIndex) ? current : new Set([characterIndex]),
     )
   }, [characterIndex])
+
+  useEffect(() => {
+    setLocalCharacterIndex(0)
+    setLocalCharacterColour(hardware.character.initialForeground)
+    setLocalMulticolour(false)
+    setPixelSource('character')
+    setSelectedCharacterIndices(new Set([0]))
+    setCharacterPreviewModes(new Map())
+    setCharacterClipboard(undefined)
+    setCharacterRowsClipboard([])
+    setRowsOperationsMenu(undefined)
+  }, [documentEpoch, hardware.character.initialForeground])
 
   const changeCharacterIndex = (value: number) => {
     if (synchronized) {

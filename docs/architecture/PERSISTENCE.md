@@ -23,6 +23,13 @@ in order before current validation. Schema 3 stores `target.paletteId`; schema 2
 PAL and NTSC projects migrate to the matching Mike palette. Future upgrades must
 add a migration rather than weakening current validation.
 
+The top Project menu exposes this native boundary directly. Save downloads a
+`.vic20sdd.json` file to the browser's configured download destination. Load
+parses, migrates, and hardware-validates a selected file before resetting the
+shared document. New creates the standard ROM-based template as `Untitled`.
+The singleton Project pane edits the name used for the download; Save asks for
+a name only while it remains Untitled.
+
 ## Legacy files
 
 The legacy assembler-like exporter supports:
@@ -62,3 +69,8 @@ window produce one write containing the latest frozen snapshot.
 The service supports explicit flush, recovery, disposal, and an error callback.
 A failed write is reported but does not poison the promise chain; a later change
 can retry persistence.
+
+The repository and autosave service are implemented and tested foundations but
+are not yet attached to the live SharedWorker session. Native Project-menu
+Save/Load is therefore the current durable document workflow; only workspace
+layout is restored automatically by the shell.

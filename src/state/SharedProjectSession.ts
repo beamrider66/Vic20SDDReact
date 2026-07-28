@@ -47,6 +47,14 @@ export class SharedProjectSession implements ProjectSessionApi {
     return this.#snapshot.history.canRedo && this.#send({ type: 'redo' })
   }
 
+  startNewProject(project: ProjectState): void {
+    this.#send({ type: 'new-project', project })
+  }
+
+  markSaved(): void {
+    this.#send({ type: 'mark-saved' })
+  }
+
   dispose(): void {
     if (this.#disposed) {
       return

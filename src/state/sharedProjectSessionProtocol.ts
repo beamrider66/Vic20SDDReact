@@ -1,4 +1,5 @@
 import type { ProjectCommand } from '../domain/commands'
+import type { ProjectState } from '../domain/types'
 import type { ProjectSessionSnapshot } from './ProjectSession'
 
 export type SharedProjectSessionRequest =
@@ -9,6 +10,8 @@ export type SharedProjectSessionRequest =
     }
   | { readonly type: 'undo' }
   | { readonly type: 'redo' }
+  | { readonly type: 'new-project'; readonly project: ProjectState }
+  | { readonly type: 'mark-saved' }
   | { readonly type: 'disconnect' }
 
 export type SharedProjectSessionResponse =

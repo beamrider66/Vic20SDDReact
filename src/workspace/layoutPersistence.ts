@@ -91,6 +91,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function hasValidRequiredPanels(model: Model): boolean {
   let screenPanels = 0
   let screenPanelCanClose = false
+  let projectPanels = 0
+  let projectPanelCanClose = false
+  let primaryProjectIsValid = false
   let primaryCharacterIsValid = false
   let secondaryCharacterCanStayOpen = true
   model.visitNodes((node) => {
@@ -98,6 +101,13 @@ function hasValidRequiredPanels(model: Model): boolean {
       if (node.getComponent() === 'screen') {
         screenPanels += 1
         screenPanelCanClose ||= node.isEnableClose()
+      }
+      if (node.getComponent() === 'project') {
+        projectPanels += 1
+        projectPanelCanClose ||= node.isEnableClose()
+        if (node.getId() === 'project-primary') {
+          primaryProjectIsValid = !node.isEnableClose()
+        }
       }
       if (node.getId() === 'character-primary') {
         primaryCharacterIsValid =
@@ -109,6 +119,9 @@ function hasValidRequiredPanels(model: Model): boolean {
   })
   return screenPanels === 1 &&
     !screenPanelCanClose &&
+    projectPanels === 1 &&
+    !projectPanelCanClose &&
+    primaryProjectIsValid &&
     primaryCharacterIsValid &&
     secondaryCharacterCanStayOpen
 }

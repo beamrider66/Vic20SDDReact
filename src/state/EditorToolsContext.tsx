@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -30,7 +31,7 @@ export interface ScreenSelectionCellToolState {
 const EditorToolsContext = createContext<EditorTools | undefined>(undefined)
 
 export function EditorToolsProvider({ children }: { readonly children: ReactNode }) {
-  const { project } = useProjectSessionSnapshot()
+  const { documentEpoch, project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const [characterIndex, setCharacterIndex] = useState(0)
   const [characterColour, setCharacterColour] = useState(
@@ -57,6 +58,12 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     },
     [],
   )
+  useEffect(() => {
+    setCharacterIndex(0)
+    setCharacterColour(hardware.character.initialForeground)
+    setMulticolourState(false)
+    setScreenSelectionCellsState([])
+  }, [documentEpoch, hardware.character.initialForeground])
   const value = useMemo<EditorTools>(() => ({
     characterIndex,
     characterColour,
