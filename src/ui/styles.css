@@ -49,12 +49,13 @@ select {
 
 .global-register-ruler {
   display: flex;
-  min-width: 24rem;
+  min-width: 0;
   flex: 1;
   align-items: end;
-  justify-content: center;
+  justify-content: start;
   gap: 0.65rem;
   padding: 0.35rem 0.65rem;
+  overflow-x: auto;
   border: 1px solid #3c465d;
   border-radius: 0.45rem;
   background: #191e29;
@@ -74,26 +75,21 @@ select {
   font-size: 0.65rem;
 }
 
-.global-register-input {
-  display: grid;
-  grid-template-columns: 1.35rem 3.25rem;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.global-register-input .register-swatch {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-.global-register-input select {
-  width: 100%;
+.global-register-ruler select {
   min-height: 1.65rem;
   padding: 0.1rem 0.25rem;
   border: 1px solid #4a5670;
   border-radius: 0.3rem;
-  color: #e7ebf3;
   background: #202635;
+}
+
+.global-palette-control select {
+  width: 9.5rem;
+  color: #e7ebf3;
+}
+
+.global-colour-select {
+  width: 7.25rem;
 }
 
 .brand {
@@ -857,13 +853,6 @@ dd {
   border-radius: 0.4rem;
   color: #e7ebf3;
   background: #202635;
-}
-
-.register-swatch {
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1px solid rgb(255 255 255 / 32%);
-  border-radius: 0.25rem;
 }
 
 

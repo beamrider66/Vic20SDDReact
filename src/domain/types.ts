@@ -16,6 +16,7 @@ export type CharacterMode = 'hires' | 'multicolour'
 export interface HardwareTarget {
   hardware: HardwareId
   videoStandard: VideoStandard
+  paletteId: string
   columns: number
   rows: number
   characterHeight: CharacterHeight

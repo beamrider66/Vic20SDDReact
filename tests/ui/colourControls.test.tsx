@@ -20,10 +20,17 @@ describe('VIC colour controls', () => {
   it('keeps global register mutation in one compact ruler', () => {
     const markup = renderWithProject(<GlobalRegisterRuler />)
 
-    expect(markup.match(/<select/g)).toHaveLength(3)
+    expect(markup.match(/<select/g)).toHaveLength(4)
+    expect(markup).toContain('Project display palette')
+    expect(markup).toContain('>Mike (PAL)<')
+    expect(markup).toContain('>Colodore (PAL)<')
+    expect(markup).toContain('>PALette 6561-101_v1<')
     expect(markup).toContain('Background register colour')
     expect(markup).toContain('Border register colour')
     expect(markup).toContain('Auxiliary register colour')
+    expect(markup).toContain('>White<')
+    expect(markup).toContain('>Pink<')
+    expect(markup).not.toContain('register-swatch')
     expect(markup).not.toContain('CHAR colour')
   })
 
@@ -44,6 +51,8 @@ describe('VIC colour controls', () => {
     expect(markup.match(/<select/g)).toHaveLength(1)
     expect(markup).toContain('aria-label="Paint with CHAR"')
     expect(markup).toContain('aria-pressed="true"')
+    expect(markup).toContain('style="background-color:#1a34ff;color:#ffffff"')
+    expect(markup).toContain('>Blue<')
     expect(markup).toContain('Border requires multicolour mode')
     expect(markup).toContain('AUX requires multicolour mode')
   })

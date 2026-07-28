@@ -3,7 +3,7 @@ import type { ProjectSnapshot, ProjectState } from '../../domain/types'
 import { assertValidProject } from '../../domain/validation'
 
 export const NATIVE_PROJECT_FILE_TYPE = 'vic20-sdd-project' as const
-export const NATIVE_PROJECT_SCHEMA_VERSION = 2 as const
+export const NATIVE_PROJECT_SCHEMA_VERSION = 3 as const
 
 const integerByte = z.number().int().min(0).max(255)
 
@@ -13,6 +13,7 @@ const projectSchema = z.object({
   target: z.object({
     hardware: z.literal('vic20'),
     videoStandard: z.enum(['PAL', 'NTSC']),
+    paletteId: z.string().trim().min(1),
     columns: z.number().int(),
     rows: z.number().int(),
     characterHeight: z.union([z.literal(8), z.literal(16)]),
@@ -89,12 +90,34 @@ export function migrateProjectEnvelope(value: unknown): unknown {
     migrated = {
       ...migrated,
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      schemaVersion: 2,
       project: {
         ...migrated.project,
         target: {
           ...legacyTarget,
           hardware: 'vic20',
+        },
+      },
+    }
+  }
+
+  if (migrated.schemaVersion === 2) {
+    if (!isRecord(migrated.project) || !isRecord(migrated.project.target)) {
+      throw new ProjectFileError('Schema 2 project target is missing')
+    }
+    const legacyTarget = migrated.project.target
+    migrated = {
+      ...migrated,
+      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      project: {
+        ...migrated.project,
+        target: {
+          ...legacyTarget,
+          paletteId: typeof legacyTarget.paletteId === 'string'
+            ? legacyTarget.paletteId
+            : legacyTarget.videoStandard === 'NTSC'
+              ? 'mike-ntsc'
+              : 'mike-pal',
         },
       },
     }

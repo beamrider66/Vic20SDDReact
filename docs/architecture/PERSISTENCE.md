@@ -8,7 +8,7 @@ The native JSON envelope contains:
 
 ```text
 fileType:      vic20-sdd-project
-schemaVersion: 2
+schemaVersion: 3
 project:       complete ProjectState
 ```
 
@@ -19,8 +19,9 @@ registers, buffers, or geometry are rejected.
 The loader includes an explicit migration boundary. Schema 0 omitted the
 `fileType` discriminator. Schemas 0 and 1 also treated the VIC-20 target as
 implicit; schema 2 stores `target.hardware: "vic20"`. Each older form is migrated
-in order before current validation. Future upgrades must add a migration rather
-than weakening current validation.
+in order before current validation. Schema 3 stores `target.paletteId`; schema 2
+PAL and NTSC projects migrate to the matching Mike palette. Future upgrades must
+add a migration rather than weakening current validation.
 
 ## Legacy files
 

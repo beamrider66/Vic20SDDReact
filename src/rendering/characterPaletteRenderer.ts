@@ -4,7 +4,7 @@ import type {
   PixelColourSource,
   ProjectSnapshot,
 } from '../domain/types'
-import { getHardwareProfile } from '../hardware'
+import { getHardwarePalette, getHardwareProfile } from '../hardware'
 import {
   BLACK_RGB,
   fillPixelBuffer,
@@ -88,7 +88,8 @@ export function drawCharacterPalette(
   const width = hardware.character.width
   const height = project.target.characterHeight
   const size = characterPaletteSize(project.characters.length, width, height)
-  const palette = hardware.palette[project.target.videoStandard].map(parseHexColour)
+  const palette = getHardwarePalette(hardware, project.target.paletteId)
+    .colours.map(parseHexColour)
   const image = context.createImageData(size.width, size.height)
   fillPixelBuffer(image.data, parseHexColour('#171b24'))
 

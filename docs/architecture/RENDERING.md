@@ -15,6 +15,10 @@ their displayed colours without rewriting character data. The standalone CHAR
 colour is explicitly a transient preview/tool value because the real value
 belongs to a screen colour-RAM cell.
 
+Every renderer resolves the display palette saved on the project target. A
+palette change therefore redraws all views consistently without changing VIC
+registers, colour RAM, or character bytes.
+
 The Character tool window also renders its 256-character browser into one
 pixelated Canvas `ImageData` buffer. A Character pane with Sync to screen enabled
 follows and can change the singleton Screen document's active character; an

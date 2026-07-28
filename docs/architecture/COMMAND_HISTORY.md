@@ -10,6 +10,7 @@ There is no alternate mutation API for components.
 The implemented command family currently covers:
 
 - Rename project.
+- Select the project display palette.
 - Set a global VIC colour register.
 - Set a screen cell's character, foreground colour, and/or MC flag.
 - Paint a hires or multicolour character pixel.

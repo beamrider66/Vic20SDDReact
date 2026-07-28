@@ -18,6 +18,7 @@ import { getHardwareProfile } from '../hardware'
 export type ProjectCommand =
   | RenameProjectCommand
   | SetGlobalColourCommand
+  | SetPaletteCommand
   | SetScreenCellCommand
   | PaintCharacterPixelCommand
   | ResizeProjectScreensCommand
@@ -36,6 +37,11 @@ export interface SetGlobalColourCommand {
   readonly type: 'register/set-colour'
   readonly register: GlobalColourRegister
   readonly value: number
+}
+
+export interface SetPaletteCommand {
+  readonly type: 'target/set-palette'
+  readonly paletteId: string
 }
 
 export interface SetScreenCellCommand {
@@ -169,6 +175,17 @@ export function mutateProject(
         `${definition.label} colour`,
       )
       draft.registers[command.register] = command.value
+      return
+    }
+
+    case 'target/set-palette': {
+      const hardware = getHardwareProfile(draft.target.hardware)
+      if (!hardware.palettes.some((palette) => palette.id === command.paletteId)) {
+        throw new InvalidProjectCommandError(
+          `Palette ${command.paletteId} is not available for ${hardware.displayName}`,
+        )
+      }
+      draft.target.paletteId = command.paletteId
       return
     }
 

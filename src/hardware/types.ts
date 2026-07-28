@@ -18,6 +18,13 @@ export interface HardwareColourRegister {
   readonly initialValue: number
 }
 
+export interface HardwarePaletteDefinition {
+  readonly id: string
+  readonly label: string
+  readonly source: string
+  readonly colours: readonly string[]
+}
+
 export interface HardwareProfile {
   readonly id: HardwareId
   readonly displayName: string
@@ -25,7 +32,9 @@ export interface HardwareProfile {
     readonly columns: number
     readonly rows: number
   }
-  readonly palette: Readonly<Record<'PAL' | 'NTSC', readonly string[]>>
+  readonly palettes: readonly HardwarePaletteDefinition[]
+  readonly defaultPaletteIds: Readonly<Record<'PAL' | 'NTSC', string>>
+  readonly colourNames: readonly string[]
   readonly character: {
     readonly count: number
     readonly width: 8

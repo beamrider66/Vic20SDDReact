@@ -17,6 +17,7 @@ describe('native project files', () => {
       videoStandard: 'NTSC',
     })
     project.registers.auxiliary = 15
+    project.target.paletteId = 'vice'
     project.characters[17]!.rows[15] = 0xaa
     project.screens[0]!.id = 'opening-screen'
     project.screens[0]!.name = 'Opening screen'
@@ -26,7 +27,7 @@ describe('native project files', () => {
 
     expect(JSON.parse(text)).toMatchObject({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 2,
+      schemaVersion: 3,
     })
     expect(parseProjectFile(text)).toEqual(project)
   })
@@ -40,7 +41,11 @@ describe('native project files', () => {
 
   it('migrates schema 1 from the implicit VIC-20 profile', () => {
     const project = createDefaultProject({ name: 'Schema one' })
-    const { hardware: _hardware, ...legacyTarget } = project.target
+    const {
+      hardware: _hardware,
+      paletteId: _paletteId,
+      ...legacyTarget
+    } = project.target
     const text = JSON.stringify({
       fileType: NATIVE_PROJECT_FILE_TYPE,
       schemaVersion: 1,
@@ -48,6 +53,21 @@ describe('native project files', () => {
         ...project,
         target: { profile: 'standard', ...legacyTarget },
       },
+    })
+
+    expect(parseProjectFile(text)).toEqual(project)
+  })
+
+  it('migrates schema 2 to the matching VICE Mike palette', () => {
+    const project = createDefaultProject({
+      name: 'Schema two NTSC',
+      videoStandard: 'NTSC',
+    })
+    const { paletteId: _paletteId, ...legacyTarget } = project.target
+    const text = JSON.stringify({
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: 2,
+      project: { ...project, target: legacyTarget },
     })
 
     expect(parseProjectFile(text)).toEqual(project)
@@ -65,7 +85,7 @@ describe('native project files', () => {
     project.registers.border = 8
     const text = JSON.stringify({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 2,
+      schemaVersion: 3,
       project,
     })
 

@@ -19,6 +19,7 @@ export type ScreenTemplate = 'welcome' | 'blank'
 export interface CreateProjectOptions {
   readonly name?: string
   readonly videoStandard?: VideoStandard
+  readonly paletteId?: string
   readonly columns?: number
   readonly rows?: number
   readonly characterHeight?: CharacterHeight
@@ -98,6 +99,12 @@ export function createDefaultProject(
   const rows = options.rows ?? VIC20_HARDWARE_PROFILE.defaultScreen.rows
   const characterHeight = options.characterHeight ?? 8
   const characterTemplate = options.characterTemplate ?? 'vic20-rom'
+  const videoStandard = options.videoStandard ?? 'PAL'
+  const paletteId = options.paletteId ??
+    VIC20_HARDWARE_PROFILE.defaultPaletteIds[videoStandard]
+  if (!VIC20_HARDWARE_PROFILE.palettes.some((palette) => palette.id === paletteId)) {
+    throw new RangeError(`Unsupported VIC-20 palette ${paletteId}`)
+  }
   const screenTemplate =
     options.screenTemplate ??
     (options.columns === undefined && options.rows === undefined
@@ -124,7 +131,8 @@ export function createDefaultProject(
     name: options.name ?? 'Untitled VIC-20 project',
     target: {
       hardware: VIC20_HARDWARE_PROFILE.id,
-      videoStandard: options.videoStandard ?? 'PAL',
+      videoStandard,
+      paletteId,
       columns,
       rows,
       characterHeight,

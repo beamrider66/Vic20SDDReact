@@ -73,6 +73,24 @@ describe('screen viewport renderer', () => {
     expect(pixelAt(recorder.rendered()!, 0, 0)).toEqual([26, 52, 255, 255])
   })
 
+  it('renders with the palette saved on the project target', () => {
+    const project = createDefaultProject({ columns: 1, rows: 1 })
+    project.target.paletteId = 'vice'
+    project.characters[0]!.rows[0] = 0b10000000
+    project.screens[0]!.characterRam[0] = 0
+    project.screens[0]!.colourRam[0] = 2
+    const recorder = createContextRecorder()
+
+    drawScreenViewport(
+      recorder.context,
+      project,
+      0,
+      { column: 0, row: 0, columns: 1, rows: 1 },
+    )
+
+    expect(pixelAt(recorder.rendered()!, 0, 0)).toEqual([240, 0, 0, 255])
+  })
+
   it('renders multicolour selectors at double width', () => {
     const project = createDefaultProject({ columns: 1, rows: 1 })
     project.registers.auxiliary = 10

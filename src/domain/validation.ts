@@ -71,6 +71,17 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
     })
   }
 
+  if (
+    hardware !== undefined &&
+    !hardware.palettes.some((palette) => palette.id === project.target.paletteId)
+  ) {
+    issues.push({
+      path: 'target.paletteId',
+      code: 'unsupported-palette',
+      message: `Palette ${String(project.target.paletteId)} is not available for ${hardware.displayName}`,
+    })
+  }
+
   addRangeIssue(issues, 'target.columns', project.target.columns, 1, Number.MAX_SAFE_INTEGER)
   addRangeIssue(issues, 'target.rows', project.target.rows, 1, Number.MAX_SAFE_INTEGER)
   const logicalCellCount = project.target.columns * project.target.rows

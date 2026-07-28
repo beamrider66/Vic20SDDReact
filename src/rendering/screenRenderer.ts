@@ -6,7 +6,7 @@ import type {
   PixelColourSource,
   ProjectSnapshot,
 } from '../domain/types'
-import { getHardwareProfile } from '../hardware'
+import { getHardwarePalette, getHardwareProfile } from '../hardware'
 import {
   BLACK_RGB,
   parseHexColour,
@@ -164,7 +164,8 @@ export function drawScreenViewport(
   const height = project.target.characterHeight
   const canvasWidth = viewport.columns * width
   const canvasHeight = viewport.rows * height
-  const palette = hardware.palette[project.target.videoStandard].map(parseHexColour)
+  const palette = getHardwarePalette(hardware, project.target.paletteId)
+    .colours.map(parseHexColour)
   const image = context.createImageData(canvasWidth, canvasHeight)
   context.imageSmoothingEnabled = false
 

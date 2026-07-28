@@ -8,7 +8,7 @@ Status: implemented foundation
 contains:
 
 - A version number and project name.
-- An explicit hardware profile and PAL or NTSC video standard.
+- An explicit hardware profile, PAL or NTSC video standard, and display palette.
 - Screen columns, rows, and character height.
 - Global background, border, and auxiliary register values.
 - 256 character bitmaps.
@@ -23,8 +23,8 @@ memory exhaustion and is not described as a VIC hardware limit.
 ## Hardware profile boundary
 
 Machine-owned rules live in `HardwareProfile`, including character dimensions
-and count, colour-register ranges, colour-RAM masks, and multicolour pixel
-selectors. The only implemented profile is VIC-20. Project files record its
+and count, display palettes and names, colour-register ranges, colour-RAM masks,
+and multicolour pixel selectors. The only implemented profile is VIC-20. Project files record its
 explicit `vic20` identifier, allowing another profile to be added later without
 making the current domain pretend to support it.
 
@@ -61,7 +61,7 @@ session snapshot.
 
 The initial invariants include:
 
-- Supported format, hardware profile, and video standard.
+- Supported format, hardware profile, video standard, and palette.
 - Positive logical screen dimensions within the application cell budget.
 - Hardware register ranges.
 - Exactly 256 character slots.

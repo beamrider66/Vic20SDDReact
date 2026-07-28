@@ -44,6 +44,8 @@ hardware-profile boundary.
 - Added a `HardwareProfile` contract and the VIC-20 implementation for machine
   register, character, colour-cell, and pixel-selector rules.
 - Migrated native schema 1 projects to schema 2 with explicit `vic20` hardware.
+- Migrated native schema 2 projects to schema 3 with an explicit saved display
+  palette, defaulting PAL and NTSC projects to the matching VICE Mike palette.
 - Integrated FlexLayout with dockable, draggable, and external-window panels.
 - Kept one shared project session and global history above every panel instance.
 - Added multiple Project and editor panel instances through a typed registry.
@@ -56,7 +58,11 @@ hardware-profile boundary.
 - Added the first character editor panel with per-instance character selection,
   hires/MC interpretation, paint source, preview CHAR colour, and zoom.
 - Kept character bitmap painting and shared register changes in global undo/redo.
-- Ported the legacy PAL and NTSC display palettes into the VIC-20 profile.
+- Imported the VICE VIC-20 Mike PAL, Mike NTSC, Colodore, VICE, and PALette
+  6561-101_v1 palettes, while retaining the old editor's Original palette.
+- Added an undoable project palette selector and used VICE's canonical colour
+  names in colour controls. The compact global controls colour the dropdown
+  itself instead of placing a redundant swatch beside it.
 - Documented why small character grids use semantic DOM controls while large
   screen and bitmap surfaces will use incremental Canvas 2D.
 - Replaced the temporary standalone/embedded register controls with one compact
@@ -134,7 +140,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           66 tests pass
+npm.cmd test           69 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

@@ -7,7 +7,7 @@ import {
 import { characterPixelSource } from '../../domain/colour'
 import type { PaintCharacterPixelCommand } from '../../domain/commands'
 import type { CharacterMode, PixelColourSource } from '../../domain/types'
-import { getHardwareProfile } from '../../hardware'
+import { getHardwarePalette, getHardwareProfile } from '../../hardware'
 import {
   useProjectSession,
   useProjectSessionSnapshot,
@@ -48,7 +48,7 @@ export function CharacterPixelGrid({
   )
   const hardware = getHardwareProfile(project.target.hardware)
   const character = project.characters[characterIndex]
-  const palette = hardware.palette[project.target.videoStandard]
+  const palette = getHardwarePalette(hardware, project.target.paletteId).colours
   const columns = mode === 'hires'
     ? hardware.character.width
     : hardware.character.width / 2

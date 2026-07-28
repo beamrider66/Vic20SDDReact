@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { decodeColourCell } from '../../domain/colour'
-import { getHardwareProfile } from '../../hardware'
+import { getHardwarePalette, getHardwareProfile } from '../../hardware'
 import {
   clampScreenViewport,
   drawScreenViewport,
@@ -22,6 +22,7 @@ import {
   useProjectSessionSnapshot,
 } from '../../state/ProjectSessionContext'
 import { useEditorTools } from '../../state/EditorToolsContext'
+import { paletteColourStyle } from '../colourStyles'
 import {
   copyScreenSelection,
   createCutSelectionCommands,
@@ -47,6 +48,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const { project } = useProjectSessionSnapshot()
   const tools = useEditorTools()
   const hardware = getHardwareProfile(project.target.hardware)
+  const palette = getHardwarePalette(hardware, project.target.paletteId).colours
   const [screenIndex, setScreenIndex] = useState(0)
   const [viewportColumn, setViewportColumn] = useState(0)
   const [viewportRow, setViewportRow] = useState(0)
@@ -571,13 +573,16 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               style={{
                 backgroundColor: mixedCharacterColour
                   ? 'transparent'
-                  : hardware.palette[project.target.videoStandard][displayedCharacterColour],
+                  : palette[displayedCharacterColour],
               }}
             />
             <span>CHAR</span>
             <select
               aria-label="Screen cell CHAR colour"
               value={mixedCharacterColour ? '' : displayedCharacterColour}
+              style={mixedCharacterColour
+                ? undefined
+                : paletteColourStyle(palette[displayedCharacterColour])}
               onChange={(event) =>
                 applyColourToSelection(Number(event.currentTarget.value))
               }
@@ -585,7 +590,15 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               {mixedCharacterColour ? <option value="">—</option> : null}
               {Array.from(
                 { length: hardware.character.foregroundRange.maximum + 1 },
-                (_, colour) => <option key={colour}>{colour}</option>,
+                (_, colour) => (
+                  <option
+                    key={colour}
+                    value={colour}
+                    style={paletteColourStyle(palette[colour])}
+                  >
+                    {hardware.colourNames[colour] ?? colour}
+                  </option>
+                ),
               )}
             </select>
           </label>

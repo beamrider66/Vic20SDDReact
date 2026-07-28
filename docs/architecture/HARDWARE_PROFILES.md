@@ -18,7 +18,10 @@ spending migration time on an unrequested second target.
 The profile currently defines:
 
 - A default visible screen of 22 columns by 23 rows.
-- Sixteen-colour PAL and NTSC display palettes ported from the legacy editor.
+- Six project-selectable sixteen-colour display palettes: VICE Mike PAL, Mike
+  NTSC, Colodore, VICE, and PALette 6561-101_v1, plus the legacy editor's
+  Original palette.
+- VICE's canonical VIC-20 colour names shared by every colour control.
 - 256 characters, eight pixels wide, with 8- and 16-row heights.
 - Background and Auxiliary register values from 0 through 15.
 - Border and per-cell character colours from 0 through 7.
@@ -39,6 +42,11 @@ template is requested. Legacy import requests blank character and screen
 templates before copying parsed bytes so absent sections never acquire
 unrequested defaults. Native saved projects already contain their complete
 character and screen data and are therefore unaffected.
+
+New PAL projects select Mike (PAL), while new NTSC projects select Mike (NTSC).
+The palette controls display colour only; they do not relax register or
+colour-RAM constraints and therefore cannot make a project invalid for real
+hardware.
 
 ## Logical geometry
 

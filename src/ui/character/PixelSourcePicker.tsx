@@ -1,7 +1,8 @@
 import { PIXEL_COLOUR_SOURCES } from '../../domain/colour'
 import type { CharacterMode, PixelColourSource } from '../../domain/types'
-import { getHardwareProfile } from '../../hardware'
+import { getHardwarePalette, getHardwareProfile } from '../../hardware'
 import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
+import { paletteColourStyle } from '../colourStyles'
 import { PIXEL_SOURCE_LABELS } from './characterTools'
 
 export interface PixelSourcePickerProps {
@@ -21,7 +22,7 @@ export function PixelSourcePicker({
 }: PixelSourcePickerProps) {
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
-  const palette = hardware.palette[project.target.videoStandard]
+  const palette = getHardwarePalette(hardware, project.target.paletteId).colours
 
   const sourceColour = (source: PixelColourSource): string => {
     const colourIndex = source === 'character'
@@ -70,13 +71,22 @@ export function PixelSourcePicker({
                 <select
                   aria-label="CHAR colour"
                   value={characterColour}
+                  style={paletteColourStyle(palette[characterColour])}
                   onChange={(event) =>
                     onCharacterColourChange(Number(event.currentTarget.value))
                   }
                 >
                   {Array.from(
                     { length: hardware.character.foregroundRange.maximum + 1 },
-                    (_, colour) => <option key={colour}>{colour}</option>,
+                    (_, colour) => (
+                      <option
+                        key={colour}
+                        value={colour}
+                        style={paletteColourStyle(palette[colour])}
+                      >
+                        {hardware.colourNames[colour] ?? colour}
+                      </option>
+                    ),
                   )}
                 </select>
               </div>
