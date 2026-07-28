@@ -9,11 +9,17 @@ import {
   PixelSourcePicker,
 } from '../character'
 
-export function CharacterPanel({ instanceId }: { readonly instanceId: string }) {
+export function CharacterPanel({
+  instanceId,
+  canSyncToScreen,
+}: {
+  readonly instanceId: string
+  readonly canSyncToScreen: boolean
+}) {
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const tools = useEditorTools()
-  const [syncToScreen, setSyncToScreen] = useState(true)
+  const [syncToScreen, setSyncToScreen] = useState(canSyncToScreen)
   const [localCharacterIndex, setLocalCharacterIndex] = useState(tools.characterIndex)
   const [localCharacterColour, setLocalCharacterColour] = useState(
     tools.characterColour,
@@ -21,17 +27,18 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
   const [localMulticolour, setLocalMulticolour] = useState(tools.multicolour)
   const [pixelSource, setPixelSource] =
     useState<PixelColourSource>('character')
-  const characterIndex = syncToScreen
+  const synchronized = canSyncToScreen && syncToScreen
+  const characterIndex = synchronized
     ? tools.characterIndex
     : localCharacterIndex
-  const characterColour = syncToScreen
+  const characterColour = synchronized
     ? tools.characterColour
     : localCharacterColour
-  const multicolour = syncToScreen ? tools.multicolour : localMulticolour
+  const multicolour = synchronized ? tools.multicolour : localMulticolour
   const mode = multicolour ? 'multicolour' : 'hires'
 
   const changeCharacterIndex = (value: number) => {
-    if (syncToScreen) {
+    if (synchronized) {
       tools.setCharacterIndex(value)
     } else {
       setLocalCharacterIndex(value)
@@ -39,7 +46,7 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
   }
 
   const changeCharacterColour = (value: number) => {
-    if (syncToScreen) {
+    if (synchronized) {
       tools.setCharacterColour(value)
     } else {
       setLocalCharacterColour(value)
@@ -47,7 +54,7 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
   }
 
   const changeMulticolour = (nextMulticolour: boolean) => {
-    if (syncToScreen) {
+    if (synchronized) {
       tools.setMulticolour(nextMulticolour)
     } else {
       setLocalMulticolour(nextMulticolour)
@@ -73,14 +80,16 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
   return (
     <section className="workspace-panel character-panel" data-panel-instance={instanceId}>
       <div className="character-command-row">
-        <label className="checkbox-control">
-          <input
-            type="checkbox"
-            checked={syncToScreen}
-            onChange={(event) => changeSync(event.currentTarget.checked)}
-          />
-          <span>Sync to screen</span>
-        </label>
+        {canSyncToScreen ? (
+          <label className="checkbox-control">
+            <input
+              type="checkbox"
+              checked={syncToScreen}
+              onChange={(event) => changeSync(event.currentTarget.checked)}
+            />
+            <span>Sync to screen</span>
+          </label>
+        ) : null}
         <label>
           <span>Character</span>
           <input
@@ -136,10 +145,11 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
       />
 
       <p className="panel-hint">
-        With sync enabled, the focused anchor cell in the Screen document selects
-        the character, CHAR colour, and mode here. The character-set palette
-        remains available for single- and multi-cell selections. Disable sync to
-        inspect another character independently. Bitmap bytes remain shared.
+        {canSyncToScreen
+          ? 'With sync enabled, the focused anchor cell in the Screen document selects the character, CHAR colour, and mode here. Disable sync to inspect another character independently. '
+          : 'This additional Character editor keeps an independent character, CHAR colour, and mode. '}
+        The character-set palette remains available for single- and multi-cell
+        selections. Bitmap bytes remain shared.
       </p>
     </section>
   )

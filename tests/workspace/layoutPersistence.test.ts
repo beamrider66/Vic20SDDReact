@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   WORKSPACE_LAYOUT_STORAGE_KEY,
   ADDABLE_WORKSPACE_PANEL_TYPES,
+  createPanelTab,
   loadWorkspaceModel,
   resetWorkspaceModel,
   saveWorkspaceModel,
@@ -90,5 +91,8 @@ describe('workspace layout persistence', () => {
     expect((character as TabNode).getParent()?.getId()).toBe(
       'character-tool-tabset',
     )
+    expect((character as TabNode).isEnableClose()).toBe(false)
+    expect(ADDABLE_WORKSPACE_PANEL_TYPES).toContain('character')
+    expect(createPanelTab('character').enableClose).toBe(true)
   })
 })

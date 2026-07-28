@@ -20,9 +20,10 @@ palette change therefore redraws all views consistently without changing VIC
 registers, colour RAM, or character bytes.
 
 The Character tool window also renders its 256-character browser into one
-pixelated Canvas `ImageData` buffer. A Character pane with Sync to screen enabled
-follows and can change the singleton Screen document's active character; an
-unsynced pane keeps its own palette selection.
+pixelated Canvas `ImageData` buffer. The primary Character pane can enable Sync
+to screen to follow and change the singleton Screen document's active character.
+Additional Character panes are always independent and keep their own palette
+selection.
 
 ## Screen and bitmap surfaces
 

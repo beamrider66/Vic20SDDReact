@@ -1,7 +1,7 @@
 import { Model, TabNode, type IJsonModel } from 'flexlayout-react'
 
 export const WORKSPACE_LAYOUT_STORAGE_KEY = 'vic20-sdd.workspace-layout'
-export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 4 as const
+export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 5 as const
 
 export interface WorkspaceLayoutStorage {
   getItem(key: string): string | null
@@ -57,6 +57,7 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
                 id: 'character-primary',
                 name: 'Character editor',
                 component: 'character',
+                enableClose: false,
                 enablePopout: true,
               },
             ],
@@ -87,16 +88,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function hasValidSingletonPanels(model: Model): boolean {
+function hasValidRequiredPanels(model: Model): boolean {
   let screenPanels = 0
   let screenPanelCanClose = false
+  let primaryCharacterIsValid = false
+  let secondaryCharacterCanStayOpen = true
   model.visitNodes((node) => {
-    if (node instanceof TabNode && node.getComponent() === 'screen') {
-      screenPanels += 1
-      screenPanelCanClose ||= node.isEnableClose()
+    if (node instanceof TabNode) {
+      if (node.getComponent() === 'screen') {
+        screenPanels += 1
+        screenPanelCanClose ||= node.isEnableClose()
+      }
+      if (node.getId() === 'character-primary') {
+        primaryCharacterIsValid =
+          node.getComponent() === 'character' && !node.isEnableClose()
+      } else if (node.getComponent() === 'character') {
+        secondaryCharacterCanStayOpen &&= node.isEnableClose()
+      }
     }
   })
-  return screenPanels === 1 && !screenPanelCanClose
+  return screenPanels === 1 &&
+    !screenPanelCanClose &&
+    primaryCharacterIsValid &&
+    secondaryCharacterCanStayOpen
 }
 
 export function loadWorkspaceModel(storage: WorkspaceLayoutStorage): Model {
@@ -115,7 +129,7 @@ export function loadWorkspaceModel(storage: WorkspaceLayoutStorage): Model {
       return Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
     }
     const model = Model.fromJson(envelope.layout as unknown as IJsonModel)
-    return hasValidSingletonPanels(model)
+    return hasValidRequiredPanels(model)
       ? model
       : Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
   } catch {

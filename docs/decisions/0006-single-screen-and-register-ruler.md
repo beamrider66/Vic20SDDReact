@@ -17,9 +17,10 @@ in the Screen document.
 
 ## Decision
 
-Keep exactly one non-closeable, pop-out-capable Screen document. Allow multiple
-Character tools, each with a Sync to screen toggle and independent selection
-when sync is disabled.
+Keep exactly one non-closeable, pop-out-capable Screen document. Keep the first
+Character tool non-closeable and make it the sole view that can enable Sync to
+screen. Allow additional closable Character tools as independent views, without
+showing a Sync control that cannot usefully own Screen focus.
 
 Expose Background, Border, and Auxiliary mutation only in one compact global
 ruler on the workspace action row. Editors may display these values as swatches
@@ -30,11 +31,13 @@ not the global register block.
 ## Consequences
 
 - Screen selection has one unambiguous source of truth.
-- Character tools can either follow the Screen or act as independent views.
+- Screen synchronization has one clear owner while extra Character tools remain
+  useful as independent views.
 - Global register changes remain pervasive and undoable without repeated UI.
 - Popping the Screen out does not duplicate it; the register ruler remains in
   the main workspace toolbar.
-- Saved layout schema 4 rejects older layouts and duplicate Screen tabs.
+- Saved layout schema 5 rejects older layouts, duplicate Screen tabs, a
+  closeable primary Character tab, and non-closeable secondary Character tabs.
 
 ## Alternatives
 

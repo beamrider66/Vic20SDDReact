@@ -60,7 +60,10 @@ describe('VIC colour controls', () => {
   it('keeps Character attributes and pixel sources in one command row', () => {
     const markup = renderWithProject(
       <EditorToolsProvider>
-        <CharacterPanel instanceId="character-test" />
+        <CharacterPanel
+          instanceId="character-primary"
+          canSyncToScreen
+        />
       </EditorToolsProvider>,
     )
 
@@ -69,6 +72,20 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('>Character<')
     expect(markup).toContain('>Multicolour<')
     expect(markup).toContain('aria-label="Pixel colour source"')
+  })
+
+  it('keeps additional Character editors independent without a Sync control', () => {
+    const markup = renderWithProject(
+      <EditorToolsProvider>
+        <CharacterPanel
+          instanceId="character-secondary"
+          canSyncToScreen={false}
+        />
+      </EditorToolsProvider>,
+    )
+
+    expect(markup).not.toContain('>Sync to screen<')
+    expect(markup).toContain('This additional Character editor keeps an independent')
   })
 
   it('uses a two-row Screen toolbar with stepper zoom and paste special', () => {

@@ -50,7 +50,12 @@ export function WorkspaceShell() {
       return <ProjectPanel instanceId={node.getId()} />
     }
     if (type === 'character') {
-      return <CharacterPanel instanceId={node.getId()} />
+      return (
+        <CharacterPanel
+          instanceId={node.getId()}
+          canSyncToScreen={node.getId() === 'character-primary'}
+        />
+      )
     }
     return <ScreenPanel instanceId={node.getId()} />
   }, [])

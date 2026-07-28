@@ -40,10 +40,10 @@ singleton Screen panel. It survives docking, popout moves, and switching between
 project screens, but it is neither serialized nor added to project history.
 
 Active Screen character, cell CHAR colour, and MC designation are shared
-transient selection state. Each Character pane can follow them with its explicit
-Sync to screen toggle or retain an independent character, preview colour, mode,
-pixel source, and zoom. These choices are not saved hardware state and do not
-enter project undo history.
+transient selection state. Only the non-closeable primary Character pane exposes
+Sync to screen and can follow them. Additional Character panes are closable and
+keep an independent character, preview colour, mode, and pixel source. These
+choices are not saved hardware state and do not enter project undo history.
 
 ## Document and tool-window layout
 
@@ -75,9 +75,9 @@ positions directly onto a secondary display.
   Auxiliary values.
 - The toolbar can create multiple Project and Character Editor instances.
 - The single Screen document is non-closeable, dockable, and pop-out capable.
-- Character editor panels provide a visual 256-character palette and pixel
-  editor. Zoom and pixel source remain local; Sync to screen optionally follows
-  the singleton Screen document's active character and cell attributes.
+- The primary Character editor is non-closeable and can optionally follow the
+  singleton Screen document's active character and cell attributes. Additional
+  Character editors are closable independent views and do not show Sync.
 - The Screen editor keeps screen selection, viewport, zoom, grid, and Select/Draw
   mode local while sharing character RAM, colour RAM, and VIC registers.
 - Tabs can be dragged, renamed, closed where allowed, or popped into a browser

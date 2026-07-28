@@ -89,8 +89,9 @@ hardware-profile boundary.
   starter screen while preserving blank initialization for legacy import.
 - Made the profile-owned initial CHAR preview colour contrast with the initial
   Background register and warn when a user deliberately makes them equal.
-- Added per-Character-pane Sync to screen behavior and independent selection
-  when disabled.
+- Made the primary Character editor non-closeable and the only Character view
+  with Sync to screen. Additional Character editors are closable independent
+  views with the inapplicable Sync control hidden.
 - Replaced repeated colour controls with a compact four-source chooser: global
   values are read-only there and only per-cell CHAR has a dropdown.
 - Positioned the focused character pixel editor above the character-set browser
@@ -140,7 +141,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           69 tests pass
+npm.cmd test           70 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
