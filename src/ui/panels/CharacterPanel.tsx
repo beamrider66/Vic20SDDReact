@@ -23,6 +23,7 @@ import {
   createSwapMulticolourRowsCommands,
   originalCharacterRows,
   PixelSourcePicker,
+  setCharacterPreviewModeForSelection,
   summarizeScreenSelectionPreviewModes,
   updateCharacterRowSelection,
   type CharacterPreviewMode,
@@ -145,15 +146,14 @@ export function CharacterPanel({
     previewCharacterIndex: number,
     nextMulticolour: boolean,
   ) => {
-    setCharacterPreviewModes((current) => {
-      const next = new Map(current)
-      if (nextMulticolour) {
-        next.set(previewCharacterIndex, 'multicolour')
-      } else {
-        next.delete(previewCharacterIndex)
-      }
-      return next
-    })
+    setCharacterPreviewModes((current) =>
+      setCharacterPreviewModeForSelection(
+        current,
+        previewCharacterIndex,
+        selectedCharacterIndices,
+        nextMulticolour,
+      ),
+    )
   }
 
   const changeSync = (checked: boolean) => {

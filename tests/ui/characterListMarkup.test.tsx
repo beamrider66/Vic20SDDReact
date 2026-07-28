@@ -22,6 +22,6 @@ describe('character list presentation', () => {
     expect(markup).toContain('fill="#ffffff"')
     expect(markup).toContain('fill="#000000"')
     expect(markup).toContain('aria-label="Character 1 multicolour preview"')
-    expect(markup).toContain('aria-label="Character 1 multicolour preview" title="Transient MC preview; this is not a character attribute" checked=""')
+    expect(markup).toContain('aria-label="Character 1 multicolour preview" title="Transient MC preview for 1 row; not a character attribute" checked=""')
   })
 })

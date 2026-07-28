@@ -114,6 +114,9 @@ hardware-profile boundary.
   colours and mode. Grid and List now use stable neutral Hires previews plus a
   transient per-row MC column; MC selectors use fixed greys so all four raw
   values remain distinguishable without implying saved character attributes.
+- Made the List MC control selection-aware like the legacy Rows tools: toggling
+  MC on a selected row applies the same transient preview mode to every selected
+  row, while an unselected row changes independently.
 - Made Select Screen Selection derive each referenced character's preview mode
   from the selected colour-RAM cells. Uniform Hires and MC uses appear unchecked
   or checked, while mixed usage appears indeterminate. These preview choices are
@@ -194,7 +197,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           105 tests pass
+npm.cmd test           106 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

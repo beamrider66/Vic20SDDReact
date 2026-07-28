@@ -36,10 +36,12 @@ export interface CharacterListProps {
 function MulticolourPreviewCheckbox({
   characterIndex,
   mode,
+  affectedRowCount,
   onChange,
 }: {
   readonly characterIndex: number
   readonly mode: CharacterPreviewMode
+  readonly affectedRowCount: number
   readonly onChange: (multicolour: boolean) => void
 }) {
   const checkboxRef = useRef<HTMLInputElement>(null)
@@ -56,8 +58,8 @@ function MulticolourPreviewCheckbox({
       type="checkbox"
       aria-label={`Character ${characterIndex} multicolour preview`}
       title={mode === 'mixed'
-        ? 'Mixed Hires and MC use in the selected Screen cells'
-        : 'Transient MC preview; this is not a character attribute'}
+        ? `Mixed Hires and MC use; click to update ${affectedRowCount} selected preview${affectedRowCount === 1 ? '' : 's'}`
+        : `Transient MC preview for ${affectedRowCount} row${affectedRowCount === 1 ? '' : 's'}; not a character attribute`}
       checked={mode === 'multicolour'}
       onClick={(event) => event.stopPropagation()}
       onChange={(event) => onChange(event.currentTarget.checked)}
@@ -192,6 +194,7 @@ export function CharacterList({
                   <MulticolourPreviewCheckbox
                     characterIndex={characterIndex}
                     mode={previewMode}
+                    affectedRowCount={selected ? selectedIndices.size : 1}
                     onChange={(nextMulticolour) =>
                       onMulticolourPreviewChange(characterIndex, nextMulticolour)
                     }

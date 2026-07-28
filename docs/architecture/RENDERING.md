@@ -39,8 +39,9 @@ previews for Original and Modified columns. Its Count column is derived from
 real character-RAM references across all project screens; it stores no ambient
 per-character attributes. Its MC column is a local preview interpretation, not
 project data. Selecting the current Screen selection derives checked, unchecked,
-or mixed preview modes from the actual selected colour-RAM cells. Its condensed
-table supports one focused row plus
+or mixed preview modes from the actual selected colour-RAM cells. Toggling MC on
+a selected row applies the preview interpretation to the whole row selection;
+an unselected row changes alone. Its condensed table supports one focused row plus
 legacy-style additive and continuous multi-row selection used by bulk Rows
 operations. Those commands are exposed from a compact Operations dropdown in
 the Character set header. Its menu is rendered as a portal into the panel's
