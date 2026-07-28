@@ -225,6 +225,18 @@ The first Stage 4 bitmap slice is now integrated.
   continuous left-drag painting, right-drag BG, immediate preview, and one
   global undo transaction per stroke. Reused character references deliberately
   remain linked.
+- Ported the legacy Bitmap editor's pixel-range operations behind a compact
+  Operations menu: Select All, Clear, Copy/Paste, open-state Revert, Invert,
+  horizontal/vertical and pair-preserving MC flips, wrapping shifts in four
+  directions, and square-only ±90° rotation. Pixel selection supports reverse
+  drags and Ctrl/Cmd square constraint, clipboard shortcuts are local to each
+  panel, writes clip safely at the observed surface boundary, and every saved
+  operation is one shared global undo transaction.
+- Made Bitmap selection visually match its legacy identity with a yellow range
+  outline and brighter anchor pixel. The canvas now distinguishes its fine grey
+  pixel grid from substantially thicker character-boundary lines; the frequent
+  Pixels, Flip, Shift, and Rotate operations all remain visible in the left
+  column without an extra dropdown.
 - Moved Select and Draw immediately before Cut on the second Screen toolbar row
   and gave them the same individual rounded-button styling as the actions.
 - Ported the legacy Screen diagnostic views: Normal output, a solid per-cell

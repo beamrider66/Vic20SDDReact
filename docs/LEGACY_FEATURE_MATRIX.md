@@ -23,7 +23,7 @@ coordinated through jQuery document events and deferred timer callbacks.
 | Screens | Up to five character and colour buffers | Stage 1 domain; Stage 3 UI |
 | Screen editing | Draw/select modes, keyboard entry, fill, copy/paste and selection manipulation | Stage 3; inclusive rectangle selection, clipboard/drop operations, and continuous constrained drawing ported |
 | VIC colours | Global BG, Border and AUX controls plus per-cell CHAR/MC values and selectable display palettes | Stage 1 hardware model; singleton global controls, compact local selectors, and a saved VICE palette choice |
-| Bitmap editor | Selection, pixel edits, transforms and image conversion | Stage 4; live Screen-range panel and pixel drawing ported, transforms/conversion remain |
+| Bitmap editor | Selection, pixel edits, transforms and image conversion | Stage 4; live Screen-range panel, pixel selection/drawing, clipboard, revert, and transforms ported; image conversion remains |
 | Image conversion | RGB quantisation and several dithering kernels | Stage 4, profiled separately |
 | Import/export | Assembler-like `.byte` format, decimal/hex/binary values, optional RLE | Compatibility adapters and Project-menu import/export implemented; broader export UI options remain Stage 5 |
 | Autosave | Serialized legacy export in local storage | Replace with versioned IndexedDB snapshots |

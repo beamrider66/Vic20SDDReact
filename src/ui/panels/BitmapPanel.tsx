@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { decodeColourCell, pixelSourceValue } from '../../domain/colour'
@@ -15,21 +16,32 @@ import {
   useProjectSessionSnapshot,
 } from '../../state/ProjectSessionContext'
 import {
-  parseBitmapEditorConfig,
-} from '../bitmap/bitmapSelection'
+  createBitmapWriteCommands,
+  cropBitmapBuffer,
+  normalizeBitmapRect,
+  readBitmapBuffer,
+  transformBitmapBuffer,
+  type BitmapBuffer,
+  type BitmapPoint,
+  type BitmapRect,
+  type BitmapOperation,
+} from '../bitmap/bitmapOperations'
+import { parseBitmapEditorConfig } from '../bitmap/bitmapSelection'
 import { PixelSourcePicker } from '../character/PixelSourcePicker'
 
-interface BitmapPoint {
-  readonly x: number
-  readonly y: number
-}
-
-interface BitmapStroke {
+interface BitmapPaintStroke {
   readonly pointerId: number
   readonly source: PixelColourSource
   readonly rows: Map<number, number[]>
   lastPoint?: BitmapPoint
 }
+
+interface BitmapSelectionDrag {
+  readonly pointerId: number
+  readonly anchor: BitmapPoint
+}
+
+type BitmapEditorAction = BitmapOperation | 'select-all' | 'copy' | 'paste' | 'revert'
 
 function pointsBetween(from: BitmapPoint, to: BitmapPoint): readonly BitmapPoint[] {
   const points: BitmapPoint[] = []
@@ -57,9 +69,45 @@ function pointsBetween(from: BitmapPoint, to: BitmapPoint): readonly BitmapPoint
   }
 }
 
+function squareFocus(
+  anchor: BitmapPoint,
+  focus: BitmapPoint,
+  width: number,
+  height: number,
+): BitmapPoint {
+  const directionX = focus.x < anchor.x ? -1 : 1
+  const directionY = focus.y < anchor.y ? -1 : 1
+  const availableX = directionX < 0 ? anchor.x : width - 1 - anchor.x
+  const availableY = directionY < 0 ? anchor.y : height - 1 - anchor.y
+  const distance = Math.min(
+    Math.max(Math.abs(focus.x - anchor.x), Math.abs(focus.y - anchor.y)),
+    availableX,
+    availableY,
+  )
+  return {
+    x: anchor.x + distance * directionX,
+    y: anchor.y + distance * directionY,
+  }
+}
+
+const BITMAP_OPERATION_LABELS: Readonly<Record<BitmapOperation, string>> = {
+  clear: 'Clear',
+  invert: 'Invert',
+  'flip-horizontal': 'Flip bitmap horizontally',
+  'flip-horizontal-multicolour': 'Flip bitmap MC pixels horizontally',
+  'flip-vertical': 'Flip bitmap vertically',
+  'shift-up': 'Shift bitmap up',
+  'shift-down': 'Shift bitmap down',
+  'shift-left': 'Shift bitmap left',
+  'shift-right': 'Shift bitmap right',
+  'rotate-clockwise': 'Rotate bitmap clockwise',
+  'rotate-counterclockwise': 'Rotate bitmap counterclockwise',
+}
+
 export function BitmapPanel({ config }: { readonly config: unknown }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const strokeRef = useRef<BitmapStroke | undefined>(undefined)
+  const paintStrokeRef = useRef<BitmapPaintStroke | undefined>(undefined)
+  const selectionDragRef = useRef<BitmapSelectionDrag | undefined>(undefined)
   const session = useProjectSession()
   const { documentEpoch, project } = useProjectSessionSnapshot()
   const parsed = useMemo(() => parseBitmapEditorConfig(config), [config])
@@ -81,6 +129,11 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
       }
     : undefined, [parsed, valid])
   const [source, setSource] = useState<PixelColourSource>('character')
+  const [interactionMode, setInteractionMode] = useState<'select' | 'draw'>('select')
+  const [selection, setSelection] = useState<BitmapRect>()
+  const [selectionAnchor, setSelectionAnchor] = useState<BitmapPoint>()
+  const [clipboard, setClipboard] = useState<BitmapBuffer>()
+  const [openState, setOpenState] = useState<BitmapBuffer>()
   const [showCharacterGrid, setShowCharacterGrid] = useState(true)
   const [showPixelGrid, setShowPixelGrid] = useState(true)
   const [previewRows, setPreviewRows] = useState<ReadonlyMap<number, readonly number[]>>(
@@ -88,11 +141,35 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
   )
   const nativeWidth = (viewport?.columns ?? 1) * hardware.character.width
   const nativeHeight = (viewport?.rows ?? 1) * project.target.characterHeight
+  const fullSelection = useMemo<BitmapRect>(() => ({
+    x: 0,
+    y: 0,
+    width: nativeWidth,
+    height: nativeHeight,
+  }), [nativeHeight, nativeWidth])
 
   useEffect(() => {
-    strokeRef.current = undefined
+    paintStrokeRef.current = undefined
+    selectionDragRef.current = undefined
     setPreviewRows(new Map())
-  }, [documentEpoch, parsed?.screenId])
+    setSelection(undefined)
+    setSelectionAnchor(undefined)
+    setClipboard(undefined)
+    setInteractionMode('select')
+    if (parsed !== undefined && screen !== undefined && valid) {
+      setOpenState(readBitmapBuffer(project, screen, parsed, fullSelection))
+    } else {
+      setOpenState(undefined)
+    }
+  }, [
+    documentEpoch,
+    parsed?.screenId,
+    parsed?.firstRow,
+    parsed?.lastRow,
+    parsed?.firstColumn,
+    parsed?.lastColumn,
+    project.target.characterHeight,
+  ])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -148,7 +225,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
       : undefined
   }
 
-  const paintPoint = (stroke: BitmapStroke, point: BitmapPoint) => {
+  const paintPoint = (stroke: BitmapPaintStroke, point: BitmapPoint) => {
     const cellColumn = Math.floor(point.x / hardware.character.width)
     const cellRow = Math.floor(point.y / project.target.characterHeight)
     const screenColumn = parsed.firstColumn + cellColumn
@@ -181,8 +258,8 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     }
   }
 
-  const extendStroke = (point: BitmapPoint) => {
-    const stroke = strokeRef.current
+  const extendPaintStroke = (point: BitmapPoint) => {
+    const stroke = paintStrokeRef.current
     if (stroke === undefined) {
       return
     }
@@ -193,16 +270,17 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     setPreviewRows(new Map(stroke.rows))
   }
 
-  const finishStroke = (pointerId: number) => {
-    const stroke = strokeRef.current
+  const finishPaintStroke = (pointerId: number) => {
+    const stroke = paintStrokeRef.current
     if (stroke === undefined || stroke.pointerId !== pointerId) {
       return
     }
-    strokeRef.current = undefined
+    paintStrokeRef.current = undefined
     setPreviewRows(new Map())
     const commands = [...stroke.rows.entries()]
-      .filter(([characterIndex, rows]) =>
-        rows.some((row, index) => row !== project.characters[characterIndex]?.rows[index]))
+      .filter(([characterIndex, rows]) => rows.some(
+        (row, index) => row !== project.characters[characterIndex]?.rows[index],
+      ))
       .map(([characterIndex, rows]) => ({
         type: 'character/replace-bitmap' as const,
         characterIndex,
@@ -216,35 +294,217 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     }
   }
 
+  const applyBuffer = (
+    label: string,
+    origin: BitmapPoint,
+    buffer: BitmapBuffer,
+  ) => {
+    const commands = createBitmapWriteCommands(
+      project,
+      screen,
+      parsed,
+      origin,
+      buffer,
+    )
+    if (commands.length > 0) {
+      session.execute(label, { type: 'project/batch', commands })
+    }
+  }
+
+  const handleOperation = (action: BitmapEditorAction) => {
+    if (action === 'select-all') {
+      setInteractionMode('select')
+      setSelection(fullSelection)
+      setSelectionAnchor({ x: 0, y: 0 })
+      return
+    }
+    if (selection === undefined) {
+      return
+    }
+    if (action === 'copy') {
+      setClipboard(readBitmapBuffer(project, screen, parsed, selection))
+      return
+    }
+    if (action === 'paste') {
+      if (clipboard !== undefined) {
+        applyBuffer('Paste bitmap selection', selection, clipboard)
+      }
+      return
+    }
+    if (action === 'revert') {
+      if (openState !== undefined) {
+        applyBuffer(
+          'Revert bitmap selection to open state',
+          selection,
+          cropBitmapBuffer(openState, selection),
+        )
+      }
+      return
+    }
+    const sourceBuffer = readBitmapBuffer(project, screen, parsed, selection)
+    applyBuffer(
+      `${BITMAP_OPERATION_LABELS[action]} ${selection.width}×${selection.height} pixels`,
+      selection,
+      transformBitmapBuffer(sourceBuffer, action),
+    )
+  }
+
+  const handleClipboardShortcut = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
+    if (!event.ctrlKey && !event.metaKey) {
+      return
+    }
+    const key = event.key.toLowerCase()
+    if (key === 'a') {
+      event.preventDefault()
+      handleOperation('select-all')
+    } else if (key === 'c' && selection !== undefined) {
+      event.preventDefault()
+      handleOperation('copy')
+    } else if (key === 'v' && selection !== undefined && clipboard !== undefined) {
+      event.preventDefault()
+      handleOperation('paste')
+    }
+  }
+
+  const selectionStyle = selection === undefined ? undefined : {
+    left: `${(selection.x / nativeWidth) * 100}%`,
+    top: `${(selection.y / nativeHeight) * 100}%`,
+    width: `${(selection.width / nativeWidth) * 100}%`,
+    height: `${(selection.height / nativeHeight) * 100}%`,
+  }
+  const selectionAnchorStyle = selection === undefined || selectionAnchor === undefined
+    ? undefined
+    : {
+        left: `${(selectionAnchor.x / nativeWidth) * 100}%`,
+        top: `${(selectionAnchor.y / nativeHeight) * 100}%`,
+        width: `${100 / nativeWidth}%`,
+        height: `${100 / nativeHeight}%`,
+      }
+  const canRotate = selection !== undefined && selection.width === selection.height
+  const canFlipMulticolour = selection !== undefined &&
+    selection.x % 2 === 0 &&
+    selection.width % 2 === 0
+
   return (
     <section className="bitmap-panel">
-      <div className="bitmap-grid-toggles">
+      <div className="bitmap-toolbar">
         <span>{viewport.columns}×{viewport.rows} characters</span>
-        <label>
-          <input
-            type="checkbox"
-            checked={showCharacterGrid}
-            onChange={(event) => setShowCharacterGrid(event.currentTarget.checked)}
-          />
-          Character grid
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={showPixelGrid}
-            onChange={(event) => setShowPixelGrid(event.currentTarget.checked)}
-          />
-          Pixel grid
-        </label>
+        <div className="mode-buttons" aria-label="Bitmap interaction mode">
+          <button
+            type="button"
+            className={interactionMode === 'select' ? 'selected' : undefined}
+            aria-pressed={interactionMode === 'select'}
+            onClick={() => setInteractionMode('select')}
+          >
+            Select
+          </button>
+          <button
+            type="button"
+            className={interactionMode === 'draw' ? 'selected' : undefined}
+            aria-pressed={interactionMode === 'draw'}
+            onClick={() => {
+              setInteractionMode('draw')
+              setSelection(undefined)
+              setSelectionAnchor(undefined)
+            }}
+          >
+            Draw
+          </button>
+        </div>
+        <output className="bitmap-selection-size">
+          {selection === undefined
+            ? 'No pixel selection'
+            : `X ${selection.x}–${selection.x + selection.width - 1} · Y ${selection.y}–${selection.y + selection.height - 1} · ${selection.width}×${selection.height}`}
+        </output>
+        <div className="bitmap-grid-toggles">
+          <label>
+            <input
+              type="checkbox"
+              checked={showCharacterGrid}
+              onChange={(event) => setShowCharacterGrid(event.currentTarget.checked)}
+            />
+            Character boundaries
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={showPixelGrid}
+              onChange={(event) => setShowPixelGrid(event.currentTarget.checked)}
+            />
+            Pixel grid
+          </label>
+        </div>
       </div>
       <div className="bitmap-editor-body">
-        <PixelSourcePicker
-          mode="multicolour"
-          selected={source}
-          characterColour={undefined}
-          characterColourTitle="CHAR colour comes from each observed screen cell"
-          onChange={setSource}
-        />
+        <aside className="bitmap-tool-column">
+          <PixelSourcePicker
+            mode="multicolour"
+            selected={source}
+            characterColour={undefined}
+            characterColourTitle="CHAR colour comes from each observed screen cell"
+            onChange={setSource}
+          />
+          <fieldset
+            className="bitmap-pixel-operations"
+            aria-label="Pixel selection operations"
+          >
+            <legend>Pixels</legend>
+            <div className="bitmap-pixel-operation-buttons">
+              <button type="button" onClick={() => handleOperation('select-all')}>Select All</button>
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('clear')}>Clear</button>
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('copy')}>Copy</button>
+              <button type="button" disabled={selection === undefined || clipboard === undefined} onClick={() => handleOperation('paste')}>Paste</button>
+              <button type="button" disabled={selection === undefined || openState === undefined} onClick={() => handleOperation('revert')}>Revert</button>
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('invert')}>Invert</button>
+            </div>
+          </fieldset>
+          <fieldset
+            className="bitmap-transform-operations"
+            aria-label="Bitmap transforms"
+          >
+            <legend>Transforms</legend>
+            <span>Flip</span>
+            <div className="bitmap-transform-buttons two-column">
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('flip-horizontal')}>Horizontal</button>
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('flip-vertical')}>Vertical</button>
+              <button
+                type="button"
+                className="wide"
+                disabled={selection === undefined || !canFlipMulticolour}
+                title={canFlipMulticolour ? 'Reverse two-bit MC pixels' : 'MC flip requires an even, pair-aligned width'}
+                onClick={() => handleOperation('flip-horizontal-multicolour')}
+              >
+                MC Horizontal
+              </button>
+            </div>
+            <span>Shift (wrap)</span>
+            <div className="bitmap-transform-buttons two-column">
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-up')}>Up</button>
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-down')}>Down</button>
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-left')}>Left</button>
+              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-right')}>Right</button>
+            </div>
+            <span>Rotate</span>
+            <div className="bitmap-transform-buttons two-column">
+              <button
+                type="button"
+                disabled={selection === undefined || !canRotate}
+                title={canRotate ? 'Rotate clockwise' : 'Rotation requires a square selection'}
+                onClick={() => handleOperation('rotate-clockwise')}
+              >
+                +90
+              </button>
+              <button
+                type="button"
+                disabled={selection === undefined || !canRotate}
+                title={canRotate ? 'Rotate counterclockwise' : 'Rotation requires a square selection'}
+                onClick={() => handleOperation('rotate-counterclockwise')}
+              >
+                −90
+              </button>
+            </div>
+          </fieldset>
+        </aside>
         <div className="bitmap-canvas-frame">
           <div
             className="bitmap-canvas-layer"
@@ -258,55 +518,119 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
           >
             <canvas
               ref={canvasRef}
+              tabIndex={0}
               width={nativeWidth}
               height={nativeHeight}
+              data-interaction-mode={interactionMode}
               aria-label={`Bitmap selection from ${screen.name}: row ${parsed.firstRow} to ${parsed.lastRow}, column ${parsed.firstColumn} to ${parsed.lastColumn}`}
+              onKeyDown={handleClipboardShortcut}
               onContextMenu={(event) => event.preventDefault()}
               onPointerDown={(event) => {
-                if (event.button !== 0 && event.button !== 2) {
-                  return
-                }
                 const point = pointAtPointer(event)
                 if (point === undefined) {
                   return
                 }
+                if (interactionMode === 'select') {
+                  if (event.button !== 0) {
+                    return
+                  }
+                  event.preventDefault()
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  selectionDragRef.current = {
+                    pointerId: event.pointerId,
+                    anchor: point,
+                  }
+                  setSelectionAnchor(point)
+                  setSelection(normalizeBitmapRect(point, point))
+                  return
+                }
+                if (event.button !== 0 && event.button !== 2) {
+                  return
+                }
                 event.preventDefault()
                 event.currentTarget.setPointerCapture(event.pointerId)
-                strokeRef.current = {
+                paintStrokeRef.current = {
                   pointerId: event.pointerId,
                   source: event.button === 2 ? 'background' : source,
                   rows: new Map(),
                 }
-                extendStroke(point)
+                extendPaintStroke(point)
               }}
               onPointerMove={(event) => {
-                if (strokeRef.current?.pointerId !== event.pointerId) {
+                const selectionDrag = selectionDragRef.current
+                if (selectionDrag?.pointerId === event.pointerId) {
+                  const point = pointAtPointer(event)
+                  if (point !== undefined) {
+                    setSelection(normalizeBitmapRect(
+                      selectionDrag.anchor,
+                      event.ctrlKey || event.metaKey
+                        ? squareFocus(
+                            selectionDrag.anchor,
+                            point,
+                            nativeWidth,
+                            nativeHeight,
+                          )
+                        : point,
+                    ))
+                  }
+                  return
+                }
+                if (paintStrokeRef.current?.pointerId !== event.pointerId) {
                   return
                 }
                 const point = pointAtPointer(event)
                 if (point !== undefined) {
-                  extendStroke(point)
+                  extendPaintStroke(point)
                 }
               }}
               onPointerUp={(event) => {
-                finishStroke(event.pointerId)
+                if (selectionDragRef.current?.pointerId === event.pointerId) {
+                  selectionDragRef.current = undefined
+                } else {
+                  finishPaintStroke(event.pointerId)
+                }
                 if (event.currentTarget.hasPointerCapture(event.pointerId)) {
                   event.currentTarget.releasePointerCapture(event.pointerId)
                 }
               }}
-              onPointerCancel={(event) => finishStroke(event.pointerId)}
-              onLostPointerCapture={(event) => finishStroke(event.pointerId)}
+              onPointerCancel={(event) => {
+                if (selectionDragRef.current?.pointerId === event.pointerId) {
+                  selectionDragRef.current = undefined
+                }
+                finishPaintStroke(event.pointerId)
+              }}
+              onLostPointerCapture={(event) => {
+                if (selectionDragRef.current?.pointerId === event.pointerId) {
+                  selectionDragRef.current = undefined
+                }
+                finishPaintStroke(event.pointerId)
+              }}
             />
             {showPixelGrid ? <div className="bitmap-pixel-grid" aria-hidden="true" /> : null}
             {showCharacterGrid ? <div className="bitmap-character-grid" aria-hidden="true" /> : null}
+            {selectionStyle === undefined ? null : (
+              <div
+                className="bitmap-selection-overlay"
+                style={selectionStyle}
+                aria-hidden="true"
+              />
+            )}
+            {selectionAnchorStyle === undefined ? null : (
+              <div
+                className="bitmap-selection-focus-pixel"
+                style={selectionAnchorStyle}
+                aria-hidden="true"
+              />
+            )}
           </div>
         </div>
       </div>
       <p className="panel-hint">
-        Left-drag paints the chosen VIC colour-register source; right-drag paints
-        BG. Each tile follows its screen cell's CHAR colour and MC state. On a
-        hires cell, BG/Border write 0 and CHAR/AUX write 1, as in the legacy
-        editor. A stroke is one global undo step. Reused character numbers remain linked.
+        Select a pixel rectangle for the left-hand tools; hold Ctrl/Cmd while selecting
+        to constrain it to a square. Draw uses the local VIC source chooser and
+        right-drag paints BG. Each tile follows its screen cell's CHAR colour and
+        MC state. Every mutation is one global undo step; reused character numbers
+        remain linked.
       </p>
     </section>
   )

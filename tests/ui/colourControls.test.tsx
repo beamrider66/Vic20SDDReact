@@ -97,8 +97,21 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('3×2 characters')
     expect(markup).toContain('aria-label="Pixel colour source"')
     expect(markup).toContain('CHAR colour comes from each observed screen cell')
-    expect(markup).toContain('>Character grid<')
+    expect(markup).toContain('>Character boundaries<')
     expect(markup).toContain('>Pixel grid<')
+    expect(markup).toContain('aria-label="Bitmap interaction mode"')
+    expect(markup).toContain('>Select<')
+    expect(markup).toContain('>Draw<')
+    expect(markup).toContain('>Transforms<')
+    expect(markup).toContain('aria-label="Pixel selection operations"')
+    expect(markup).toContain('aria-label="Bitmap transforms"')
+    for (const operation of ['Select All', 'Clear', 'Copy', 'Paste', 'Revert', 'Invert']) {
+      expect(markup).toContain(`>${operation}<`)
+    }
+    for (const operation of ['Horizontal', 'Vertical', 'MC Horizontal', 'Up', 'Down', 'Left', 'Right', '+90', '−90']) {
+      expect(markup).toContain(`>${operation}<`)
+    }
+    expect(markup).toContain('No pixel selection')
     expect(markup).toContain('Each tile follows its screen cell&#x27;s CHAR colour and MC state')
   })
 
