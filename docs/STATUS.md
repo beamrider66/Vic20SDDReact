@@ -164,6 +164,10 @@ hardware-profile boundary.
   pointer drags interpolate every crossed cell, and each stroke commits as one
   global undo step. Ctrl/Cmd locks the stroke to its initially chosen horizontal
   or vertical axis from the starting cell.
+- Added a pixel-art Draw cursor generated from the active character bitmap,
+  Hires/MC interpretation, CHAR colour, shared registers, and saved palette. It
+  updates immediately when any of those inputs change; Select retains its normal
+  cell cursor.
 - Split the Screen command surface into two compact rows to keep clipboard and
   cell-attribute controls visible without a long single-row scroll.
 - Ported the legacy Screen diagnostic views: Normal output, a solid per-cell
@@ -179,7 +183,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           98 tests pass
+npm.cmd test           101 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

@@ -50,6 +50,7 @@ import {
   type ScreenStrokeAxis,
   type ScreenStrokePoint,
 } from '../screen/stroke'
+import { createScreenDrawCursor } from '../screen/cursor'
 
 interface ScreenSelectionDrag {
   readonly pointerId: number
@@ -206,6 +207,20 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const mixedCharacterColour =
     displayedCharacterColour === MIXED_SELECTION_VALUE
   const mixedMulticolour = displayedMulticolour === MIXED_SELECTION_VALUE
+  const drawCursor = useMemo(
+    () => createScreenDrawCursor(
+      project,
+      tools.characterIndex,
+      tools.characterColour,
+      tools.multicolour,
+    ),
+    [
+      project,
+      tools.characterColour,
+      tools.characterIndex,
+      tools.multicolour,
+    ],
+  )
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -923,6 +938,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             data-selection-dragging={selectionDragPreview === undefined
               ? undefined
               : selectionDragPreview.copy ? 'copy' : 'move'}
+            style={interactionMode === 'draw' ? { cursor: drawCursor } : undefined}
             onKeyDown={handleClipboardShortcut}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}

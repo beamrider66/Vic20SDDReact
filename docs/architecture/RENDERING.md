@@ -70,6 +70,12 @@ immediate feedback without publishing partial project mutations. Later screen
 work will add dirty-cell glyph caching before performance is measured against
 representative legacy projects.
 
+Draw mode also derives a compact SVG data-URL cursor from the current character
+bitmap. It uses the active Hires/MC selector interpretation and resolves CHAR,
+Background, Border, and Auxiliary through the current palette. The cursor is a
+transient tool view and regenerates whenever its character or colour inputs
+change.
+
 Screen selection is a panel-local inclusive rectangle rendered as a separate
 responsive DOM overlay above the canvas and fine grid. It is not baked into the
 pixel buffer and therefore does not redraw or mutate project data while the
