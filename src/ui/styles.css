@@ -169,7 +169,7 @@ select {
   top: calc(100% + 0.3rem);
   right: 0;
   display: grid;
-  width: 8rem;
+  width: 10rem;
   padding: 0.3rem;
   border: 1px solid #596784;
   border-radius: 0.45rem;
@@ -187,6 +187,12 @@ select {
 .panel-actions .project-menu button:hover,
 .panel-actions .project-menu button:focus-visible {
   background: #35466f;
+}
+
+.project-menu-separator {
+  height: 1px;
+  margin: 0.25rem 0.35rem;
+  background: #465066;
 }
 
 .visually-hidden {

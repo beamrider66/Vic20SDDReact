@@ -100,8 +100,9 @@ positions directly onto a secondary display.
   repeated bottom-of-pane history controls are deliberately omitted for now.
 - The top ruler is the only UI that can change shared Background, Border, and
   Auxiliary values.
-- The toolbar Project menu provides New, Load, and Save; only Character Editor
-  panes can be added as multiple instances.
+- The toolbar Project menu provides native New, Load, and Save plus separate
+  legacy text Import and Export commands; only Character Editor panes can be
+  added as multiple instances.
 - The single Screen document is non-closeable, dockable, and pop-out capable.
 - The primary Character editor is non-closeable and can optionally follow the
   singleton Screen document's active character and cell attributes. Additional

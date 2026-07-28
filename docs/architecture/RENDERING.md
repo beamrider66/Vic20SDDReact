@@ -70,6 +70,10 @@ owns a local origin and viewport size, currently bounded to 4,096 visible cells,
 allocate or redraw a million-cell canvas. Viewport redraws are coalesced through
 the animation frame belonging to the panel's current window.
 
+Screen zoom is local view state. At 1× the visible screen fits the document
+width; 0.5× and 0.25× provide overview scales, while 2× through 5× expand from
+that fitted width and use the document scroller.
+
 The current first slice redraws the bounded viewport when its project snapshot
 changes. It writes one native `ImageData` buffer rather than issuing a draw call
 for every VIC pixel, then commits that buffer to Canvas once per frame. Screen

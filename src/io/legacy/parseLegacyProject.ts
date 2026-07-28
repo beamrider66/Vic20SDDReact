@@ -39,17 +39,23 @@ function parseByte(value: string, lineNumber: number): number {
       ? /^[0-9a-f]+$/i.test(digits)
       : radix === 2
         ? /^[01]+$/.test(digits)
-        : /^[0-9]+$/.test(digits)
+        : /^-?[0-9]+$/.test(digits)
 
   if (digits.length === 0 || !validDigits) {
     throw new Error(`Invalid byte ${JSON.stringify(token)} on line ${lineNumber}`)
   }
 
   const parsed = Number.parseInt(digits, radix)
-  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 255) {
-    throw new Error(`Byte ${JSON.stringify(token)} on line ${lineNumber} is outside 0..255`)
+  if (!Number.isInteger(parsed) || parsed < -256 || parsed > 255) {
+    throw new Error(
+      `Byte ${JSON.stringify(token)} on line ${lineNumber} is outside the legacy -256..255 range`,
+    )
   }
-  return parsed
+
+  // The old editor's bitwise invert stored JavaScript's signed result
+  // (-1..-256) and its decimal exporter wrote that value verbatim. On VIC
+  // hardware those values are the corresponding low eight bits.
+  return parsed < 0 ? parsed & 0xff : parsed
 }
 
 function extractSetting(line: string, name: string): string | undefined {
@@ -115,6 +121,19 @@ function copyCells(
   source.forEach((value, index) => {
     target[index] = value
   })
+}
+
+function normalizeLegacyColourCells(
+  values: readonly number[],
+  screenIndex: number,
+  warnings: Set<string>,
+): number[] {
+  if (values.some((value) => value > 0x0f)) {
+    warnings.add(
+      `Colour screen ${screenIndex} contained values outside VIC colour RAM; only the low nibble was imported`,
+    )
+  }
+  return values.map((value) => value & 0x0f)
 }
 
 export function parseLegacyProject(
@@ -249,7 +268,7 @@ export function parseLegacyProject(
     columns,
     rows,
     characterHeight,
-    characterTemplate: 'blank',
+    characterTemplate: 'vic20-rom',
     screenTemplate: 'blank',
   })
   project.registers.background = background
@@ -291,11 +310,12 @@ export function parseLegacyProject(
         : encodedCharacters,
       `Screen ${screenIndex}`,
     )
+    const decodedColours = rleEncoded
+      ? decodeLegacyRle(encodedColours, `colour screen ${screenIndex}`)
+      : encodedColours
     copyCells(
       screen.colourRam,
-      rleEncoded
-        ? decodeLegacyRle(encodedColours, `colour screen ${screenIndex}`)
-        : encodedColours,
+      normalizeLegacyColourCells(decodedColours, screenIndex, warnings),
       `Colour screen ${screenIndex}`,
     )
     importedScreens.push(screen)

@@ -23,7 +23,7 @@ in order before current validation. Schema 3 stores `target.paletteId`; schema 2
 PAL and NTSC projects migrate to the matching Mike palette. Future upgrades must
 add a migration rather than weakening current validation.
 
-The top Project menu exposes this native boundary directly. Save downloads a
+The top Project menu exposes this native boundary directly. Native Save downloads a
 `.vic20sdd.json` file to the browser's configured download destination. Load
 parses, migrates, and hardware-validates a selected file before resetting the
 shared document. New creates the standard ROM-based template as `Untitled`.
@@ -42,11 +42,27 @@ The legacy assembler-like exporter supports:
 - Multiple screens.
 - 8- and 16-row character data.
 
+The Project menu exposes this adapter separately as `Import legacy...` and
+`Export legacy...`; native Load/Save remain unambiguous. Import accepts `.txt`
+or `.asm`, names the project from the selected file, validates the translated
+hardware state, and resets shared history after the same dirty-project warning
+as native Load. Export downloads code-friendly `$NN` `.byte` source without RLE
+by default. It does not mark the native project clean because legacy text omits
+the project name, palette, stable screen identifiers, and other native metadata.
+
+Real files produced by the old editor require two compatibility repairs. Bitmap
+rows written as signed JavaScript bitwise results (`-1..-256`) are converted to
+their low eight bits. Characters omitted after the highest modified index retain
+their VIC ROM definitions. Old colour bytes outside `0..15` are reduced to the
+hardware colour-RAM low nibble and reported as an import warning.
+
 Round-trip tests compare hardware state rather than native-only project names
 and screen identifiers, which the legacy format cannot represent.
 
 Tiles and ambient preview attributes remain explicit deferred warnings. They
 are never misinterpreted as character or screen bytes.
+
+MINIPAINT import/export is intentionally not carried forward.
 
 ## Browser repository
 

@@ -29,7 +29,9 @@ hardware-profile boundary.
   parser.
 - Implemented legacy export for decimal, two hexadecimal syntaxes, binary, RLE,
   and multiple screens.
-- Added semantic legacy import/export round-trip coverage.
+- Added semantic legacy import/export round-trip coverage, including signed
+  bitwise bitmap rows, VIC ROM fallback for omitted characters, and low-nibble
+  repair with warnings for invalid old colour bytes.
 - Implemented the versioned native JSON project schema and migration boundary.
 - Implemented and tested IndexedDB and in-memory project repositories as the
   persistence foundation.
@@ -99,7 +101,8 @@ hardware-profile boundary.
 - Ported the complete legacy upper-case/graphics VIC-20 ROM into the hardware
   layer and verified it byte-for-byte against the original source.
 - Seeded standard new projects with editable ROM characters and a centered
-  starter screen while preserving blank initialization for legacy import.
+  starter screen. Legacy import uses the same ROM fallback before applying the
+  character bytes actually present in the old file.
 - Made the profile-owned initial CHAR preview colour contrast with the initial
   Background register and warn when a user deliberately makes them equal.
 - Applied that profile-owned VIC blue foreground to every cell in new, added,
@@ -174,7 +177,8 @@ hardware-profile boundary.
   enabled; suppressed attributes retain each destination cell's existing value.
 - Kept the Screen caption but reduced its dropdown options to screen numbers.
 - Made the rendered Screen fill its document pane at 1× while preserving aspect
-  ratio; higher zoom steps expand from the fitted width for scrolling.
+  ratio; 0.5× and 0.25× steps shrink below fitted width, while higher zoom
+  steps expand from the fitted width for scrolling.
 - Kept the Screen grid enabled by default and reduced it to a fine neutral-grey
   one-pixel overlay.
 - Ported the legacy inclusive Screen rectangle selection: click or drag in any
@@ -205,11 +209,13 @@ hardware-profile boundary.
 - Kept the initially clicked cell as the focused character during rectangle
   selection, marked it with a thicker outline, and retained the full Character
   palette for both single- and multi-cell selections.
-- Replaced Add Project with a compact Project menu containing New, Load, and
-  Save. New creates the standard document as `Untitled`; Load validates and
-  migrates native JSON; Save downloads a `.vic20sdd.json` file named from the
-  project. New and Load clear shared history and transient pane state in every
-  window, and only confirm when changes exist beyond the last save point.
+- Replaced Add Project with a compact Project menu containing New, native Load
+  and Save, plus separate legacy text Import and Export commands. New creates
+  the standard document as `Untitled`; native Load validates and migrates JSON;
+  Save downloads a `.vic20sdd.json` file. Legacy import accepts old `.txt`/`.asm`
+  data and legacy export downloads code-friendly `$NN` `.byte` source. Document
+  replacement clears shared history and transient pane state in every window,
+  and only confirms when changes exist beyond the last save point.
 - Made the singleton Project pane the editing surface for project name and
   display palette, removed the meaningless Panel instance field, and reduced
   the top ruler to real VIC registers plus a small read-only palette label.
@@ -221,7 +227,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           123 tests pass
+npm.cmd test           131 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

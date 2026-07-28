@@ -315,7 +315,7 @@ Exit criteria:
 Tasks:
 
 - Complete legacy import/export compatibility.
-- Port MiniPaint-related workflows that remain useful.
+- Keep MiniPaint import/export explicitly out of scope.
 - Add file open/save and recovery user interfaces.
 - Validate exported memory, registers, character data, screen RAM, and colour RAM.
 - Test all retained legacy examples.

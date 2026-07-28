@@ -25,13 +25,13 @@ coordinated through jQuery document events and deferred timer callbacks.
 | VIC colours | Global BG, Border and AUX controls plus per-cell CHAR/MC values and selectable display palettes | Stage 1 hardware model; singleton global controls, compact local selectors, and a saved VICE palette choice |
 | Bitmap editor | Selection, pixel edits, transforms and image conversion | Stage 4 |
 | Image conversion | RGB quantisation and several dithering kernels | Stage 4, profiled separately |
-| Import/export | Assembler-like `.byte` format, decimal/hex/binary values, optional RLE | Parser begins in Stage 1; full parity in Stage 5 |
+| Import/export | Assembler-like `.byte` format, decimal/hex/binary values, optional RLE | Compatibility adapters and Project-menu import/export implemented; broader export UI options remain Stage 5 |
 | Autosave | Serialized legacy export in local storage | Replace with versioned IndexedDB snapshots |
 | Layout | Golden Layout docked panels; popout icon disabled | Replace with FlexLayout and tested popouts in Stage 2 |
 | Undo/redo | Hand-written action objects cover selected screen mutations | Replace with mandatory project commands and one global patch history |
 | Tiles | Tile editor, tile palette and character dependencies | Deferred to Stage 6 |
 | Tile maps | Map selection, fill, copy/paste and geometry | Deferred to Stage 6 |
-| MiniPaint integration | Import/export helpers | Review and complete in Stage 5 |
+| MiniPaint integration | Import/export helpers | Dropped; not part of the React port |
 
 ## Legacy text format observed
 
@@ -61,6 +61,12 @@ Data is introduced by comment markers and read from any line containing
 
 Numbers may be decimal, `$`-prefixed hexadecimal, `0x`-prefixed hexadecimal,
 or `%`-prefixed binary.
+
+The decimal reader also accepts `-1..-256`, produced when the old JavaScript
+bitwise inverter exported signed values, and restores the corresponding byte.
+Omitted trailing characters retain their VIC ROM definitions. Colour values
+outside the four-bit hardware range are reduced to their low nibble with a
+warning.
 
 Screen and colour data may use the legacy byte RLE scheme:
 

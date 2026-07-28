@@ -8,13 +8,18 @@ import {
   useProjectSession,
   useProjectSessionSnapshot,
 } from '../state/ProjectSessionContext'
-import { downloadProjectFile } from './projectFiles'
+import {
+  downloadLegacyProjectFile,
+  downloadProjectFile,
+  legacyProjectNameFromFileName,
+} from './projectFiles'
 
 export function ProjectMenu() {
   const session = useProjectSession()
   const { isDirty, project } = useProjectSessionSnapshot()
   const containerRef = useRef<HTMLDivElement>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const nativeFileInputRef = useRef<HTMLInputElement>(null)
+  const legacyFileInputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -118,6 +123,57 @@ export function ProjectMenu() {
     }
   }
 
+  const importLegacyProject = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (file === undefined) {
+      return
+    }
+    const ownerWindow = input.ownerDocument.defaultView
+    try {
+      const { parseLegacyProject } = await import(
+        '../io/legacy/parseLegacyProject'
+      )
+      const imported = parseLegacyProject(await file.text(), {
+        projectName: legacyProjectNameFromFileName(file.name),
+      })
+      if (
+        isDirty &&
+        ownerWindow !== null &&
+        !ownerWindow.confirm(
+          `Import legacy project "${imported.project.name}"? The current project and its undo history will be replaced.`,
+        )
+      ) {
+        return
+      }
+      session.startNewProject(imported.project)
+      if (imported.warnings.length > 0) {
+        ownerWindow?.alert(
+          `Legacy project imported with warnings:\n\n${imported.warnings.join('\n')}`,
+        )
+      }
+    } catch (error) {
+      ownerWindow?.alert(
+        error instanceof Error
+          ? error.message
+          : 'Unable to import legacy project file.',
+      )
+    }
+  }
+
+  const exportLegacyProject = async (ownerDocument: Document) => {
+    try {
+      await downloadLegacyProjectFile(ownerDocument, project)
+    } catch (error) {
+      ownerDocument.defaultView?.alert(
+        error instanceof Error
+          ? error.message
+          : 'Unable to export legacy project file.',
+      )
+    }
+  }
+
   return (
     <div ref={containerRef} className="project-menu-control">
       <button
@@ -146,7 +202,7 @@ export function ProjectMenu() {
             type="button"
             onClick={() => {
               setOpen(false)
-              fileInputRef.current?.click()
+              nativeFileInputRef.current?.click()
             }}
           >
             Load...
@@ -161,15 +217,45 @@ export function ProjectMenu() {
           >
             Save
           </button>
+          <div className="project-menu-separator" role="separator" />
+          <button
+            role="menuitem"
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              legacyFileInputRef.current?.click()
+            }}
+          >
+            Import legacy...
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            title="Export code-friendly $NN .byte data"
+            onClick={(event) => {
+              setOpen(false)
+              void exportLegacyProject(event.currentTarget.ownerDocument)
+            }}
+          >
+            Export legacy...
+          </button>
         </div>
       ) : null}
       <input
-        ref={fileInputRef}
+        ref={nativeFileInputRef}
         className="visually-hidden"
         type="file"
         accept=".json,application/json"
         aria-label="Load native VIC-20 project file"
         onChange={(event) => void loadProject(event)}
+      />
+      <input
+        ref={legacyFileInputRef}
+        className="visually-hidden"
+        type="file"
+        accept=".txt,.asm,text/plain"
+        aria-label="Import legacy VIC-20 project file"
+        onChange={(event) => void importLegacyProject(event)}
       />
     </div>
   )

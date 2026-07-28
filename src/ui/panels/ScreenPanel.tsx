@@ -61,6 +61,11 @@ import {
 } from '../screen/stroke'
 import { createScreenDrawCursor } from '../screen/cursor'
 import { createFillSelectionCommands } from '../screen/fill'
+import {
+  SCREEN_ZOOM_STEPS,
+  stepScreenZoom,
+  type ScreenZoom,
+} from '../screen/zoom'
 
 interface ScreenSelectionDrag {
   readonly pointerId: number
@@ -116,7 +121,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const [viewportRows, setViewportRows] = useState(
     Math.min(hardware.defaultScreen.rows, project.target.rows),
   )
-  const [zoom, setZoom] = useState(1)
+  const [zoom, setZoom] = useState<ScreenZoom>(1)
   const [viewMode, setViewMode] = useState<ScreenViewMode>('normal')
   const [showGrid, setShowGrid] = useState(true)
   const [interactionMode, setInteractionMode] = useState<'select' | 'draw'>('select')
@@ -831,16 +836,16 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             <button
               type="button"
               aria-label="Zoom out"
-              disabled={zoom === 1}
-              onClick={() => setZoom((current) => Math.max(1, current - 1))}
+              disabled={zoom === SCREEN_ZOOM_STEPS[0]}
+              onClick={() => setZoom((current) => stepScreenZoom(current, -1))}
             >
               −
             </button>
             <button
               type="button"
               aria-label="Zoom in"
-              disabled={zoom === 5}
-              onClick={() => setZoom((current) => Math.min(5, current + 1))}
+              disabled={zoom === SCREEN_ZOOM_STEPS.at(-1)}
+              onClick={() => setZoom((current) => stepScreenZoom(current, 1))}
             >
               +
             </button>

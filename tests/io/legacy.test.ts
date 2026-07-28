@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { parseLegacyProject } from '../../src/io/legacy/parseLegacyProject'
 import { serializeLegacyProject } from '../../src/io/legacy/serializeLegacyProject'
 import { createBlankScreen, createDefaultProject } from '../../src/domain/project'
+import { getVic20UppercaseRomCharacter } from '../../src/hardware/vic20Rom'
 
 const fixturePath = fileURLToPath(
   new URL('../fixtures/legacy/minimal-project.txt', import.meta.url),
@@ -74,6 +75,47 @@ describe('legacy project characterization', () => {
     )
   })
 
+  it('normalizes signed character rows written by the old bitwise inverter', () => {
+    const result = parseLegacyProject(`
+;char data
+.byte -4,-1,-86,-118,0,1,127,255
+`)
+
+    expect(result.project.characters[0]!.rows).toEqual([
+      252, 255, 170, 138, 0, 1, 127, 255,
+    ])
+  })
+
+  it('retains VIC ROM characters omitted by the compact legacy export', () => {
+    const result = parseLegacyProject(`
+;char data
+.byte 0,0,0,0,0,0,0,0
+`)
+
+    expect(result.project.characters[1]!.rows).toEqual(
+      getVic20UppercaseRomCharacter(1),
+    )
+    expect(result.project.characters[255]!.rows).toEqual(
+      getVic20UppercaseRomCharacter(255),
+    )
+  })
+
+  it('reduces invalid old colour bytes to the hardware colour-RAM nibble', () => {
+    const result = parseLegacyProject(`
+;row-count=1
+;col-count=2
+;screen data
+.byte 32,1
+;colour data
+.byte 32,25
+`)
+
+    expect(result.project.screens[0]!.colourRam).toEqual([0, 9])
+    expect(result.warnings).toContain(
+      'Colour screen 0 contained values outside VIC colour RAM; only the low nibble was imported',
+    )
+  })
+
   it.each(['decimal', 'hex-dollar', 'hex-c', 'binary'] as const)(
     'round-trips hardware data using %s output',
     (radix) => {
@@ -122,5 +164,15 @@ describe('legacy project characterization', () => {
     expect(parseLegacyProject(text).project.screens[0]!.characterRam).toEqual([
       7, 7, 7, 1,
     ])
+  })
+
+  it('omits unmodified trailing ROM characters from code-friendly output', () => {
+    const project = createDefaultProject({ columns: 1, rows: 1 })
+
+    const text = serializeLegacyProject(project)
+    const characterSection = text.slice(0, text.indexOf(';screen data0'))
+
+    expect(characterSection).toContain('char0: .byte')
+    expect(characterSection).not.toContain('char1: .byte')
   })
 })

@@ -1,5 +1,6 @@
 import type { ProjectSnapshot } from '../../domain/types'
 import { assertValidProject } from '../../domain/validation'
+import { getVic20UppercaseRomCharacter } from '../../hardware/vic20Rom'
 
 export type LegacyRadix = 'decimal' | 'hex-dollar' | 'hex-c' | 'binary'
 
@@ -67,6 +68,22 @@ function appendByteLines(
   }
 }
 
+function highestLegacyCharacterToExport(project: ProjectSnapshot): number {
+  let highestModified = 0
+
+  project.characters.forEach((character, characterIndex) => {
+    const romRows = getVic20UppercaseRomCharacter(characterIndex)
+    const differsFromRom = character.rows.some(
+      (value, rowIndex) => value !== (romRows[rowIndex] ?? 0),
+    )
+    if (differsFromRom) {
+      highestModified = characterIndex
+    }
+  })
+
+  return highestModified
+}
+
 export function serializeLegacyProject(
   project: ProjectSnapshot,
   options: LegacyExportOptions = {},
@@ -95,13 +112,15 @@ export function serializeLegacyProject(
     'CharData:',
   )
 
-  project.characters.forEach((character, characterIndex) => {
-    lines.push(
-      `char${characterIndex}: .byte  ${character.rows
-        .map((value) => formatByte(value, radix))
-        .join(',')}`,
-    )
-  })
+  project.characters
+    .slice(0, highestLegacyCharacterToExport(project) + 1)
+    .forEach((character, characterIndex) => {
+      lines.push(
+        `char${characterIndex}: .byte  ${character.rows
+          .map((value) => formatByte(value, radix))
+          .join(',')}`,
+      )
+    })
 
   project.screens.forEach((screen, screenIndex) => {
     const characterRam = useRle ? encodeLegacyRle(screen.characterRam) : screen.characterRam
