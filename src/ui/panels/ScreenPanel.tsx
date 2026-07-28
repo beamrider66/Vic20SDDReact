@@ -79,6 +79,16 @@ import {
   stepScreenZoom,
   type ScreenZoom,
 } from '../screen/zoom'
+import {
+  moveScreenSelectionByKey,
+  nextScreenTypingCursor,
+  nextScreenTypingLine,
+  previousScreenTypingCursor,
+  screenSelectionAtCursor,
+  singleCellTypingCursor,
+  vic20ScreenCodeForKeyboardKey,
+  type ScreenTypingCursor,
+} from '../screen/typing'
 
 interface ScreenSelectionDrag {
   readonly pointerId: number
@@ -126,6 +136,7 @@ export function ScreenPanel({
   const selectionPointerRef = useRef<number | undefined>(undefined)
   const selectionDragRef = useRef<ScreenSelectionDrag | undefined>(undefined)
   const paintStrokeRef = useRef<ScreenPaintStroke | undefined>(undefined)
+  const typingColourRef = useRef<number | undefined>(undefined)
   const session = useProjectSession()
   const { documentEpoch, project } = useProjectSessionSnapshot()
   const tools = useEditorTools()
@@ -319,6 +330,7 @@ export function ScreenPanel({
     setClipboard(undefined)
     setAffectsMenu(undefined)
     setSpritesMenu(undefined)
+    typingColourRef.current = undefined
   }, [
     activeScreenIndex,
     documentEpoch,
@@ -403,6 +415,7 @@ export function ScreenPanel({
 
   const applyColourToSelection = (characterColour: number) => {
     tools.setCharacterColour(characterColour)
+    typingColourRef.current = characterColour
     if (selectedCellIndices.length === 0 || activeScreen === undefined) {
       return
     }
@@ -467,6 +480,68 @@ export function ScreenPanel({
       `Clear ${selectedCellIndices.length} screen cells with character ${project.backgroundCharacter}`,
       { type: 'project/batch', commands },
     )
+  }
+
+  const revealTypingCursor = (cursor: ScreenTypingCursor) => {
+    if (cursor.column < viewport.column) {
+      setViewportColumn(cursor.column)
+    } else if (cursor.column >= viewport.column + viewport.columns) {
+      setViewportColumn(cursor.column - viewport.columns + 1)
+    }
+    if (cursor.row < viewport.row) {
+      setViewportRow(cursor.row)
+    } else if (cursor.row >= viewport.row + viewport.rows) {
+      setViewportRow(cursor.row - viewport.rows + 1)
+    }
+  }
+
+  const moveTypingCursor = (cursor: ScreenTypingCursor) => {
+    setSelection(screenSelectionAtCursor(cursor))
+    revealTypingCursor(cursor)
+  }
+
+  const typeCharacterAtCursor = (
+    cursor: ScreenTypingCursor,
+    character: number,
+    key: string,
+  ) => {
+    if (activeScreen === undefined) {
+      return
+    }
+    const characterColour =
+      typingColourRef.current ?? tools.characterColour
+    typingColourRef.current = characterColour
+    const cellIndex = cursor.row * project.target.columns + cursor.column
+    session.execute(`Type ${JSON.stringify(key)} on ${activeScreen.name}`, {
+      type: 'screen/set-cell',
+      screenId: activeScreen.id,
+      cellIndex,
+      character,
+      characterColour,
+      multicolour: false,
+    })
+    moveTypingCursor(nextScreenTypingCursor(
+      cursor,
+      project.target.columns,
+      project.target.rows,
+    ))
+  }
+
+  const backspaceAtCursor = (cursor: ScreenTypingCursor) => {
+    if (activeScreen === undefined) {
+      return
+    }
+    const previous = previousScreenTypingCursor(
+      cursor,
+      project.target.columns,
+    )
+    session.execute(`Backspace on ${activeScreen.name}`, {
+      type: 'screen/set-cell',
+      screenId: activeScreen.id,
+      cellIndex: previous.row * project.target.columns + previous.column,
+      character: project.backgroundCharacter,
+    })
+    moveTypingCursor(previous)
   }
 
   const layoutSpriteSelection = (direction: SpriteLayoutDirection) => {
@@ -552,6 +627,7 @@ export function ScreenPanel({
     tools.setCharacterIndex(project.backgroundCharacter)
     tools.setCharacterColour(0)
     tools.setMulticolour(false)
+    typingColourRef.current = 0
   }
 
   const pasteClipboard = () => {
@@ -589,31 +665,111 @@ export function ScreenPanel({
     })
   }
 
-  const handleClipboardShortcut = (
+  const handleScreenKeyDown = (
     event: ReactKeyboardEvent<HTMLCanvasElement>,
   ) => {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+    if (event.key === 'Delete' && selection !== undefined) {
+      event.preventDefault()
+      if (!event.repeat) {
+        clearSelection()
+      }
       return
     }
-    switch (event.key.toLowerCase()) {
-      case 'c':
-        event.preventDefault()
-        copySelectionToClipboard()
-        break
-      case 'x':
-        event.preventDefault()
-        cutSelectionToClipboard()
-        break
-      case 'v':
-        event.preventDefault()
-        pasteClipboard()
-        break
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      switch (event.key.toLowerCase()) {
+        case 'a':
+          if (interactionMode === 'select') {
+            event.preventDefault()
+            setSelection({
+              anchorRow: 0,
+              anchorColumn: 0,
+              focusRow: project.target.rows - 1,
+              focusColumn: project.target.columns - 1,
+            })
+          }
+          return
+        case 'c':
+          event.preventDefault()
+          copySelectionToClipboard()
+          return
+        case 'x':
+          event.preventDefault()
+          cutSelectionToClipboard()
+          return
+        case 'v':
+          event.preventDefault()
+          pasteClipboard()
+          return
+        case 'z':
+          event.preventDefault()
+          if (event.shiftKey) {
+            session.redo()
+          } else {
+            session.undo()
+          }
+          return
+        case 'y':
+          event.preventDefault()
+          session.redo()
+          return
+      }
+    }
+    if (
+      interactionMode !== 'select' ||
+      selection === undefined ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.nativeEvent.isComposing
+    ) {
+      return
+    }
+    if (
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowLeft' ||
+      event.key === 'ArrowRight'
+    ) {
+      event.preventDefault()
+      const nextSelection = moveScreenSelectionByKey(
+        selection,
+        event.key,
+        event.shiftKey,
+        project.target.columns,
+        project.target.rows,
+      )
+      setSelection(nextSelection)
+      revealTypingCursor({
+        row: nextSelection.focusRow,
+        column: nextSelection.focusColumn,
+      })
+      return
+    }
+    const cursor = singleCellTypingCursor(selection)
+    if (cursor === undefined) {
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      moveTypingCursor(nextScreenTypingLine(cursor, project.target.rows))
+      return
+    }
+    if (event.key === 'Backspace') {
+      event.preventDefault()
+      backspaceAtCursor(cursor)
+      return
+    }
+    const character = vic20ScreenCodeForKeyboardKey(event.key)
+    if (character !== undefined) {
+      event.preventDefault()
+      typeCharacterAtCursor(cursor, character, event.key)
     }
   }
 
   const changeInteractionMode = (mode: 'select' | 'draw') => {
     setInteractionMode(mode)
     if (mode === 'draw') {
+      typingColourRef.current = undefined
       setSelection(undefined)
       selectionPointerRef.current = undefined
       selectionDragRef.current = undefined
@@ -708,6 +864,7 @@ export function ScreenPanel({
       return
     }
     event.currentTarget.focus({ preventScroll: true })
+    typingColourRef.current = undefined
     if (interactionMode === 'select') {
       event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -1053,7 +1210,7 @@ export function ScreenPanel({
             <button
               type="button"
               disabled={selection === undefined}
-              title={`Fill selection with background character ${project.backgroundCharacter} while preserving colour and MC state`}
+              title={`Fill selection with background character ${project.backgroundCharacter} while preserving colour and MC state (Del)`}
               onClick={clearSelection}
             >
               Clear
@@ -1182,13 +1339,13 @@ export function ScreenPanel({
             aria-label={`${activeScreen.name}, viewport column ${viewport.column}, row ${viewport.row}`}
             title={interactionMode === 'draw'
               ? `Draw with the active attributes; right-drag erases with character ${project.backgroundCharacter}`
-              : 'Drag to select cells; drag an existing selection to move it, or hold Ctrl/Cmd or Alt/Option to copy'}
+              : 'Drag to select cells, or select one cell and type; arrows move the cursor and Shift+arrows extend the selection'}
             data-interaction-mode={interactionMode}
             data-selection-dragging={selectionDragPreview === undefined
               ? undefined
               : selectionDragPreview.copy ? 'copy' : 'move'}
             style={interactionMode === 'draw' ? { cursor: drawCursor } : undefined}
-            onKeyDown={handleClipboardShortcut}
+            onKeyDown={handleScreenKeyDown}
             onPointerDown={handlePointerDown}
             onContextMenu={(event) => {
               if (interactionMode === 'draw') {
@@ -1232,6 +1389,10 @@ export function ScreenPanel({
         range to move it; hold Ctrl/Cmd or Option/Alt while dragging to copy it.
         Draw paints a continuous stroke with the character, CHAR colour, and MC
         attributes enabled by Affects as one undoable hardware transaction.
+        With a single cell selected, typing uses the VIC uppercase/graphics map,
+        the current CHAR colour, and Hires state; Enter and arrow keys move the
+        cursor, Shift+arrows extend the selection, and Backspace clears the
+        previous cell.
         Right-drag erases with background character {project.backgroundCharacter}. Hold Ctrl/Cmd to lock the stroke
         horizontally or vertically from its starting cell.
       </p>

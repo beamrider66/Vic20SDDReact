@@ -169,6 +169,11 @@ The first Stage 4 bitmap slice is now integrated.
   the project's background character across the stroke while preserving each
   cell's existing CHAR colour and MC designation, and commits as one global undo
   entry.
+- Ported legacy Screen typing for a single-cell Select cursor. Printable keys
+  use the default VIC uppercase/graphics screen-code map, set the current CHAR
+  colour with MC off, wrap across rows, and commit each character through global
+  history. Enter, arrows, Shift+arrows, Backspace, Delete, Select All, and the
+  clipboard/history shortcuts are handled on the focused Screen canvas.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
   toggle; removed zoom and redundant Screen/Character panel title rows.
 - Collapsed Sync, character index, Multicolour, and the four pixel-source choices

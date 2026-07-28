@@ -211,6 +211,7 @@ describe('VIC colour controls', () => {
     expect(markup.indexOf('>Paste<')).toBeLessThan(markup.indexOf('>Fill<'))
     expect(markup).toContain('>Clear<')
     expect(markup.indexOf('>Fill<')).toBeLessThan(markup.indexOf('>Clear<'))
+    expect(markup).toContain('while preserving colour and MC state (Del)')
     expect(markup).toContain('>Affects: All<')
     expect(markup).toContain('class="screen-affects-trigger"')
     expect(markup).not.toContain('>Pick<')
