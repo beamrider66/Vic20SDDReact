@@ -1,6 +1,31 @@
 import type { CharacterHeight, ProjectSnapshot } from '../../domain/types'
 import { getVic20UppercaseRomCharacter } from '../../hardware/vic20Rom'
 
+export interface CharacterRowSelectionModifiers {
+  readonly ctrlKey: boolean
+  readonly metaKey: boolean
+  readonly shiftKey: boolean
+}
+
+export function updateCharacterRowSelection(
+  selected: ReadonlySet<number>,
+  characterIndex: number,
+  modifiers: CharacterRowSelectionModifiers,
+): ReadonlySet<number> {
+  if (modifiers.shiftKey && selected.size > 0) {
+    const selectedIndices = [...selected]
+    const first = Math.min(characterIndex, ...selectedIndices)
+    const last = Math.max(characterIndex, ...selectedIndices)
+    return new Set(
+      Array.from({ length: last - first + 1 }, (_, offset) => first + offset),
+    )
+  }
+  if (modifiers.ctrlKey || modifiers.metaKey) {
+    return new Set([...selected, characterIndex])
+  }
+  return new Set([characterIndex])
+}
+
 export function petsciiCodeForScreenCode(screenCode: number): number {
   return (screenCode & 0x7f) + 64
 }

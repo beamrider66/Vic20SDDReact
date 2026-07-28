@@ -45,7 +45,8 @@ Sync to screen and can follow them. Additional Character panes are closable and
 keep an independent character, preview colour, mode, and pixel source. These
 choices are not saved hardware state and do not enter project undo history.
 Each Character pane also owns its Copy/Paste bitmap buffer and Show grid choice;
-the bitmap produced by Paste still enters the shared project history.
+its List row selection is local too. The bitmap produced by Paste still enters
+the shared project history.
 
 ## Document and tool-window layout
 

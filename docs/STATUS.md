@@ -99,6 +99,10 @@ hardware-profile boundary.
 - Split the lower Character-set browser into Grid and List tabs. The List ports
   the useful legacy Index, Original, PETSCII, Modified, and project-wide Count
   columns; MC is deliberately omitted until a useful scope is defined.
+- Added legacy-style Character List row selection: plain click replaces the
+  selection, Ctrl/Cmd-click adds a row, and Shift-click fills the range while
+  retaining a distinct focused character. Condensed rows and glyph previews
+  expose substantially more of the 256-character list at once.
 - Ported the legacy focused-character Clear, Copy, Paste, Invert, Revert, Flip,
   Rotate, Shift, and Show grid tools into a compact panel to the right of the
   bitmap. Every bitmap mutation is one global undo step; Copy and grid visibility
@@ -157,7 +161,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           79 tests pass
+npm.cmd test           80 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

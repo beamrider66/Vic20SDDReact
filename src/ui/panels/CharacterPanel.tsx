@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   transformCharacterBitmap,
   type CharacterBitmapOperation,
@@ -17,6 +17,8 @@ import {
   CharacterPixelGrid,
   originalCharacterRows,
   PixelSourcePicker,
+  updateCharacterRowSelection,
+  type CharacterRowSelectionModifiers,
 } from '../character'
 
 export function CharacterPanel({
@@ -41,6 +43,8 @@ export function CharacterPanel({
   const [characterSetView, setCharacterSetView] = useState<'grid' | 'list'>('grid')
   const [characterClipboard, setCharacterClipboard] = useState<readonly number[]>()
   const [showCharacterGrid, setShowCharacterGrid] = useState(true)
+  const [selectedCharacterIndices, setSelectedCharacterIndices] =
+    useState<ReadonlySet<number>>(() => new Set([tools.characterIndex]))
   const characterSetTabsId = useId()
   const synchronized = canSyncToScreen && syncToScreen
   const characterIndex = synchronized
@@ -52,6 +56,17 @@ export function CharacterPanel({
   const multicolour = synchronized ? tools.multicolour : localMulticolour
   const mode = multicolour ? 'multicolour' : 'hires'
   const characterRows = project.characters[characterIndex]?.rows ?? []
+  const previousCharacterIndexRef = useRef(characterIndex)
+
+  useEffect(() => {
+    if (previousCharacterIndexRef.current === characterIndex) {
+      return
+    }
+    previousCharacterIndexRef.current = characterIndex
+    setSelectedCharacterIndices((current) =>
+      current.has(characterIndex) ? current : new Set([characterIndex]),
+    )
+  }, [characterIndex])
 
   const changeCharacterIndex = (value: number) => {
     if (synchronized) {
@@ -59,6 +74,21 @@ export function CharacterPanel({
     } else {
       setLocalCharacterIndex(value)
     }
+  }
+
+  const selectOnlyCharacter = (value: number) => {
+    setSelectedCharacterIndices(new Set([value]))
+    changeCharacterIndex(value)
+  }
+
+  const selectCharacterRow = (
+    value: number,
+    modifiers: CharacterRowSelectionModifiers,
+  ) => {
+    setSelectedCharacterIndices((current) =>
+      updateCharacterRowSelection(current, value, modifiers),
+    )
+    changeCharacterIndex(value)
   }
 
   const changeCharacterColour = (value: number) => {
@@ -145,7 +175,7 @@ export function CharacterPanel({
                 onChange={(event) => {
                   const value = Number(event.currentTarget.value)
                   if (Number.isInteger(value) && value >= 0 && value < hardware.character.count) {
-                    changeCharacterIndex(value)
+                    selectOnlyCharacter(value)
                   }
                 }}
               />
@@ -235,7 +265,7 @@ export function CharacterPanel({
               mode={mode}
               characterColour={characterColour}
               selectedIndex={characterIndex}
-              onSelect={changeCharacterIndex}
+              onSelect={selectOnlyCharacter}
             />
           </div>
         ) : (
@@ -247,8 +277,9 @@ export function CharacterPanel({
             <CharacterList
               mode={mode}
               characterColour={characterColour}
-              selectedIndex={characterIndex}
-              onSelect={changeCharacterIndex}
+              focusedIndex={characterIndex}
+              selectedIndices={selectedCharacterIndices}
+              onSelect={selectCharacterRow}
             />
           </div>
         )}

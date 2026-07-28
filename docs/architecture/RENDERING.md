@@ -34,7 +34,9 @@ The lower browser offers the Canvas grid and a semantic scrolling list as tabs.
 The list compares current bytes with the built-in ROM and renders compact SVG
 previews for Original and Modified columns. Its Count column is derived from
 real character-RAM references across all project screens; it stores no ambient
-per-character attributes.
+per-character attributes. Its condensed table supports one focused row plus
+legacy-style additive and continuous multi-row selection, establishing the
+selection model needed by later bulk Rows operations.
 
 ## Screen and bitmap surfaces
 

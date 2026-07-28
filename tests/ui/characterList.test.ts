@@ -5,6 +5,7 @@ import {
   formatPetsciiForScreenCode,
   originalCharacterRows,
   summarizeCharacterUsage,
+  updateCharacterRowSelection,
 } from '../../src/ui/character/characterListModel'
 
 describe('character list model', () => {
@@ -34,5 +35,18 @@ describe('character list model', () => {
     expect(usage[1]).toBe(3)
     expect(usage[2]).toBe(1)
     expect(usage[32]).toBe(0)
+  })
+
+  it('supports legacy plain, additive, and range row selection', () => {
+    const noModifiers = { ctrlKey: false, metaKey: false, shiftKey: false }
+    const additive = { ctrlKey: true, metaKey: false, shiftKey: false }
+    const range = { ctrlKey: false, metaKey: false, shiftKey: true }
+
+    const plain = updateCharacterRowSelection(new Set([2, 3]), 8, noModifiers)
+    expect([...plain]).toEqual([8])
+    const added = updateCharacterRowSelection(plain, 4, additive)
+    expect([...added]).toEqual([8, 4])
+    const filled = updateCharacterRowSelection(added, 6, range)
+    expect([...filled]).toEqual([4, 5, 6, 7, 8])
   })
 })

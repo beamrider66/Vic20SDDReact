@@ -920,14 +920,14 @@ select {
 .character-list-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-variant-numeric: tabular-nums;
 }
 
 .character-list-table th,
 .character-list-table td {
-  height: 2.25rem;
-  padding: 0.2rem 0.45rem;
+  height: 1.35rem;
+  padding: 0.08rem 0.35rem;
   border-bottom: 1px solid #293144;
   text-align: left;
   white-space: nowrap;
@@ -952,7 +952,10 @@ select {
 .character-list-table tbody tr.selected {
   color: #ffffff;
   background: #30436e;
-  box-shadow: 3px 0 #9bb2f3 inset;
+}
+
+.character-list-table tbody tr.focused {
+  box-shadow: 3px 0 #ffd166 inset;
 }
 
 .character-list-table tbody tr:focus-visible {
@@ -971,8 +974,8 @@ select {
 
 .character-list-glyph {
   display: block;
-  width: 2rem;
-  height: 2rem;
+  width: 1.15rem;
+  height: 1.15rem;
   border: 1px solid #3a4357;
   background: #000000;
   image-rendering: pixelated;
@@ -980,10 +983,10 @@ select {
 
 .character-modified-marker {
   position: absolute;
-  top: 0.2rem;
-  right: 0.35rem;
+  top: 0;
+  right: 0.25rem;
   color: #ffbd66;
-  font-size: 1rem;
+  font-size: 0.75rem;
   line-height: 1;
 }
 

@@ -15,13 +15,18 @@ import {
   formatPetsciiForScreenCode,
   originalCharacterRows,
   summarizeCharacterUsage,
+  type CharacterRowSelectionModifiers,
 } from './characterListModel'
 
 export interface CharacterListProps {
   readonly mode: CharacterMode
   readonly characterColour: number
-  readonly selectedIndex: number
-  readonly onSelect: (index: number) => void
+  readonly focusedIndex: number
+  readonly selectedIndices: ReadonlySet<number>
+  readonly onSelect: (
+    index: number,
+    modifiers: CharacterRowSelectionModifiers,
+  ) => void
 }
 
 function CharacterGlyph({
@@ -71,7 +76,8 @@ function CharacterGlyph({
 export function CharacterList({
   mode,
   characterColour,
-  selectedIndex,
+  focusedIndex,
+  selectedIndices,
   onSelect,
 }: CharacterListProps) {
   const { project } = useProjectSessionSnapshot()
@@ -105,17 +111,19 @@ export function CharacterList({
           {project.characters.map((character, characterIndex) => {
             const rowUsage = usage[characterIndex]
             const modified = characterDiffersFromRom(project, characterIndex)
+            const selected = selectedIndices.has(characterIndex)
+            const focused = characterIndex === focusedIndex
             return (
               <tr
                 key={characterIndex}
-                className={characterIndex === selectedIndex ? 'selected' : undefined}
-                aria-selected={characterIndex === selectedIndex}
-                tabIndex={characterIndex === selectedIndex ? 0 : -1}
-                onClick={() => onSelect(characterIndex)}
+                className={`${selected ? 'selected' : ''}${focused ? ' focused' : ''}`.trim() || undefined}
+                aria-selected={selected}
+                tabIndex={focused ? 0 : -1}
+                onClick={(event) => onSelect(characterIndex, event)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()
-                    onSelect(characterIndex)
+                    onSelect(characterIndex, event)
                   }
                 }}
               >
