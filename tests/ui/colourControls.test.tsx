@@ -39,6 +39,8 @@ describe('VIC colour controls', () => {
       expect(markup).toContain(`>${label}<`)
     }
     expect(markup.match(/<select/g)).toHaveLength(1)
+    expect(markup).toContain('aria-label="Paint with CHAR"')
+    expect(markup).toContain('aria-pressed="true"')
     expect(markup).toContain('Border requires multicolour mode')
     expect(markup).toContain('AUX requires multicolour mode')
   })

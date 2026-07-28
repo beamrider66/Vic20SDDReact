@@ -87,6 +87,8 @@ hardware-profile boundary.
   values are read-only there and only per-cell CHAR has a dropdown.
 - Positioned the focused character pixel editor above the character-set browser
   so the primary edit surface remains visible first.
+- Made the CHAR-colour swatch a direct shortcut for selecting CHAR as the pixel
+  paint source while retaining the adjacent per-cell colour dropdown.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification
