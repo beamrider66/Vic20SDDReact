@@ -137,6 +137,9 @@ hardware-profile boundary.
 - Ported internal rectangular Screen Cut and Copy plus clipped destination
   Paste All, Paste MC, and Paste Colors. Cut and paste operations enter shared
   history as one transaction; canvas shortcuts provide Ctrl/Cmd+C, X, and V.
+- Added Screen selection drag-and-drop: dragging inside the selected rectangle
+  moves it, while Ctrl/Cmd or Option/Alt copies it. The complete range is clamped
+  on-screen, overlap is snapshot-safe, and each drop is one global undo step.
 - Split the Screen command surface into two compact rows to keep clipboard and
   cell-attribute controls visible without a long single-row scroll.
 - Ported the legacy Screen diagnostic views: Normal output, a solid per-cell
@@ -152,7 +155,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           77 tests pass
+npm.cmd test           79 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

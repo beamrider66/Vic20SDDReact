@@ -26,6 +26,7 @@ import { paletteColourStyle } from '../colourStyles'
 import {
   copyScreenSelection,
   createCutSelectionCommands,
+  createDropSelectionCommands,
   createPasteSelectionCommands,
   type ScreenClipboard,
   type ScreenClipboardSource,
@@ -33,17 +34,37 @@ import {
 } from '../screen/clipboard'
 import {
   describeScreenSelection,
+  dragScreenSelectionToPointer,
   MIXED_SELECTION_VALUE,
   normalizeScreenSelection,
   screenSelectionCellIndices,
+  screenSelectionContainsCell,
   summarizeScreenSelectionColours,
   type ScreenSelection,
 } from '../screen/selection'
+
+interface ScreenSelectionDrag {
+  readonly pointerId: number
+  readonly source: ScreenSelection
+  readonly grabbedRow: number
+  readonly grabbedColumn: number
+  destination: ScreenSelection
+  copy: boolean
+}
+
+function isCopyDragModifier(event: {
+  readonly altKey: boolean
+  readonly ctrlKey: boolean
+  readonly metaKey: boolean
+}): boolean {
+  return event.altKey || event.ctrlKey || event.metaKey
+}
 
 export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const multicolourCheckboxRef = useRef<HTMLInputElement>(null)
   const selectionPointerRef = useRef<number | undefined>(undefined)
+  const selectionDragRef = useRef<ScreenSelectionDrag | undefined>(undefined)
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
   const tools = useEditorTools()
@@ -63,6 +84,10 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const [showGrid, setShowGrid] = useState(true)
   const [interactionMode, setInteractionMode] = useState<'select' | 'draw'>('select')
   const [selection, setSelection] = useState<ScreenSelection | undefined>(undefined)
+  const [selectionDragPreview, setSelectionDragPreview] = useState<{
+    readonly selection: ScreenSelection
+    readonly copy: boolean
+  }>()
   const [clipboard, setClipboard] = useState<ScreenClipboard | undefined>(undefined)
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
@@ -83,41 +108,39 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   )
   const nativeWidth = viewport.columns * hardware.character.width
   const nativeHeight = viewport.rows * project.target.characterHeight
-  const selectionBounds = selection === undefined
-    ? undefined
-    : normalizeScreenSelection(selection)
-  const visibleSelection = selectionBounds === undefined
-    ? undefined
-    : {
-        firstRow: Math.max(selectionBounds.firstRow, viewport.row),
-        lastRow: Math.min(
-          selectionBounds.lastRow,
-          viewport.row + viewport.rows - 1,
-        ),
-        firstColumn: Math.max(selectionBounds.firstColumn, viewport.column),
-        lastColumn: Math.min(
-          selectionBounds.lastColumn,
-          viewport.column + viewport.columns - 1,
-        ),
-      }
-  const selectionStyle = visibleSelection === undefined ||
-    visibleSelection.firstRow > visibleSelection.lastRow ||
-    visibleSelection.firstColumn > visibleSelection.lastColumn
-    ? undefined
-    : {
-        left: `${
-          ((visibleSelection.firstColumn - viewport.column) / viewport.columns) * 100
-        }%`,
-        top: `${((visibleSelection.firstRow - viewport.row) / viewport.rows) * 100}%`,
-        width: `${
-          ((visibleSelection.lastColumn - visibleSelection.firstColumn + 1) /
-            viewport.columns) * 100
-        }%`,
-        height: `${
-          ((visibleSelection.lastRow - visibleSelection.firstRow + 1) /
-            viewport.rows) * 100
-        }%`,
-      }
+  const overlayStyle = (candidate: ScreenSelection | undefined) => {
+    if (candidate === undefined) {
+      return undefined
+    }
+    const bounds = normalizeScreenSelection(candidate)
+    const visible = {
+      firstRow: Math.max(bounds.firstRow, viewport.row),
+      lastRow: Math.min(bounds.lastRow, viewport.row + viewport.rows - 1),
+      firstColumn: Math.max(bounds.firstColumn, viewport.column),
+      lastColumn: Math.min(
+        bounds.lastColumn,
+        viewport.column + viewport.columns - 1,
+      ),
+    }
+    if (
+      visible.firstRow > visible.lastRow ||
+      visible.firstColumn > visible.lastColumn
+    ) {
+      return undefined
+    }
+    return {
+      left: `${((visible.firstColumn - viewport.column) / viewport.columns) * 100}%`,
+      top: `${((visible.firstRow - viewport.row) / viewport.rows) * 100}%`,
+      width: `${
+        ((visible.lastColumn - visible.firstColumn + 1) / viewport.columns) * 100
+      }%`,
+      height: `${
+        ((visible.lastRow - visible.firstRow + 1) / viewport.rows) * 100
+      }%`,
+    }
+  }
+  const selectionStyle = overlayStyle(selection)
+  const selectionDragStyle = overlayStyle(selectionDragPreview?.selection)
   const focusCellStyle = selection === undefined ||
     selection.anchorRow < viewport.row ||
     selection.anchorRow >= viewport.row + viewport.rows ||
@@ -190,6 +213,8 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   useEffect(() => {
     setSelection(undefined)
     selectionPointerRef.current = undefined
+    selectionDragRef.current = undefined
+    setSelectionDragPreview(undefined)
   }, [activeScreenIndex, project.target.columns, project.target.rows])
 
   useEffect(() => {
@@ -362,6 +387,27 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
       selectionPointerRef.current = event.pointerId
+      if (
+        selection !== undefined &&
+        screenSelectionContainsCell(selection, cell.row, cell.column)
+      ) {
+        const drag: ScreenSelectionDrag = {
+          pointerId: event.pointerId,
+          source: selection,
+          grabbedRow: cell.row,
+          grabbedColumn: cell.column,
+          destination: selection,
+          copy: isCopyDragModifier(event),
+        }
+        selectionDragRef.current = drag
+        setSelectionDragPreview({
+          selection: drag.destination,
+          copy: drag.copy,
+        })
+        return
+      }
+      selectionDragRef.current = undefined
+      setSelectionDragPreview(undefined)
       setSelection({
         anchorRow: cell.row,
         anchorColumn: cell.column,
@@ -390,6 +436,24 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     }
     const cell = cellAtPointer(event)
     if (cell !== undefined) {
+      const drag = selectionDragRef.current
+      if (drag !== undefined) {
+        drag.destination = dragScreenSelectionToPointer(
+          drag.source,
+          drag.grabbedRow,
+          drag.grabbedColumn,
+          cell.row,
+          cell.column,
+          project.target.columns,
+          project.target.rows,
+        )
+        drag.copy = isCopyDragModifier(event)
+        setSelectionDragPreview({
+          selection: drag.destination,
+          copy: drag.copy,
+        })
+        return
+      }
       setSelection((current) => current === undefined
         ? current
         : {
@@ -404,10 +468,62 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     if (selectionPointerRef.current !== event.pointerId) {
       return
     }
+    const drag = selectionDragRef.current
+    if (drag !== undefined && activeScreen !== undefined) {
+      const cell = cellAtPointer(event)
+      const destination = cell === undefined
+        ? drag.destination
+        : dragScreenSelectionToPointer(
+            drag.source,
+            drag.grabbedRow,
+            drag.grabbedColumn,
+            cell.row,
+            cell.column,
+            project.target.columns,
+            project.target.rows,
+          )
+      const copy = isCopyDragModifier(event)
+      const commands = createDropSelectionCommands(
+        hardware,
+        activeScreen,
+        activeScreen.id,
+        project.target.columns,
+        project.target.rows,
+        drag.source,
+        destination,
+        copy,
+      )
+      if (commands.length > 0) {
+        const bounds = normalizeScreenSelection(drag.source)
+        const cellCount = bounds.rowCount * bounds.columnCount
+        session.execute(
+          `${copy ? 'Copy' : 'Move'} ${cellCount} screen cells`,
+          { type: 'project/batch', commands },
+        )
+        setSelection(destination)
+        const targetIndex =
+          destination.anchorRow * project.target.columns + destination.anchorColumn
+        const nextScreen = session.getSnapshot().project.screens.find(
+          (screen) => screen.id === activeScreen.id,
+        )
+        syncToolsToCell(targetIndex, nextScreen)
+      }
+    }
     selectionPointerRef.current = undefined
+    selectionDragRef.current = undefined
+    setSelectionDragPreview(undefined)
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
+  }
+
+  const cancelSelection = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (selectionPointerRef.current !== event.pointerId) {
+      return
+    }
+    selectionPointerRef.current = undefined
+    selectionDragRef.current = undefined
+    setSelectionDragPreview(undefined)
   }
 
   if (activeScreen === undefined) {
@@ -494,7 +610,11 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             </button>
           </div>
           <output className="selection-range" aria-live="polite">
-            {selection === undefined
+            {selectionDragPreview !== undefined
+              ? `${selectionDragPreview.copy ? 'Copy' : 'Move'} to ${
+                  describeScreenSelection(selectionDragPreview.selection)
+                }`
+              : selection === undefined
               ? 'No selection'
               : describeScreenSelection(selection, focusedScreenCharacter)}
           </output>
@@ -622,18 +742,30 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             height={nativeHeight}
             aria-label={`${activeScreen.name}, viewport column ${viewport.column}, row ${viewport.row}`}
             data-interaction-mode={interactionMode}
+            data-selection-dragging={selectionDragPreview === undefined
+              ? undefined
+              : selectionDragPreview.copy ? 'copy' : 'move'}
             onKeyDown={handleClipboardShortcut}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={finishSelection}
-            onPointerCancel={finishSelection}
-            onLostPointerCapture={finishSelection}
+            onPointerCancel={cancelSelection}
+            onLostPointerCapture={cancelSelection}
           />
           {showGrid ? <div className="screen-grid-overlay" aria-hidden="true" /> : null}
           {selectionStyle === undefined ? null : (
             <div
               className="screen-selection-overlay"
               style={selectionStyle}
+              aria-hidden="true"
+            />
+          )}
+          {selectionDragStyle === undefined ? null : (
+            <div
+              className={`screen-selection-drop-preview ${
+                selectionDragPreview?.copy ? 'copy' : 'move'
+              }`}
+              style={selectionDragStyle}
               aria-hidden="true"
             />
           )}
@@ -648,9 +780,10 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       </div>
       <p className="panel-hint">
         Select highlights an inclusive cell range. Its thicker anchor cell is
-        the focus character read into synced Character tools. Draw sets the
-        character, CHAR colour, and MC designation as one undoable hardware
-        transaction.
+        the focus character read into synced Character tools. Drag a selected
+        range to move it; hold Ctrl/Cmd or Option/Alt while dragging to copy it.
+        Draw sets the character, CHAR colour, and MC designation as one undoable
+        hardware transaction.
       </p>
 
       <details className="viewport-disclosure">

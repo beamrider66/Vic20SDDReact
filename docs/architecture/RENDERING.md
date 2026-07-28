@@ -66,7 +66,9 @@ Screen selection is a panel-local inclusive rectangle rendered as a separate
 responsive DOM overlay above the canvas and fine grid. It is not baked into the
 pixel buffer and therefore does not redraw or mutate project data while the
 pointer moves. The normalized row/column bounds are available to later copy,
-fill, and bulk-operation commands.
+fill, and bulk-operation commands. Dragging within the rectangle adds a second
+move/copy preview overlay; only pointer release commits the clamped destination
+to project history.
 
 WebAssembly, WebGL, workers, and OffscreenCanvas remain profile-driven options.
 They will be introduced only if repeatable representative workloads miss the

@@ -48,6 +48,10 @@ state. Cut clears character, CHAR colour, and MC together in one batch. Paste
 All restores all three fields; Paste MC and Paste Colors emit partial cell
 commands, so properties excluded by the chosen paste mode remain untouched.
 Destination rectangles are clipped safely at the logical screen boundary.
+Dragging a selected range snapshots the same three fields before creating its
+batch. Move clears the source then writes that snapshot; modifier-copy only
+writes the snapshot. This ordering keeps overlapping drops deterministic and
+undoable as one transaction.
 
 The Character pixel grid collects distinct cells while a pointer is held,
 previews the pending source locally, and commits the collected paint commands as

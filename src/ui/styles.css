@@ -787,6 +787,14 @@ select {
   cursor: cell;
 }
 
+.screen-canvas-frame canvas[data-selection-dragging="move"] {
+  cursor: grabbing;
+}
+
+.screen-canvas-frame canvas[data-selection-dragging="copy"] {
+  cursor: copy;
+}
+
 .screen-canvas-layer {
   position: relative;
   width: var(--screen-width);
@@ -820,6 +828,19 @@ select {
   box-shadow:
     0 0 0 1px rgb(16 19 27 / 90%),
     0 0 0 1px rgb(16 19 27 / 75%) inset;
+}
+
+.screen-selection-drop-preview {
+  position: absolute;
+  pointer-events: none;
+  border: 2px dashed #ffd166;
+  background: rgb(255 209 102 / 16%);
+  box-shadow: 0 0 0 1px rgb(8 18 34 / 75%) inset;
+}
+
+.screen-selection-drop-preview.copy {
+  border-color: #76e0a0;
+  background: rgb(70 205 125 / 18%);
 }
 
 .screen-canvas-frame canvas:focus-visible {

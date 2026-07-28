@@ -74,6 +74,50 @@ export function screenSelectionCellIndices(
   return indices
 }
 
+export function screenSelectionContainsCell(
+  selection: ScreenSelection,
+  row: number,
+  column: number,
+): boolean {
+  const bounds = normalizeScreenSelection(selection)
+  return row >= bounds.firstRow &&
+    row <= bounds.lastRow &&
+    column >= bounds.firstColumn &&
+    column <= bounds.lastColumn
+}
+
+export function dragScreenSelectionToPointer(
+  selection: ScreenSelection,
+  grabbedRow: number,
+  grabbedColumn: number,
+  pointerRow: number,
+  pointerColumn: number,
+  screenColumns: number,
+  screenRows: number,
+): ScreenSelection {
+  const bounds = normalizeScreenSelection(selection)
+  const grabbedRowOffset = grabbedRow - bounds.firstRow
+  const grabbedColumnOffset = grabbedColumn - bounds.firstColumn
+  const maximumFirstRow = Math.max(0, screenRows - bounds.rowCount)
+  const maximumFirstColumn = Math.max(0, screenColumns - bounds.columnCount)
+  const firstRow = Math.max(
+    0,
+    Math.min(maximumFirstRow, pointerRow - grabbedRowOffset),
+  )
+  const firstColumn = Math.max(
+    0,
+    Math.min(maximumFirstColumn, pointerColumn - grabbedColumnOffset),
+  )
+  const rowDelta = firstRow - bounds.firstRow
+  const columnDelta = firstColumn - bounds.firstColumn
+  return {
+    anchorRow: selection.anchorRow + rowDelta,
+    anchorColumn: selection.anchorColumn + columnDelta,
+    focusRow: selection.focusRow + rowDelta,
+    focusColumn: selection.focusColumn + columnDelta,
+  }
+}
+
 export function summarizeScreenSelectionColours(
   hardware: HardwareProfile,
   colourRam: readonly number[],

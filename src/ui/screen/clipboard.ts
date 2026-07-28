@@ -110,3 +110,44 @@ export function createPasteSelectionCommands(
 
   return commands
 }
+
+export function createDropSelectionCommands(
+  hardware: HardwareProfile,
+  screen: ScreenClipboardSource,
+  screenId: string,
+  screenColumns: number,
+  screenRows: number,
+  source: ScreenSelection,
+  destination: ScreenSelection,
+  copy: boolean,
+): readonly SetScreenCellCommand[] {
+  const sourceBounds = normalizeScreenSelection(source)
+  const destinationBounds = normalizeScreenSelection(destination)
+  if (
+    sourceBounds.firstRow === destinationBounds.firstRow &&
+    sourceBounds.firstColumn === destinationBounds.firstColumn
+  ) {
+    return []
+  }
+
+  const clipboard = copyScreenSelection(
+    hardware,
+    screen,
+    screenColumns,
+    source,
+  )
+  const pasteCommands = createPasteSelectionCommands(
+    clipboard,
+    'all',
+    screenId,
+    screenColumns,
+    screenRows,
+    destination,
+  )
+  return copy
+    ? pasteCommands
+    : [
+        ...createCutSelectionCommands(screenId, screenColumns, source),
+        ...pasteCommands,
+      ]
+}

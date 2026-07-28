@@ -146,5 +146,6 @@ describe('VIC colour controls', () => {
     expect(markup).not.toContain('>AUX<')
     expect(markup).not.toContain('type="range"')
     expect(markup).toContain('--screen-width:100%')
+    expect(markup).toContain('Drag a selected')
   })
 })

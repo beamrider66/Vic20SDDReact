@@ -5,6 +5,7 @@ import { createDefaultProject } from '../../src/domain/project'
 import {
   copyScreenSelection,
   createCutSelectionCommands,
+  createDropSelectionCommands,
   createPasteSelectionCommands,
   type ScreenClipboard,
 } from '../../src/ui/screen/clipboard'
@@ -138,5 +139,69 @@ describe('Screen clipboard', () => {
     history.undo()
     expect(history.project.screens[0]!.characterRam[0]).toBe(45)
     expect(history.project.screens[0]!.colourRam[0]).toBe(9)
+  })
+
+  it('moves or modifier-copies overlapping ranges from a stable snapshot', () => {
+    const createProject = () => {
+      const project = createDefaultProject({ columns: 4, rows: 1 })
+      project.screens[0]!.characterRam = [10, 11, 12, 13]
+      project.screens[0]!.colourRam = [1, 2, 3, 4]
+      return project
+    }
+    const source = {
+      anchorRow: 0,
+      anchorColumn: 1,
+      focusRow: 0,
+      focusColumn: 2,
+    }
+    const destination = {
+      anchorRow: 0,
+      anchorColumn: 2,
+      focusRow: 0,
+      focusColumn: 3,
+    }
+
+    const moveProject = createProject()
+    const moveHistory = new ProjectHistory(moveProject)
+    moveHistory.execute('Move 2 screen cells', {
+      type: 'project/batch',
+      commands: createDropSelectionCommands(
+        VIC20_HARDWARE_PROFILE,
+        moveProject.screens[0]!,
+        'screen-0',
+        4,
+        1,
+        source,
+        destination,
+        false,
+      ),
+    })
+    expect(moveHistory.project.screens[0]!.characterRam)
+      .toEqual([10, 32, 11, 12])
+    expect(moveHistory.project.screens[0]!.colourRam)
+      .toEqual([1, 0, 2, 3])
+    moveHistory.undo()
+    expect(moveHistory.project.screens[0]!.characterRam)
+      .toEqual([10, 11, 12, 13])
+
+    const copyProject = createProject()
+    const copyHistory = new ProjectHistory(copyProject)
+    copyHistory.execute('Copy 2 screen cells', {
+      type: 'project/batch',
+      commands: createDropSelectionCommands(
+        VIC20_HARDWARE_PROFILE,
+        copyProject.screens[0]!,
+        'screen-0',
+        4,
+        1,
+        source,
+        destination,
+        true,
+      ),
+    })
+    expect(copyHistory.project.screens[0]!.characterRam)
+      .toEqual([10, 11, 11, 12])
+    expect(copyHistory.project.screens[0]!.colourRam)
+      .toEqual([1, 2, 2, 3])
   })
 })

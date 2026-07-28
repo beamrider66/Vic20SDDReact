@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dragScreenSelectionToPointer,
   describeScreenSelection,
   MIXED_SELECTION_VALUE,
   normalizeScreenSelection,
   screenSelectionCellIndices,
+  screenSelectionContainsCell,
   summarizeScreenSelectionColours,
 } from '../../src/ui/screen/selection'
 import { VIC20_HARDWARE_PROFILE } from '../../src/hardware'
@@ -47,6 +49,32 @@ describe('Screen selection', () => {
       focusRow: 1,
       focusColumn: 1,
     }, 5)).toEqual([6, 7, 8, 11, 12, 13])
+  })
+
+  it('moves a grabbed selection without changing its anchor orientation and clamps it', () => {
+    const selection = {
+      anchorRow: 4,
+      anchorColumn: 5,
+      focusRow: 2,
+      focusColumn: 3,
+    }
+
+    expect(screenSelectionContainsCell(selection, 3, 4)).toBe(true)
+    expect(screenSelectionContainsCell(selection, 1, 4)).toBe(false)
+    expect(dragScreenSelectionToPointer(
+      selection,
+      3,
+      4,
+      9,
+      9,
+      10,
+      8,
+    )).toEqual({
+      anchorRow: 7,
+      anchorColumn: 9,
+      focusRow: 5,
+      focusColumn: 7,
+    })
   })
 
   it('reports independent mixed CHAR and MC values', () => {
