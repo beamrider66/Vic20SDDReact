@@ -19,6 +19,8 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
   const tools = useEditorTools()
   const [zoom, setZoom] = useState(28)
   const mode: CharacterMode = tools.multicolour ? 'multicolour' : 'hires'
+  const characterPreviewColour =
+    hardware.palette[project.target.videoStandard][tools.characterColour] ?? '#000000'
 
   const changeMode = (nextMode: CharacterMode) => {
     tools.setMulticolour(nextMode === 'multicolour')
@@ -69,15 +71,24 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         </label>
         <label>
           <span>Preview CHAR</span>
-          <select
-            value={tools.characterColour}
-            onChange={(event) => tools.setCharacterColour(Number(event.currentTarget.value))}
-          >
-            {Array.from(
-              { length: hardware.character.foregroundRange.maximum + 1 },
-              (_, value) => <option key={value}>{value}</option>,
-            )}
-          </select>
+          <div className="register-select-row">
+            <span
+              className="register-swatch"
+              style={{ backgroundColor: characterPreviewColour }}
+              aria-hidden="true"
+            />
+            <select
+              value={tools.characterColour}
+              onChange={(event) =>
+                tools.setCharacterColour(Number(event.currentTarget.value))
+              }
+            >
+              {Array.from(
+                { length: hardware.character.foregroundRange.maximum + 1 },
+                (_, value) => <option key={value}>{value}</option>,
+              )}
+            </select>
+          </div>
         </label>
         <label className="zoom-control">
           <span>Zoom {zoom}px</span>
@@ -92,6 +103,11 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
       </div>
 
       <CharacterPalette mode={mode} />
+      {tools.characterColour === project.registers.background && (
+        <p className="colour-collision-warning" role="status">
+          CHAR and BG are the same colour, so the character shapes are hidden.
+        </p>
+      )}
 
       <PixelSourcePicker
         mode={mode}

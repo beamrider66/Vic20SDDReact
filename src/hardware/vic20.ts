@@ -26,6 +26,7 @@ export const VIC20_HARDWARE_PROFILE: HardwareProfile = {
     width: 8,
     supportedHeights: [8, 16],
     foregroundRange: { minimum: 0, maximum: 7 },
+    initialForeground: 6,
   },
   colourRegisters: [
     {

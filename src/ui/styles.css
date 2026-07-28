@@ -284,6 +284,12 @@ select {
   line-height: 1.45;
 }
 
+.colour-collision-warning {
+  margin: 0.5rem 0 0;
+  color: #f0c36a;
+  font-size: 0.78rem;
+}
+
 .screen-command-bar {
   display: grid;
   grid-template-columns: minmax(10rem, 1fr) minmax(9rem, 1fr) auto;

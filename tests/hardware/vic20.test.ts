@@ -9,6 +9,12 @@ describe('VIC-20 hardware profile', () => {
     expect(VIC20_HARDWARE_PROFILE.defaultScreen).toEqual({ columns: 22, rows: 23 })
     expect(VIC20_HARDWARE_PROFILE.palette.PAL).toHaveLength(16)
     expect(VIC20_HARDWARE_PROFILE.palette.NTSC).toHaveLength(16)
+    expect(VIC20_HARDWARE_PROFILE.character.initialForeground).toBe(6)
+    expect(VIC20_HARDWARE_PROFILE.character.initialForeground).not.toBe(
+      VIC20_HARDWARE_PROFILE.colourRegisters.find(
+        (register) => register.id === 'background',
+      )?.initialValue,
+    )
     expect(VIC20_HARDWARE_PROFILE.colourCell.multicolourMask).toBe(0b1000)
     expect(VIC20_HARDWARE_PROFILE.colourRegisters).toMatchObject([
       { id: 'background', range: { maximum: 15 } },

@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react'
 import type { PixelColourSource } from '../domain/types'
+import { getHardwareProfile } from '../hardware'
+import { useProjectSessionSnapshot } from './ProjectSessionContext'
 
 export interface EditorTools {
   readonly characterIndex: number
@@ -22,8 +24,12 @@ export interface EditorTools {
 const EditorToolsContext = createContext<EditorTools | undefined>(undefined)
 
 export function EditorToolsProvider({ children }: { readonly children: ReactNode }) {
+  const { project } = useProjectSessionSnapshot()
+  const hardware = getHardwareProfile(project.target.hardware)
   const [characterIndex, setCharacterIndex] = useState(0)
-  const [characterColour, setCharacterColour] = useState(1)
+  const [characterColour, setCharacterColour] = useState(
+    hardware.character.initialForeground,
+  )
   const [multicolour, setMulticolourState] = useState(false)
   const [pixelSource, setPixelSource] = useState<PixelColourSource>('character')
   const setMulticolour = useCallback((value: boolean) => {

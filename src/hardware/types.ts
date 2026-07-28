@@ -31,6 +31,7 @@ export interface HardwareProfile {
     readonly width: 8
     readonly supportedHeights: readonly (8 | 16)[]
     readonly foregroundRange: IntegerRange
+    readonly initialForeground: number
   }
   readonly colourRegisters: readonly HardwareColourRegister[]
   readonly colourCell: {

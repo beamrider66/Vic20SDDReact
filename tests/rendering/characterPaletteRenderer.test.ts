@@ -5,6 +5,7 @@ import {
   characterPaletteSize,
   drawCharacterPalette,
 } from '../../src/rendering'
+import { VIC20_HARDWARE_PROFILE } from '../../src/hardware/vic20'
 
 function createContextRecorder() {
   let rendered: ImageData | undefined
@@ -54,5 +55,20 @@ describe('character palette renderer', () => {
     })
 
     expect(pixelAt(recorder.rendered()!, 1, 1)).toEqual([26, 52, 255, 255])
+  })
+
+  it('renders default ROM glyphs with a contrasting preview colour', () => {
+    const project = createDefaultProject()
+    const recorder = createContextRecorder()
+
+    drawCharacterPalette(recorder.context, project, {
+      mode: 'hires',
+      characterColour: VIC20_HARDWARE_PROFILE.character.initialForeground,
+      selectedIndex: 1,
+    })
+
+    const image = recorder.rendered()!
+    expect(pixelAt(image, 11, 1)).toEqual([255, 255, 255, 255])
+    expect(pixelAt(image, 14, 1)).toEqual([26, 52, 255, 255])
   })
 })

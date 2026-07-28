@@ -81,6 +81,8 @@ hardware-profile boundary.
   layer and verified it byte-for-byte against the original source.
 - Seeded standard new projects with editable ROM characters and a centered
   starter screen while preserving blank initialization for legacy import.
+- Made the profile-owned initial CHAR preview colour contrast with the initial
+  Background register and warn when a user deliberately makes them equal.
 
 ## Verification
 
@@ -88,7 +90,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           49 tests pass
+npm.cmd test           50 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

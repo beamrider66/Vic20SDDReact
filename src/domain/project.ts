@@ -71,7 +71,8 @@ function addWelcomeText(screen: VicScreen, columns: number, rows: number): void 
     Array.from(visibleText).forEach((character, characterIndex) => {
       const cellIndex = row * columns + firstColumn + characterIndex
       screen.characterRam[cellIndex] = vic20ScreenCodeForText(character)
-      screen.colourRam[cellIndex] = 6
+      screen.colourRam[cellIndex] =
+        VIC20_HARDWARE_PROFILE.character.initialForeground
     })
   })
 }
