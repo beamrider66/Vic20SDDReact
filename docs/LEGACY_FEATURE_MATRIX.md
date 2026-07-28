@@ -21,7 +21,7 @@ coordinated through jQuery document events and deferred timer callbacks.
 | Character editing | Pixel draw, clear, copy/paste, invert, flip, rotate, shift and revert | Stage 3 |
 | Character attributes | Intended per-cell colour and MC mode are stored on character objects for previews | Replace with explicit workspace defaults; hardware result remains in colour RAM |
 | Screens | Up to five character and colour buffers | Stage 1 domain; Stage 3 UI |
-| Screen editing | Draw/select modes, keyboard entry, fill, copy/paste and selection manipulation | Stage 3 |
+| Screen editing | Draw/select modes, keyboard entry, fill, copy/paste and selection manipulation | Stage 3; inclusive rectangle selection ported |
 | VIC colours | Global BG, Border and AUX controls plus per-cell CHAR/MC values | Stage 1 hardware model; repeated controls in every relevant panel |
 | Bitmap editor | Selection, pixel edits, transforms and image conversion | Stage 4 |
 | Image conversion | RGB quantisation and several dithering kernels | Stage 4, profiled separately |
@@ -92,4 +92,3 @@ attributes and tile sections. Neither can leak into character or screen data.
 fixture. It covers settings, hexadecimal character bytes, screen character RAM,
 colour RAM, and MC colour-cell values. Additional real-world fixtures will be
 reduced from the legacy examples as each importer feature becomes supported.
-

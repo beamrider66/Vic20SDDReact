@@ -21,9 +21,15 @@ import {
 import { HistoryControls } from '../HistoryControls'
 import { useEditorTools } from '../../state/EditorToolsContext'
 import { PixelSourcePicker } from '../character'
+import {
+  describeScreenSelection,
+  normalizeScreenSelection,
+  type ScreenSelection,
+} from '../screen/selection'
 
 export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const selectionPointerRef = useRef<number | undefined>(undefined)
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
   const tools = useEditorTools()
@@ -39,7 +45,8 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   )
   const [zoom, setZoom] = useState(1)
   const [showGrid, setShowGrid] = useState(true)
-  const [interactionMode, setInteractionMode] = useState<'draw' | 'pick'>('draw')
+  const [interactionMode, setInteractionMode] = useState<'select' | 'draw'>('select')
+  const [selection, setSelection] = useState<ScreenSelection | undefined>(undefined)
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
   const viewport = clampScreenViewport(
@@ -54,6 +61,41 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   )
   const nativeWidth = viewport.columns * hardware.character.width
   const nativeHeight = viewport.rows * project.target.characterHeight
+  const selectionBounds = selection === undefined
+    ? undefined
+    : normalizeScreenSelection(selection)
+  const visibleSelection = selectionBounds === undefined
+    ? undefined
+    : {
+        firstRow: Math.max(selectionBounds.firstRow, viewport.row),
+        lastRow: Math.min(
+          selectionBounds.lastRow,
+          viewport.row + viewport.rows - 1,
+        ),
+        firstColumn: Math.max(selectionBounds.firstColumn, viewport.column),
+        lastColumn: Math.min(
+          selectionBounds.lastColumn,
+          viewport.column + viewport.columns - 1,
+        ),
+      }
+  const selectionStyle = visibleSelection === undefined ||
+    visibleSelection.firstRow > visibleSelection.lastRow ||
+    visibleSelection.firstColumn > visibleSelection.lastColumn
+    ? undefined
+    : {
+        left: `${
+          ((visibleSelection.firstColumn - viewport.column) / viewport.columns) * 100
+        }%`,
+        top: `${((visibleSelection.firstRow - viewport.row) / viewport.rows) * 100}%`,
+        width: `${
+          ((visibleSelection.lastColumn - visibleSelection.firstColumn + 1) /
+            viewport.columns) * 100
+        }%`,
+        height: `${
+          ((visibleSelection.lastRow - visibleSelection.firstRow + 1) /
+            viewport.rows) * 100
+        }%`,
+      }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -84,12 +126,17 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     viewport.rows,
   ])
 
-  const handleCell = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+  useEffect(() => {
+    setSelection(undefined)
+    selectionPointerRef.current = undefined
+  }, [activeScreenIndex, project.target.columns, project.target.rows])
+
+  const cellAtPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget
     const bounds = canvas.getBoundingClientRect()
     const x = (event.clientX - bounds.left) * (canvas.width / bounds.width)
     const y = (event.clientY - bounds.top) * (canvas.height / bounds.height)
-    const cell = screenCellAtCanvasPoint(
+    return screenCellAtCanvasPoint(
       x,
       y,
       viewport,
@@ -97,17 +144,40 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       project.target.characterHeight,
       project.target.columns,
     )
+  }
+
+  const syncToolsToCell = (cellIndex: number) => {
+    if (activeScreen === undefined) {
+      return
+    }
+    const colourCell = decodeColourCell(
+      hardware,
+      activeScreen.colourRam[cellIndex] ?? 0,
+    )
+    tools.setCharacterIndex(activeScreen.characterRam[cellIndex] ?? 0)
+    tools.setCharacterColour(colourCell.characterColour)
+    tools.setMulticolour(colourCell.multicolour)
+  }
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (event.button !== 0) {
+      return
+    }
+    const cell = cellAtPointer(event)
     if (cell === undefined || activeScreen === undefined) {
       return
     }
-    if (interactionMode === 'pick') {
-      const colourCell = decodeColourCell(
-        hardware,
-        activeScreen.colourRam[cell.index] ?? 0,
-      )
-      tools.setCharacterIndex(activeScreen.characterRam[cell.index] ?? 0)
-      tools.setCharacterColour(colourCell.characterColour)
-      tools.setMulticolour(colourCell.multicolour)
+    if (interactionMode === 'select') {
+      event.preventDefault()
+      event.currentTarget.setPointerCapture(event.pointerId)
+      selectionPointerRef.current = event.pointerId
+      setSelection({
+        anchorRow: cell.row,
+        anchorColumn: cell.column,
+        focusRow: cell.row,
+        focusColumn: cell.column,
+      })
+      syncToolsToCell(cell.index)
       return
     }
     session.execute(`Paint ${activeScreen.name} cell`, {
@@ -118,6 +188,35 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       characterColour: tools.characterColour,
       multicolour: tools.multicolour,
     })
+  }
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (
+      interactionMode !== 'select' ||
+      selectionPointerRef.current !== event.pointerId
+    ) {
+      return
+    }
+    const cell = cellAtPointer(event)
+    if (cell !== undefined) {
+      setSelection((current) => current === undefined
+        ? current
+        : {
+            ...current,
+            focusRow: cell.row,
+            focusColumn: cell.column,
+          })
+    }
+  }
+
+  const finishSelection = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (selectionPointerRef.current !== event.pointerId) {
+      return
+    }
+    selectionPointerRef.current = undefined
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
   }
 
   if (activeScreen === undefined) {
@@ -170,21 +269,26 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         <div className="mode-buttons" aria-label="Screen interaction mode">
           <button
             type="button"
+            className={interactionMode === 'select' ? 'selected' : undefined}
+            aria-pressed={interactionMode === 'select'}
+            onClick={() => setInteractionMode('select')}
+          >
+            Select
+          </button>
+          <button
+            type="button"
             className={interactionMode === 'draw' ? 'selected' : undefined}
             aria-pressed={interactionMode === 'draw'}
             onClick={() => setInteractionMode('draw')}
           >
             Draw
           </button>
-          <button
-            type="button"
-            className={interactionMode === 'pick' ? 'selected' : undefined}
-            aria-pressed={interactionMode === 'pick'}
-            onClick={() => setInteractionMode('pick')}
-          >
-            Pick
-          </button>
         </div>
+        <output className="selection-range" aria-live="polite">
+          {selection === undefined
+            ? 'No selection'
+            : describeScreenSelection(selection)}
+        </output>
         <div className="active-character" title="Selected in the Character Editor tool window">
           <span>Paint character</span>
           <strong>{tools.characterIndex}</strong>
@@ -230,15 +334,26 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             height={nativeHeight}
             aria-label={`${activeScreen.name}, viewport column ${viewport.column}, row ${viewport.row}`}
             data-interaction-mode={interactionMode}
-            onPointerDown={handleCell}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishSelection}
+            onPointerCancel={finishSelection}
+            onLostPointerCapture={finishSelection}
           />
           {showGrid ? <div className="screen-grid-overlay" aria-hidden="true" /> : null}
+          {selectionStyle === undefined ? null : (
+            <div
+              className="screen-selection-overlay"
+              style={selectionStyle}
+              aria-hidden="true"
+            />
+          )}
         </div>
       </div>
       <p className="panel-hint">
-        Draw sets the character, CHAR colour, and MC designation as one undoable
-        hardware transaction. Pick reads those attributes from an existing cell
-        into the shared Character Editor tools.
+        Select highlights an inclusive cell range and reads its anchor cell into
+        synced Character tools. Draw sets the character, CHAR colour, and MC
+        designation as one undoable hardware transaction.
       </p>
 
       <details className="viewport-disclosure">

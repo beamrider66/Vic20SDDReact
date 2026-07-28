@@ -504,6 +504,18 @@ select {
   gap: 0.35rem;
 }
 
+.selection-range {
+  min-width: 10.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #46516a;
+  border-radius: 0.35rem;
+  color: #cdd9f2;
+  background: #202635;
+  font-size: 0.72rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .viewport-controls label {
   display: grid;
   gap: 0.35rem;
@@ -594,13 +606,14 @@ select {
   touch-action: none;
 }
 
-.screen-canvas-frame canvas[data-interaction-mode="pick"] {
-  cursor: copy;
+.screen-canvas-frame canvas[data-interaction-mode="select"] {
+  cursor: cell;
 }
 
 .screen-canvas-layer {
   position: relative;
   width: var(--screen-width);
+  overflow: hidden;
   aspect-ratio: var(--screen-aspect-ratio);
 }
 
@@ -612,6 +625,14 @@ select {
     linear-gradient(to right, rgb(126 134 148 / 28%) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(126 134 148 / 28%) 1px, transparent 1px);
   background-size: var(--cell-width) var(--cell-height);
+}
+
+.screen-selection-overlay {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid #6ea8ff;
+  background: rgb(60 125 235 / 18%);
+  box-shadow: 0 0 0 1px rgb(8 18 34 / 65%) inset;
 }
 
 .screen-canvas-frame canvas:focus-visible {

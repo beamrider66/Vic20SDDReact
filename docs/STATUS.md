@@ -73,7 +73,7 @@ hardware-profile boundary.
   polluting project files or history; pixel source remains Character-pane local.
 - Added a visual 256-character palette backed by one pixel-buffer render.
 - Replaced primary numeric cell tools with colour swatches, Hires/MC buttons,
-  shared active-character feedback, and local Draw/Pick modes.
+  shared active-character feedback, and local Select/Draw modes.
 - Moved large-screen viewport coordinates into a secondary disclosure.
 - Ported the complete legacy upper-case/graphics VIC-20 ROM into the hardware
   layer and verified it byte-for-byte against the original source.
@@ -95,12 +95,15 @@ hardware-profile boundary.
   immediate stroke preview and one global undo entry per drag.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
   toggle; removed zoom and redundant Screen/Character panel title rows.
-- Combined the Screen selector, stepper zoom, Grid, Draw/Pick, active character,
+- Combined the Screen selector, stepper zoom, Grid, Select/Draw, active character,
   Hires/MC, and colour-source controls into one responsive command row.
 - Made the rendered Screen fill its document pane at 1× while preserving aspect
   ratio; higher zoom steps expand from the fitted width for scrolling.
 - Kept the Screen grid enabled by default and reduced it to a fine neutral-grey
   one-pixel overlay.
+- Ported the legacy inclusive Screen rectangle selection: click or drag in any
+  direction, highlight the selected cells, report row/column bounds and size,
+  and synchronize the anchor cell with Character tools.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification
@@ -109,7 +112,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           54 tests pass
+npm.cmd test           56 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
@@ -117,8 +120,8 @@ npm audit              0 vulnerabilities reported during install
 ## Next stage gate
 
 Stage 2 will next add automated multi-window interaction coverage. Stage 3 now
-has initial character and screen editing slices; selection, bulk operations,
-screen-stroke transactions, and render profiling remain next.
+has initial character and screen editing slices; selection operations, bulk
+operations, screen-stroke transactions, and render profiling remain next.
 
 ## Verification note
 

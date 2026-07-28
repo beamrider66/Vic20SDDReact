@@ -72,7 +72,7 @@ positions directly onto a secondary display.
 - Character editor panels provide a visual 256-character palette and pixel
   editor. Zoom and pixel source remain local; Sync to screen optionally follows
   the singleton Screen document's active character and cell attributes.
-- The Screen editor keeps screen selection, viewport, zoom, grid, and Draw/Pick
+- The Screen editor keeps screen selection, viewport, zoom, grid, and Select/Draw
   mode local while sharing character RAM, colour RAM, and VIC registers.
 - Tabs can be dragged, renamed, closed where allowed, or popped into a browser
   window using the tabset popout button.

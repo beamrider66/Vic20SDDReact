@@ -40,6 +40,12 @@ for every VIC pixel, then commits that buffer to Canvas once per frame. Later
 screen work will add dirty-cell glyph caching and pointer-stroke batching before
 performance is measured against representative legacy projects.
 
+Screen selection is a panel-local inclusive rectangle rendered as a separate
+responsive DOM overlay above the canvas and fine grid. It is not baked into the
+pixel buffer and therefore does not redraw or mutate project data while the
+pointer moves. The normalized row/column bounds are available to later copy,
+fill, and bulk-operation commands.
+
 WebAssembly, WebGL, workers, and OffscreenCanvas remain profile-driven options.
 They will be introduced only if repeatable representative workloads miss the
 interaction budget after the Canvas 2D renderer is cached and incremental.
