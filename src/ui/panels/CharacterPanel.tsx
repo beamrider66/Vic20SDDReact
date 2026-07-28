@@ -45,9 +45,6 @@ export function CharacterPanel({
   const tools = useEditorTools()
   const [syncToScreen, setSyncToScreen] = useState(canSyncToScreen)
   const [localCharacterIndex, setLocalCharacterIndex] = useState(tools.characterIndex)
-  const [localCharacterColour, setLocalCharacterColour] = useState(
-    tools.characterColour,
-  )
   const [localMulticolour, setLocalMulticolour] = useState(tools.multicolour)
   const [pixelSource, setPixelSource] =
     useState<PixelColourSource>('character')
@@ -70,9 +67,9 @@ export function CharacterPanel({
   const characterIndex = synchronized
     ? tools.characterIndex
     : localCharacterIndex
-  const characterColour = synchronized
+  const syncedCharacterColour = synchronized && tools.screenCellFocused
     ? tools.characterColour
-    : localCharacterColour
+    : undefined
   const multicolour = synchronized ? tools.multicolour : localMulticolour
   const mode = multicolour ? 'multicolour' : 'hires'
   const characterRows = project.characters[characterIndex]?.rows ?? []
@@ -98,7 +95,6 @@ export function CharacterPanel({
 
   useEffect(() => {
     setLocalCharacterIndex(0)
-    setLocalCharacterColour(hardware.character.initialForeground)
     setLocalMulticolour(false)
     setPixelSource('character')
     setSelectedCharacterIndices(new Set([0]))
@@ -106,10 +102,11 @@ export function CharacterPanel({
     setCharacterClipboard(undefined)
     setCharacterRowsClipboard([])
     setRowsOperationsMenu(undefined)
-  }, [documentEpoch, hardware.character.initialForeground])
+  }, [documentEpoch])
 
   const changeCharacterIndex = (value: number) => {
     if (synchronized) {
+      tools.setScreenCellFocused(false)
       tools.setCharacterIndex(value)
     } else {
       setLocalCharacterIndex(value)
@@ -129,14 +126,6 @@ export function CharacterPanel({
       updateCharacterRowSelection(current, value, modifiers),
     )
     changeCharacterIndex(value)
-  }
-
-  const changeCharacterColour = (value: number) => {
-    if (synchronized) {
-      tools.setCharacterColour(value)
-    } else {
-      setLocalCharacterColour(value)
-    }
   }
 
   const changeMulticolour = (nextMulticolour: boolean) => {
@@ -171,8 +160,9 @@ export function CharacterPanel({
   const changeSync = (checked: boolean) => {
     if (!checked) {
       setLocalCharacterIndex(tools.characterIndex)
-      setLocalCharacterColour(tools.characterColour)
       setLocalMulticolour(tools.multicolour)
+    } else {
+      tools.setScreenCellFocused(tools.screenSelectionCells.length > 0)
     }
     setSyncToScreen(checked)
   }
@@ -363,14 +353,14 @@ export function CharacterPanel({
             <PixelSourcePicker
               mode={mode}
               selected={pixelSource}
-              characterColour={characterColour}
+              characterColour={syncedCharacterColour}
               onChange={setPixelSource}
-              onCharacterColourChange={changeCharacterColour}
             />
           </div>
-          {characterColour === project.registers.background && (
+          {syncedCharacterColour === project.registers.background && (
             <p className="colour-collision-warning" role="status">
-              CHAR and BG are the same colour, so the character shapes are hidden.
+              CHAR and BG are the same colour in the synced screen cell, so its
+              character shape is hidden on screen.
             </p>
           )}
         </div>
@@ -378,7 +368,7 @@ export function CharacterPanel({
           characterIndex={characterIndex}
           mode={mode}
           source={pixelSource}
-          characterColour={characterColour}
+          characterColour={syncedCharacterColour}
           pixelSize={28}
           showGrid={showCharacterGrid}
         />
@@ -482,11 +472,12 @@ export function CharacterPanel({
 
       <p className="panel-hint">
         {canSyncToScreen
-          ? 'With sync enabled, the focused anchor cell in the Screen document selects the character, CHAR colour, and mode here. Disable sync to inspect another character independently. '
-          : 'This additional Character editor keeps an independent character, CHAR colour, and mode. '}
+          ? 'With sync enabled, the focused anchor cell in the Screen document selects the character and mode here, and its CHAR swatch shows the cell colour. Without a synced cell the swatch is grey. Disable sync to inspect another character independently. '
+          : 'This additional Character editor keeps an independent character and mode; its CHAR swatch is grey because character colour belongs to screen cells. '}
         The character-set browser remains available for single- and multi-cell
-        selections. Its neutral colours and per-row MC choices are transient
-        previews; bitmap bytes and operations remain shared project data.
+        selections. Its global-register colours, neutral CHAR colour, and
+        per-row MC choices are previews; bitmap bytes and operations remain
+        shared project data.
       </p>
       {rowsOperationsMenu === undefined ? null : (
         <CharacterRowsOperationsMenu

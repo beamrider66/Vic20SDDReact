@@ -14,10 +14,12 @@ export interface EditorTools {
   readonly characterIndex: number
   readonly characterColour: number
   readonly multicolour: boolean
+  readonly screenCellFocused: boolean
   readonly screenSelectionCells: readonly ScreenSelectionCellToolState[]
   readonly setCharacterIndex: (value: number) => void
   readonly setCharacterColour: (value: number) => void
   readonly setMulticolour: (value: boolean) => void
+  readonly setScreenCellFocused: (value: boolean) => void
   readonly setScreenSelectionCells: (
     values: readonly ScreenSelectionCellToolState[],
   ) => void
@@ -38,6 +40,7 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     hardware.character.initialForeground,
   )
   const [multicolour, setMulticolourState] = useState(false)
+  const [screenCellFocused, setScreenCellFocused] = useState(false)
   const [screenSelectionCells, setScreenSelectionCellsState] =
     useState<readonly ScreenSelectionCellToolState[]>([])
   const setMulticolour = useCallback((value: boolean) => {
@@ -62,21 +65,25 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     setCharacterIndex(0)
     setCharacterColour(hardware.character.initialForeground)
     setMulticolourState(false)
+    setScreenCellFocused(false)
     setScreenSelectionCellsState([])
   }, [documentEpoch, hardware.character.initialForeground])
   const value = useMemo<EditorTools>(() => ({
     characterIndex,
     characterColour,
     multicolour,
+    screenCellFocused,
     screenSelectionCells,
     setCharacterIndex,
     setCharacterColour,
     setMulticolour,
+    setScreenCellFocused,
     setScreenSelectionCells,
   }), [
     characterColour,
     characterIndex,
     multicolour,
+    screenCellFocused,
     screenSelectionCells,
     setMulticolour,
     setScreenSelectionCells,

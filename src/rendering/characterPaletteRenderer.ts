@@ -11,6 +11,7 @@ import {
   writePixel,
   type RgbColour,
 } from './pixelBuffer'
+import { characterPreviewSourceColours } from './characterPreviewColours'
 
 export const CHARACTER_PALETTE_COLUMNS = 16
 export const CHARACTER_TILE_PADDING = 1
@@ -65,13 +66,6 @@ export function characterAtPalettePoint(
     : undefined
 }
 
-const NEUTRAL_SOURCE_COLOURS: Readonly<Record<PixelColourSource, RgbColour>> = {
-  background: parseHexColour('#ffffff'),
-  border: parseHexColour('#aaaaaa'),
-  character: parseHexColour('#000000'),
-  auxiliary: parseHexColour('#555555'),
-}
-
 export function drawCharacterPalette(
   context: CanvasRenderingContext2D,
   project: ProjectSnapshot,
@@ -83,6 +77,11 @@ export function drawCharacterPalette(
   const size = characterPaletteSize(project.characters.length, width, height)
   const image = context.createImageData(size.width, size.height)
   fillPixelBuffer(image.data, parseHexColour('#171b24'))
+  const sourceColours = Object.fromEntries(
+    Object.entries(characterPreviewSourceColours(project, undefined)).map(
+      ([source, colour]) => [source, parseHexColour(colour)],
+    ),
+  ) as Readonly<Record<PixelColourSource, RgbColour>>
 
   project.characters.forEach((character, characterIndex) => {
     const tileColumn = characterIndex % CHARACTER_PALETTE_COLUMNS
@@ -109,7 +108,7 @@ export function drawCharacterPalette(
           originX + column * pixelWidth,
           originY + row,
           pixelWidth,
-          NEUTRAL_SOURCE_COLOURS[source],
+          sourceColours[source],
         )
       }
     })

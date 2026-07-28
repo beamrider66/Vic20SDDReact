@@ -7,7 +7,8 @@ import {
 import { characterPixelSource } from '../../domain/colour'
 import type { PaintCharacterPixelCommand } from '../../domain/commands'
 import type { CharacterMode, PixelColourSource } from '../../domain/types'
-import { getHardwarePalette, getHardwareProfile } from '../../hardware'
+import { getHardwareProfile } from '../../hardware'
+import { characterPreviewSourceColours } from '../../rendering/characterPreviewColours'
 import {
   useProjectSession,
   useProjectSessionSnapshot,
@@ -18,7 +19,7 @@ export interface CharacterPixelGridProps {
   readonly characterIndex: number
   readonly mode: CharacterMode
   readonly source: PixelColourSource
-  readonly characterColour: number
+  readonly characterColour: number | undefined
   readonly pixelSize: number
   readonly showGrid?: boolean
   readonly compact?: boolean
@@ -50,20 +51,13 @@ export function CharacterPixelGrid({
   )
   const hardware = getHardwareProfile(project.target.hardware)
   const character = project.characters[characterIndex]
-  const palette = getHardwarePalette(hardware, project.target.paletteId).colours
+  const sourceColours = characterPreviewSourceColours(project, characterColour)
   const columns = mode === 'hires'
     ? hardware.character.width
     : hardware.character.width / 2
 
   if (character === undefined) {
     return <p>Character {characterIndex} is unavailable.</p>
-  }
-
-  const sourceColour = (pixelSource: PixelColourSource): string => {
-    const colourIndex = pixelSource === 'character'
-      ? characterColour
-      : project.registers[pixelSource]
-    return palette[colourIndex] ?? '#000000'
   }
 
   const pixelAtPointer = (
@@ -213,7 +207,7 @@ export function CharacterPixelGrid({
                 data-pixel-column={column}
                 aria-label={`Row ${row}, column ${column}: ${PIXEL_SOURCE_LABELS[pixelSource]}`}
                 title={`${PIXEL_SOURCE_LABELS[pixelSource]} — paint ${PIXEL_SOURCE_LABELS[source]}`}
-                style={{ backgroundColor: sourceColour(displayedSource) }}
+                style={{ backgroundColor: sourceColours[displayedSource] }}
                 onClick={(event) => {
                   if (event.detail === 0) {
                     session.execute(`Paint character ${characterIndex}`, {

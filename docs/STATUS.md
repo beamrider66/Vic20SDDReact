@@ -113,10 +113,11 @@ hardware-profile boundary.
 - Split the lower Character-set browser into Grid and List tabs. The List ports
   the useful legacy Index, Original, PETSCII, Modified, and project-wide Count
   columns.
-- Decoupled the lower Character-set browser from the focused editor's live
-  colours and mode. Grid and List now use stable neutral Hires previews plus a
-  transient per-row MC column; MC selectors use fixed greys so all four raw
-  values remain distinguishable without implying saved character attributes.
+- Decoupled the lower Character-set browser from screen-cell CHAR colour and
+  focused-editor mode. Grid and List use the live global BG/Border/AUX register
+  colours, a neutral-grey CHAR colour, and a transient per-row MC column. This
+  exposes the real shared register context without implying that CHAR colour is
+  stored in a character definition.
 - Made the List MC control selection-aware like the legacy Rows tools: toggling
   MC on a selected row applies the same transient preview mode to every selected
   row, while an unselected row changes independently.
@@ -140,14 +141,16 @@ hardware-profile boundary.
   remain transient per Character editor.
 - Improved the old transform behavior by shifting whole two-bit pixels in MC
   mode and disabling geometrically invalid 90-degree rotation for 8×16 cells.
-- Replaced repeated colour controls with a compact four-source chooser: global
-  values are read-only there and only per-cell CHAR has a dropdown.
+- Replaced repeated colour controls with a compact four-source chooser. The
+  focused bitmap and its swatches share the same colours: global sources follow
+  the registers, while CHAR follows a synced screen cell or becomes grey when a
+  character is selected directly from the browser. CHAR has no editor-local
+  dropdown because its real value belongs to screen colour RAM.
 - Positioned the focused character pixel editor above the character-set browser
   so the primary edit surface remains visible first.
-- Made the CHAR-colour swatch a direct shortcut for selecting CHAR as the pixel
-  paint source while retaining the adjacent per-cell colour dropdown.
-- Folded the CHAR swatch, label, and dropdown into the same rounded source pill
-  used by BG, Border, and AUX.
+- Kept the CHAR-colour swatch as a direct shortcut for selecting CHAR as the
+  pixel paint source and folded it into the same rounded source pill used by BG,
+  Border, and AUX.
 - Added continuous pointer-drag painting to the focused character grid with
   immediate stroke preview and one global undo entry per drag.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
@@ -208,7 +211,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           114 tests pass
+npm.cmd test           117 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

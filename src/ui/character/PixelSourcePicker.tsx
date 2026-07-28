@@ -1,16 +1,15 @@
 import { PIXEL_COLOUR_SOURCES } from '../../domain/colour'
 import type { CharacterMode, PixelColourSource } from '../../domain/types'
-import { getHardwarePalette, getHardwareProfile } from '../../hardware'
+import { getHardwareProfile } from '../../hardware'
+import { characterPreviewSourceColours } from '../../rendering/characterPreviewColours'
 import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
-import { paletteColourStyle } from '../colourStyles'
 import { PIXEL_SOURCE_LABELS } from './characterTools'
 
 export interface PixelSourcePickerProps {
   readonly mode: CharacterMode
   readonly selected?: PixelColourSource
-  readonly characterColour: number
+  readonly characterColour: number | undefined
   readonly onChange?: (source: PixelColourSource) => void
-  readonly onCharacterColourChange: (colour: number) => void
 }
 
 export function PixelSourcePicker({
@@ -18,18 +17,10 @@ export function PixelSourcePicker({
   selected,
   characterColour,
   onChange,
-  onCharacterColourChange,
 }: PixelSourcePickerProps) {
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
-  const palette = getHardwarePalette(hardware, project.target.paletteId).colours
-
-  const sourceColour = (source: PixelColourSource): string => {
-    const colourIndex = source === 'character'
-      ? characterColour
-      : project.registers[source]
-    return palette[colourIndex] ?? '#000000'
-  }
+  const sourceColours = characterPreviewSourceColours(project, characterColour)
 
   return (
     <div className="pixel-source-chooser">
@@ -41,7 +32,12 @@ export function PixelSourcePicker({
             <>
               <span
                 className="source-colour-swatch"
-                style={{ backgroundColor: sourceColour(source) }}
+                style={{ backgroundColor: sourceColours[source] }}
+                title={source === 'character'
+                  ? characterColour === undefined
+                    ? 'No screen cell synced; CHAR colour is not part of character bitmap data'
+                    : `Synced screen cell CHAR colour: ${hardware.colourNames[characterColour] ?? characterColour}`
+                  : undefined}
               />
               {PIXEL_SOURCE_LABELS[source]}
             </>
@@ -68,27 +64,6 @@ export function PixelSourcePicker({
                     {content}
                   </button>
                 )}
-                <select
-                  aria-label="CHAR colour"
-                  value={characterColour}
-                  style={paletteColourStyle(palette[characterColour])}
-                  onChange={(event) =>
-                    onCharacterColourChange(Number(event.currentTarget.value))
-                  }
-                >
-                  {Array.from(
-                    { length: hardware.character.foregroundRange.maximum + 1 },
-                    (_, colour) => (
-                      <option
-                        key={colour}
-                        value={colour}
-                        style={paletteColourStyle(palette[colour])}
-                      >
-                        {hardware.colourNames[colour] ?? colour}
-                      </option>
-                    ),
-                  )}
-                </select>
               </div>
             )
           }

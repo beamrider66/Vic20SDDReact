@@ -8,11 +8,11 @@ import {
   getHardwareProfile,
   type HardwareProfile,
 } from '../../hardware'
+import { characterPreviewSourceColours } from '../../rendering/characterPreviewColours'
 import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
 import {
   characterDiffersFromRom,
   formatPetsciiForScreenCode,
-  NEUTRAL_CHARACTER_PREVIEW_COLOURS,
   originalCharacterRows,
   summarizeCharacterUsage,
   type CharacterPreviewMode,
@@ -121,6 +121,10 @@ export function CharacterList({
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const usage = useMemo(() => summarizeCharacterUsage(project), [project])
+  const sourceColours = useMemo(
+    () => characterPreviewSourceColours(project, undefined),
+    [project],
+  )
 
   return (
     <div className="character-list-frame">
@@ -172,7 +176,7 @@ export function CharacterList({
                     )}
                     mode={glyphMode}
                     hardware={hardware}
-                    sourceColours={NEUTRAL_CHARACTER_PREVIEW_COLOURS}
+                    sourceColours={sourceColours}
                   />
                 </td>
                 <td>{formatPetsciiForScreenCode(characterIndex)}</td>
@@ -181,7 +185,7 @@ export function CharacterList({
                     rows={character.rows}
                     mode={glyphMode}
                     hardware={hardware}
-                    sourceColours={NEUTRAL_CHARACTER_PREVIEW_COLOURS}
+                    sourceColours={sourceColours}
                   />
                   {modified ? (
                     <span className="character-modified-marker" title="Modified from ROM">

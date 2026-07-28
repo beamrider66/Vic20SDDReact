@@ -46,27 +46,40 @@ describe('VIC colour controls', () => {
     expect(markup).not.toContain('Panel instance')
   })
 
-  it('shows four pixel sources but only a CHAR colour dropdown', () => {
+  it('shows four pixel sources with a read-only synced CHAR swatch', () => {
     const markup = renderWithProject(
       <PixelSourcePicker
         mode="hires"
         selected="character"
         characterColour={6}
         onChange={() => undefined}
-        onCharacterColourChange={() => undefined}
       />,
     )
 
     for (const label of ['BG', 'Border', 'CHAR', 'AUX']) {
       expect(markup).toContain(`>${label}<`)
     }
-    expect(markup.match(/<select/g)).toHaveLength(1)
+    expect(markup).not.toContain('<select')
     expect(markup).toContain('aria-label="Paint with CHAR"')
     expect(markup).toContain('aria-pressed="true"')
-    expect(markup).toContain('style="background-color:#1a34ff;color:#ffffff"')
-    expect(markup).toContain('>Blue<')
+    expect(markup).toContain('style="background-color:#1a34ff"')
+    expect(markup).toContain('Synced screen cell CHAR colour: Blue')
     expect(markup).toContain('Border requires multicolour mode')
     expect(markup).toContain('AUX requires multicolour mode')
+  })
+
+  it('shows a neutral CHAR swatch when no screen cell is synced', () => {
+    const markup = renderWithProject(
+      <PixelSourcePicker
+        mode="hires"
+        selected="character"
+        characterColour={undefined}
+        onChange={() => undefined}
+      />,
+    )
+
+    expect(markup).toContain('style="background-color:#7f8797"')
+    expect(markup).toContain('No screen cell synced')
   })
 
   it('keeps Character attributes and pixel sources in one command row', () => {
@@ -84,6 +97,8 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('>Character<')
     expect(markup).toContain('>Multicolour<')
     expect(markup).toContain('aria-label="Pixel colour source"')
+    expect(markup).not.toContain('aria-label="CHAR colour"')
+    expect(markup.match(/style="background-color:#7f8797"/g)?.length).toBeGreaterThan(1)
     expect(markup).toContain('aria-label="Character set view"')
     expect(markup).toContain('role="tab" aria-selected="true"')
     expect(markup).toContain('>Grid<')

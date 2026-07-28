@@ -42,7 +42,7 @@ describe('character palette renderer', () => {
     expect(characterAtPalettePoint(160, 160, 256, 8, 8)).toBeUndefined()
   })
 
-  it('renders hires character bytes in fixed black and white', () => {
+  it('renders hires characters with global BG and neutral CHAR', () => {
     const project = createDefaultProject()
     project.characters[0]!.rows[0] = 0b10000000
     const recorder = createContextRecorder()
@@ -52,11 +52,11 @@ describe('character palette renderer', () => {
       selectedIndex: 0,
     })
 
-    expect(pixelAt(recorder.rendered()!, 1, 1)).toEqual([0, 0, 0, 255])
+    expect(pixelAt(recorder.rendered()!, 1, 1)).toEqual([127, 135, 151, 255])
     expect(pixelAt(recorder.rendered()!, 2, 1)).toEqual([255, 255, 255, 255])
   })
 
-  it('renders default ROM glyphs independently from editor colours', () => {
+  it('renders default ROM glyphs independently from screen cell colours', () => {
     const project = createDefaultProject()
     const recorder = createContextRecorder()
 
@@ -67,10 +67,10 @@ describe('character palette renderer', () => {
 
     const image = recorder.rendered()!
     expect(pixelAt(image, 11, 1)).toEqual([255, 255, 255, 255])
-    expect(pixelAt(image, 14, 1)).toEqual([0, 0, 0, 255])
+    expect(pixelAt(image, 14, 1)).toEqual([127, 135, 151, 255])
   })
 
-  it('uses each character row preview mode and neutral MC selector shades', () => {
+  it('uses each character row preview mode and global MC register colours', () => {
     const project = createDefaultProject()
     project.characters[0]!.rows.fill(0)
     project.characters[0]!.rows[0] = 0b01000000
@@ -82,7 +82,7 @@ describe('character palette renderer', () => {
     })
 
     const image = recorder.rendered()!
-    expect(pixelAt(image, 1, 1)).toEqual([170, 170, 170, 255])
-    expect(pixelAt(image, 2, 1)).toEqual([170, 170, 170, 255])
+    expect(pixelAt(image, 1, 1)).toEqual([77, 240, 255, 255])
+    expect(pixelAt(image, 2, 1)).toEqual([77, 240, 255, 255])
   })
 })

@@ -11,19 +11,20 @@ cost. Multicolour pixels are shown at their real double width.
 
 The grid interprets bitmap bytes through the active hardware profile. Pixel
 buttons store selectors only: changing Background, Border, or Auxiliary updates
-their displayed colours without rewriting character data. The standalone CHAR
-colour is explicitly a transient preview/tool value because the real value
-belongs to a screen colour-RAM cell.
+their displayed colours without rewriting character data. When Screen sync has
+an active focused cell, the focused bitmap and CHAR swatch use that cell's
+colour. Selecting a character directly clears that context and both use neutral
+grey, because CHAR colour belongs to screen colour RAM rather than bitmap data.
 
 Every hardware-output renderer resolves the display palette saved on the project
 target. A palette change therefore redraws those views consistently without
 changing VIC registers, colour RAM, or character bytes.
 
 The Character tool window also renders its 256-character browser into one
-pixelated Canvas `ImageData` buffer. Browser glyphs deliberately use a fixed
-neutral scheme: black on white in Hires, and white/light-grey/dark-grey/black in
-MC. They therefore describe raw bitmap selectors without borrowing the focused
-editor's colour or implying a hardware attribute that belongs to a screen cell.
+pixelated Canvas `ImageData` buffer. Browser glyphs use the project's current
+global BG, Border, and Auxiliary register colours, but always use neutral grey
+for CHAR. They therefore show the shared hardware-register context without
+borrowing a screen cell's foreground or implying a character-level colour.
 The primary Character pane can enable Sync to screen to follow and change the
 singleton Screen document's active character. Additional Character panes remain
 independent.

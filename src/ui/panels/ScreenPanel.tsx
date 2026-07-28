@@ -330,10 +330,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     tools.setCharacterIndex(screen.characterRam[cellIndex] ?? 0)
     tools.setCharacterColour(colourCell.characterColour)
     tools.setMulticolour(colourCell.multicolour)
+    tools.setScreenCellFocused(true)
   }
 
   useEffect(() => {
     if (selection === undefined || activeScreen === undefined) {
+      tools.setScreenCellFocused(false)
       return
     }
     const cellIndex =

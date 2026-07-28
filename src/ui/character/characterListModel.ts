@@ -3,13 +3,6 @@ import { getVic20UppercaseRomCharacter } from '../../hardware/vic20Rom'
 
 export type CharacterPreviewMode = 'hires' | 'multicolour' | 'mixed'
 
-export const NEUTRAL_CHARACTER_PREVIEW_COLOURS = {
-  background: '#ffffff',
-  border: '#aaaaaa',
-  character: '#000000',
-  auxiliary: '#555555',
-} as const
-
 export interface CharacterRowSelectionModifiers {
   readonly ctrlKey: boolean
   readonly metaKey: boolean
