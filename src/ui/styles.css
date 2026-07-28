@@ -444,6 +444,10 @@ select {
   width: 3rem;
 }
 
+.screen-view-control select {
+  width: 7.25rem;
+}
+
 .screen-select-control select,
 .zoom-stepper button,
 .screen-toggle-control,

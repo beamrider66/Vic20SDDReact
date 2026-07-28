@@ -28,6 +28,12 @@ panel composition, not individual screen pixels. Hires cells use their colour-RA
 foreground; multicolour cells decode the profile's two-bit pixel selectors and
 render double-width pixels.
 
+The same pixel-buffer pass supports the legacy diagnostic views without
+duplicating the Screen UI. Colour map fills each cell from its colour-RAM CHAR
+colour, while MC state draws a white marker on black only when the profile's
+colour-cell multicolour bit is set. The local view choice is transient and does
+not change or enter the history of project data.
+
 Logical document geometry is separate from canvas allocation. The Screen panel
 owns a local origin and viewport size, currently bounded to 4,096 visible cells,
 128 columns, and 128 rows. A million-cell logical screen therefore does not

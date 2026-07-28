@@ -55,6 +55,10 @@ describe('VIC colour controls', () => {
     )
 
     expect(markup.match(/screen-toolbar-row/g)).toHaveLength(1)
+    expect(markup).toContain('aria-label="Screen view"')
+    expect(markup).toContain('>Normal<')
+    expect(markup).toContain('>Colour map<')
+    expect(markup).toContain('>MC state<')
     expect(markup).toContain('aria-label="Active screen"')
     expect(markup).toContain('aria-label="Zoom out"')
     expect(markup).toContain('aria-label="Zoom in"')

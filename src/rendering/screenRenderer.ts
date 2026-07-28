@@ -14,6 +14,8 @@ import {
   type RgbColour,
 } from './pixelBuffer'
 
+const WHITE_RGB: RgbColour = { red: 255, green: 255, blue: 255 }
+
 export interface ScreenViewport {
   readonly column: number
   readonly row: number
@@ -26,6 +28,8 @@ export interface ScreenCellLocation {
   readonly row: number
   readonly index: number
 }
+
+export type ScreenViewMode = 'normal' | 'colour-map' | 'mc-state'
 
 export const MAX_SCREEN_VIEWPORT_COLUMNS = 128
 export const MAX_SCREEN_VIEWPORT_ROWS = 128
@@ -90,11 +94,26 @@ function colourForSource(
   return palette[colourIndex] ?? BLACK_RGB
 }
 
+function fillRectangle(
+  data: Uint8ClampedArray,
+  canvasWidth: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  colour: RgbColour,
+): void {
+  for (let row = 0; row < height; row += 1) {
+    writePixel(data, canvasWidth, x, y + row, width, colour)
+  }
+}
+
 export function drawScreenViewport(
   context: CanvasRenderingContext2D,
   project: ProjectSnapshot,
   screenIndex: number,
   requestedViewport: ScreenViewport,
+  viewMode: ScreenViewMode = 'normal',
 ): ScreenViewport {
   const hardware = getHardwareProfile(project.target.hardware)
   const viewport = clampScreenViewport(
@@ -123,6 +142,48 @@ export function drawScreenViewport(
       const characterIndex = screen.characterRam[cellIndex] ?? 0
       const character = project.characters[characterIndex]
       const colourCell = decodeColourCell(hardware, screen.colourRam[cellIndex] ?? 0)
+      const cellX = viewColumn * width
+      const cellY = viewRow * height
+
+      if (viewMode === 'colour-map') {
+        fillRectangle(
+          image.data,
+          canvasWidth,
+          cellX,
+          cellY,
+          width,
+          height,
+          palette[colourCell.characterColour] ?? BLACK_RGB,
+        )
+        continue
+      }
+
+      if (viewMode === 'mc-state') {
+        fillRectangle(
+          image.data,
+          canvasWidth,
+          cellX,
+          cellY,
+          width,
+          height,
+          BLACK_RGB,
+        )
+        if (colourCell.multicolour) {
+          const markerWidth = Math.min(4, width)
+          const markerHeight = Math.min(4, height)
+          fillRectangle(
+            image.data,
+            canvasWidth,
+            cellX + Math.min(2, width - markerWidth),
+            cellY + Math.min(2, height - markerHeight),
+            markerWidth,
+            markerHeight,
+            WHITE_RGB,
+          )
+        }
+        continue
+      }
+
       if (character === undefined) {
         continue
       }
@@ -148,8 +209,8 @@ export function drawScreenViewport(
           writePixel(
             image.data,
             canvasWidth,
-            viewColumn * width + pixelColumn * pixelWidth,
-            viewRow * height + characterRow,
+            cellX + pixelColumn * pixelWidth,
+            cellY + characterRow,
             pixelWidth,
             colour,
           )

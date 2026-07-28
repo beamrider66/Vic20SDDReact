@@ -92,4 +92,46 @@ describe('screen viewport renderer', () => {
     expect(pixelAt(image, 0, 0)).toEqual([231, 146, 147, 255])
     expect(pixelAt(image, 1, 0)).toEqual([231, 146, 147, 255])
   })
+
+  it('renders the legacy colour map as solid cell foreground colours', () => {
+    const project = createDefaultProject({ columns: 1, rows: 1 })
+    project.characters[0]!.rows.fill(0)
+    project.screens[0]!.characterRam[0] = 0
+    project.screens[0]!.colourRam[0] = 6
+    const recorder = createContextRecorder()
+
+    drawScreenViewport(
+      recorder.context,
+      project,
+      0,
+      { column: 0, row: 0, columns: 1, rows: 1 },
+      'colour-map',
+    )
+
+    const image = recorder.rendered()!
+    expect(pixelAt(image, 0, 0)).toEqual([26, 52, 255, 255])
+    expect(pixelAt(image, 7, 7)).toEqual([26, 52, 255, 255])
+  })
+
+  it('renders the legacy MC-state marker only for multicolour cells', () => {
+    const project = createDefaultProject({ columns: 2, rows: 1 })
+    project.screens[0]!.colourRam[0] = 1
+    project.screens[0]!.colourRam[1] = 9
+    const recorder = createContextRecorder()
+
+    drawScreenViewport(
+      recorder.context,
+      project,
+      0,
+      { column: 0, row: 0, columns: 2, rows: 1 },
+      'mc-state',
+    )
+
+    const image = recorder.rendered()!
+    expect(pixelAt(image, 3, 3)).toEqual([0, 0, 0, 255])
+    expect(pixelAt(image, 8, 0)).toEqual([0, 0, 0, 255])
+    expect(pixelAt(image, 10, 2)).toEqual([255, 255, 255, 255])
+    expect(pixelAt(image, 13, 5)).toEqual([255, 255, 255, 255])
+    expect(pixelAt(image, 14, 6)).toEqual([0, 0, 0, 255])
+  })
 })

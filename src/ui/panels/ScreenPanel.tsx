@@ -14,6 +14,7 @@ import {
   MAX_SCREEN_VIEWPORT_COLUMNS,
   MAX_SCREEN_VIEWPORT_ROWS,
   screenCellAtCanvasPoint,
+  type ScreenViewMode,
 } from '../../rendering'
 import {
   useProjectSession,
@@ -48,6 +49,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     Math.min(hardware.defaultScreen.rows, project.target.rows),
   )
   const [zoom, setZoom] = useState(1)
+  const [viewMode, setViewMode] = useState<ScreenViewMode>('normal')
   const [showGrid, setShowGrid] = useState(true)
   const [interactionMode, setInteractionMode] = useState<'select' | 'draw'>('select')
   const [selection, setSelection] = useState<ScreenSelection | undefined>(undefined)
@@ -149,7 +151,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       return
     }
     const draw = () => {
-      drawScreenViewport(context, project, activeScreenIndex, viewport)
+      drawScreenViewport(context, project, activeScreenIndex, viewport, viewMode)
     }
     const ownerWindow = canvas.ownerDocument.defaultView
     if (ownerWindow === null) {
@@ -162,6 +164,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     activeScreen,
     activeScreenIndex,
     project,
+    viewMode,
     viewport.column,
     viewport.columns,
     viewport.row,
@@ -306,6 +309,20 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   return (
     <section className="workspace-panel screen-panel" data-panel-instance={instanceId}>
       <div className="screen-toolbar-row">
+        <label className="screen-select-control screen-view-control">
+          <span>View</span>
+          <select
+            aria-label="Screen view"
+            value={viewMode}
+            onChange={(event) =>
+              setViewMode(event.currentTarget.value as ScreenViewMode)
+            }
+          >
+            <option value="normal">Normal</option>
+            <option value="colour-map">Colour map</option>
+            <option value="mc-state">MC state</option>
+          </select>
+        </label>
         <label className="screen-select-control">
           <span>Screen</span>
           <select
