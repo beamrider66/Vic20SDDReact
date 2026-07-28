@@ -207,14 +207,26 @@ select {
   font-size: 0.72rem;
 }
 
+.character-editor-workbench {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.character-editor-tools {
+  min-width: 0;
+}
+
 .character-command-row {
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  flex-direction: column;
   flex-wrap: nowrap;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin: 0;
   padding: 0.55rem;
-  overflow-x: auto;
   border: 1px solid #3d475d;
   border-radius: 0.5rem;
   background: #1b202b;
@@ -225,6 +237,7 @@ select {
   min-height: 2.25rem;
   align-items: center;
   flex: none;
+  justify-content: space-between;
   gap: 0.4rem;
   padding: 0.35rem 0.5rem;
   border: 1px solid #4a5670;
@@ -250,8 +263,8 @@ select {
 }
 
 .character-command-row > .pixel-source-chooser {
-  flex: none;
-  flex-wrap: nowrap;
+  display: block;
+  width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
@@ -259,7 +272,18 @@ select {
 }
 
 .character-command-row .paint-sources {
+  align-items: stretch;
+  flex-direction: column;
   flex-wrap: nowrap;
+}
+
+.character-command-row .paint-sources > button,
+.character-command-row .paint-sources > div {
+  width: 100%;
+}
+
+.character-command-row .character-source-target {
+  flex: 1;
 }
 
 .pixel-source-chooser {
@@ -346,7 +370,7 @@ select {
 }
 
 .paint-sources .character-source-choice select {
-  width: 3.25rem;
+  width: 5.75rem;
   min-height: 1.65rem;
   padding: 0.1rem 0.25rem;
   border: 1px solid #4a5670;
@@ -356,7 +380,11 @@ select {
 }
 
 .character-canvas-frame {
-  margin-top: 1rem;
+  display: grid;
+  min-width: 0;
+  min-height: 100%;
+  margin-top: 0;
+  place-items: center;
   padding: 1rem;
   overflow: auto;
   border: 1px solid #353e52;
@@ -746,6 +774,125 @@ select {
   background: #10131a;
 }
 
+.character-set-browser {
+  min-height: 0;
+  margin-top: 1rem;
+}
+
+.character-set-tabs {
+  display: flex;
+  align-items: end;
+  gap: 0;
+  border-bottom: 1px solid #4a5670;
+}
+
+.character-set-tabs strong {
+  margin-right: auto;
+  padding: 0 0.5rem 0.4rem 0;
+  color: #aeb9d0;
+  font-size: 0.8rem;
+}
+
+.character-set-tabs button {
+  min-width: 4.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 0.4rem 0.4rem 0 0;
+  color: #9faac0;
+  background: transparent;
+}
+
+.character-set-tabs button[aria-selected="true"] {
+  border-color: #4a5670;
+  color: #eef2ff;
+  background: #202635;
+}
+
+.character-set-browser .character-palette-frame,
+.character-list-frame {
+  margin-top: 0;
+  border-top: 0;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.character-list-frame {
+  max-height: 18rem;
+  overflow: auto;
+  border: 1px solid #353e52;
+  background: #10131a;
+}
+
+.character-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.character-list-table th,
+.character-list-table td {
+  height: 2.25rem;
+  padding: 0.2rem 0.45rem;
+  border-bottom: 1px solid #293144;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.character-list-table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  color: #b9c4da;
+  background: #202635;
+}
+
+.character-list-table tbody tr {
+  cursor: pointer;
+}
+
+.character-list-table tbody tr:hover {
+  background: #20283a;
+}
+
+.character-list-table tbody tr.selected {
+  color: #ffffff;
+  background: #30436e;
+  box-shadow: 3px 0 #9bb2f3 inset;
+}
+
+.character-list-table tbody tr:focus-visible {
+  outline: 2px solid #9bb2f3;
+  outline-offset: -2px;
+}
+
+.character-list-table td:last-child,
+.character-list-table th:last-child {
+  text-align: center;
+}
+
+.character-list-table td.modified {
+  position: relative;
+}
+
+.character-list-glyph {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #3a4357;
+  background: #000000;
+  image-rendering: pixelated;
+}
+
+.character-modified-marker {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.35rem;
+  color: #ffbd66;
+  font-size: 1rem;
+  line-height: 1;
+}
+
 .character-palette-frame canvas {
   display: block;
   width: 320px;
@@ -915,5 +1062,9 @@ dd {
 
   .screen-command-bar {
     grid-template-columns: 1fr;
+  }
+
+  .character-editor-workbench {
+    grid-template-columns: 9.5rem minmax(14rem, 1fr);
   }
 }

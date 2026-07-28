@@ -72,6 +72,10 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('>Character<')
     expect(markup).toContain('>Multicolour<')
     expect(markup).toContain('aria-label="Pixel colour source"')
+    expect(markup).toContain('aria-label="Character set view"')
+    expect(markup).toContain('role="tab" aria-selected="true"')
+    expect(markup).toContain('>Grid<')
+    expect(markup).toContain('>List<')
   })
 
   it('keeps additional Character editors independent without a Sync control', () => {

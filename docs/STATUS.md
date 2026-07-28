@@ -92,6 +92,11 @@ hardware-profile boundary.
 - Made the primary Character editor non-closeable and the only Character view
   with Sync to screen. Additional Character editors are closable independent
   views with the inapplicable Sync control hidden.
+- Moved the focused Character controls into a vertical tool strip beside the
+  bitmap, removing the narrow-pane horizontal control scrollbar.
+- Split the lower Character-set browser into Grid and List tabs. The List ports
+  the useful legacy Index, Original, PETSCII, Modified, and project-wide Count
+  columns; MC is deliberately omitted until a useful scope is defined.
 - Replaced repeated colour controls with a compact four-source chooser: global
   values are read-only there and only per-cell CHAR has a dropdown.
 - Positioned the focused character pixel editor above the character-set browser
@@ -141,7 +146,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           70 tests pass
+npm.cmd test           72 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

@@ -25,6 +25,12 @@ to screen to follow and change the singleton Screen document's active character.
 Additional Character panes are always independent and keep their own palette
 selection.
 
+The lower browser offers the Canvas grid and a semantic scrolling list as tabs.
+The list compares current bytes with the built-in ROM and renders compact SVG
+previews for Original and Modified columns. Its Count column is derived from
+real character-RAM references across all project screens; it stores no ambient
+per-character attributes.
+
 ## Screen and bitmap surfaces
 
 The initial screen editor uses Canvas 2D at the viewport's native VIC pixel

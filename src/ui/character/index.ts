@@ -1,4 +1,6 @@
 export * from './CharacterPixelGrid'
 export * from './CharacterPalette'
+export * from './CharacterList'
+export * from './characterListModel'
 export * from './characterTools'
 export * from './PixelSourcePicker'
