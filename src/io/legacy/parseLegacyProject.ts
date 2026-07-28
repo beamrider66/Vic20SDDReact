@@ -1,6 +1,7 @@
 import { createBlankScreen, createDefaultProject } from '../../domain/project'
 import {
   MAX_PROJECT_SCREENS,
+  DEFAULT_BACKGROUND_CHARACTER,
   type CharacterHeight,
   type ProjectState,
 } from '../../domain/types'
@@ -147,6 +148,7 @@ export function parseLegacyProject(
   let background = 1
   let border = 3
   let auxiliary = 2
+  let backgroundCharacter = DEFAULT_BACKGROUND_CHARACTER
   let columns = 22
   let rows = 23
   let characterHeight: CharacterHeight = 8
@@ -171,6 +173,7 @@ export function parseLegacyProject(
     const backgroundSetting = extractSetting(line, 'background-colour')
     const borderSetting = extractSetting(line, 'border-colour')
     const auxiliarySetting = extractSetting(line, 'aux-colour')
+    const backgroundCharacterSetting = extractSetting(line, 'background-character')
     const columnSetting = extractSetting(line, 'col-count')
     const rowSetting = extractSetting(line, 'row-count')
     const heightSetting = extractSetting(line, 'char-height')
@@ -185,6 +188,19 @@ export function parseLegacyProject(
     }
     if (auxiliarySetting !== undefined) {
       auxiliary = Number.parseInt(auxiliarySetting, 10)
+      return
+    }
+    if (backgroundCharacterSetting !== undefined) {
+      backgroundCharacter = Number.parseInt(backgroundCharacterSetting, 10)
+      if (
+        !Number.isInteger(backgroundCharacter) ||
+        backgroundCharacter < 0 ||
+        backgroundCharacter > 255
+      ) {
+        throw new Error(
+          `Background character must be an integer from 0 to 255; received ${JSON.stringify(backgroundCharacterSetting)}`,
+        )
+      }
       return
     }
     if (columnSetting !== undefined) {
@@ -274,6 +290,7 @@ export function parseLegacyProject(
     characterHeight,
     characterTemplate: 'vic20-rom',
     screenTemplate: 'blank',
+    backgroundCharacter,
   })
   project.registers.background = background
   project.registers.border = border
@@ -302,6 +319,7 @@ export function parseLegacyProject(
       columns,
       rows,
       0,
+      backgroundCharacter,
     ),
   )
 

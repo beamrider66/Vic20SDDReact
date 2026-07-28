@@ -60,12 +60,13 @@ export function createCutSelectionCommands(
   screenId: string,
   screenColumns: number,
   selection: ScreenSelection,
+  backgroundCharacter: number,
 ): readonly SetScreenCellCommand[] {
   return screenSelectionCellIndices(selection, screenColumns).map((cellIndex) => ({
     type: 'screen/set-cell',
     screenId,
     cellIndex,
-    character: 32,
+    character: backgroundCharacter,
     characterColour: 0,
     multicolour: false,
   }))
@@ -117,6 +118,7 @@ export function createDropSelectionCommands(
   source: ScreenSelection,
   destination: ScreenSelection,
   copy: boolean,
+  backgroundCharacter: number,
 ): readonly SetScreenCellCommand[] {
   const sourceBounds = normalizeScreenSelection(source)
   const destinationBounds = normalizeScreenSelection(destination)
@@ -144,7 +146,12 @@ export function createDropSelectionCommands(
   return copy
     ? pasteCommands
     : [
-        ...createCutSelectionCommands(screenId, screenColumns, source),
+        ...createCutSelectionCommands(
+          screenId,
+          screenColumns,
+          source,
+          backgroundCharacter,
+        ),
         ...pasteCommands,
       ]
 }

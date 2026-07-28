@@ -55,6 +55,7 @@ export function LogicalScreenControls() {
             min="1"
             max={MAX_LOGICAL_SCREEN_CELLS}
             required
+            title="Number of character cells across every project screen"
             value={columns}
             onChange={(event) => setColumns(event.currentTarget.value)}
           />
@@ -67,11 +68,17 @@ export function LogicalScreenControls() {
             min="1"
             max={MAX_LOGICAL_SCREEN_CELLS}
             required
+            title="Number of character cells down every project screen"
             value={rows}
             onChange={(event) => setRows(event.currentTarget.value)}
           />
         </label>
-        <button type="submit">Resize</button>
+        <button
+          type="submit"
+          title="Resize every project screen while preserving the top-left cells"
+        >
+          Resize
+        </button>
       </fieldset>
       <p>
         {hardware.displayName} defaults to {hardware.defaultScreen.columns} ×{' '}

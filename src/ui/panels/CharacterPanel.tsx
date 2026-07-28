@@ -329,7 +329,10 @@ export function CharacterPanel({
         <div className="character-editor-tools">
           <div className="character-command-row">
             {canSyncToScreen ? (
-              <label className="checkbox-control">
+              <label
+                className="checkbox-control"
+                title="Follow the focus cell selected in the Screen editor"
+              >
                 <input
                   type="checkbox"
                   checked={syncToScreen}
@@ -344,6 +347,7 @@ export function CharacterPanel({
                 type="number"
                 min="0"
                 max={hardware.character.count - 1}
+                title="Character slot being edited"
                 value={characterIndex}
                 onChange={(event) => {
                   const value = Number(event.currentTarget.value)
@@ -353,7 +357,10 @@ export function CharacterPanel({
                 }}
               />
             </label>
-            <label className="checkbox-control character-mc-control">
+            <label
+              className="checkbox-control character-mc-control"
+              title="Preview and edit this character using VIC multicolour pixels"
+            >
               <input
                 className="character-mc-input"
                 type="checkbox"
@@ -422,6 +429,7 @@ export function CharacterPanel({
               role="tab"
               aria-selected={characterSetView === 'grid'}
               aria-controls={`${characterSetTabsId}-grid-panel`}
+              title="Browse the complete character set as thumbnails"
               onClick={() => setCharacterSetView('grid')}
             >
               Grid
@@ -432,6 +440,7 @@ export function CharacterPanel({
               role="tab"
               aria-selected={characterSetView === 'list'}
               aria-controls={`${characterSetTabsId}-list-panel`}
+              title="Browse character slots with ROM, modified, usage, Hires, and MC previews"
               onClick={() => setCharacterSetView('list')}
             >
               List
@@ -442,6 +451,7 @@ export function CharacterPanel({
             type="button"
             aria-haspopup="menu"
             aria-expanded={rowsOperationsMenu !== undefined}
+            title="Operations for the selected character rows"
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               if (rowsOperationsMenu !== undefined) {

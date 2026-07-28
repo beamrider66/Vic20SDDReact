@@ -1,15 +1,17 @@
 import { z } from 'zod'
 import type { ProjectSnapshot, ProjectState } from '../../domain/types'
+import { DEFAULT_BACKGROUND_CHARACTER } from '../../domain/types'
 import { assertValidProject } from '../../domain/validation'
 
 export const NATIVE_PROJECT_FILE_TYPE = 'vic20-sdd-project' as const
-export const NATIVE_PROJECT_SCHEMA_VERSION = 3 as const
+export const NATIVE_PROJECT_SCHEMA_VERSION = 4 as const
 
 const integerByte = z.number().int().min(0).max(255)
 
 const projectSchema = z.object({
   formatVersion: z.literal(1),
   name: z.string().trim().min(1),
+  backgroundCharacter: integerByte,
   target: z.object({
     hardware: z.literal('vic20'),
     videoStandard: z.enum(['PAL', 'NTSC']),
@@ -108,7 +110,7 @@ export function migrateProjectEnvelope(value: unknown): unknown {
     const legacyTarget = migrated.project.target
     migrated = {
       ...migrated,
-      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      schemaVersion: 3,
       project: {
         ...migrated.project,
         target: {
@@ -119,6 +121,23 @@ export function migrateProjectEnvelope(value: unknown): unknown {
               ? 'mike-ntsc'
               : 'mike-pal',
         },
+      },
+    }
+  }
+
+  if (migrated.schemaVersion === 3) {
+    if (!isRecord(migrated.project)) {
+      throw new ProjectFileError('Schema 3 project payload is missing')
+    }
+    migrated = {
+      ...migrated,
+      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      project: {
+        ...migrated.project,
+        backgroundCharacter:
+          typeof migrated.project.backgroundCharacter === 'number'
+            ? migrated.project.backgroundCharacter
+            : DEFAULT_BACKGROUND_CHARACTER,
       },
     }
   }

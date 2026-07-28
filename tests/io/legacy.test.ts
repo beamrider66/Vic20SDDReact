@@ -171,6 +171,21 @@ describe('legacy project characterization', () => {
     },
   )
 
+  it('round-trips the background character legacy extension', () => {
+    const project = createDefaultProject({
+      columns: 1,
+      rows: 1,
+      screenTemplate: 'blank',
+      backgroundCharacter: 96,
+    })
+
+    const text = serializeLegacyProject(project)
+
+    expect(text).toContain(';background-character=96')
+    expect(parseLegacyProject(text).project.backgroundCharacter).toBe(96)
+    expect(text).not.toContain(';screen data')
+  })
+
   it('uses the compact legacy literal and repeated-value RLE forms', () => {
     const project = createDefaultProject({ columns: 4, rows: 1 })
     project.screens[0]!.characterRam = [7, 7, 7, 1]

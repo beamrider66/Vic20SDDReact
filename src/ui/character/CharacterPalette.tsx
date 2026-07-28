@@ -54,6 +54,7 @@ export function CharacterPalette({
         height={size.height}
         tabIndex={0}
         aria-label={`Character palette; selected character ${selectedIndex}`}
+        title="Click a character to edit it; use arrow keys to move through the set"
         onKeyDown={(event) => {
           const offsets: Partial<Record<string, number>> = {
             ArrowLeft: -1,

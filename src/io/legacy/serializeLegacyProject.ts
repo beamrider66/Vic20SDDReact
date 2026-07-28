@@ -97,6 +97,7 @@ export function serializeLegacyProject(
     `;background-colour=${project.registers.background}`,
     `;border-colour=${project.registers.border}`,
     `;aux-colour=${project.registers.auxiliary}`,
+    `;background-character=${project.backgroundCharacter}`,
   ]
 
   if (useRle) {
@@ -123,7 +124,11 @@ export function serializeLegacyProject(
     })
 
   project.screens.forEach((screen, screenIndex) => {
-    if (screen.characterRam.every((character) => character === 32)) {
+    if (
+      screen.characterRam.every(
+        (character) => character === project.backgroundCharacter,
+      )
+    ) {
       return
     }
     const characterRam = useRle ? encodeLegacyRle(screen.characterRam) : screen.characterRam

@@ -75,14 +75,29 @@ export function ScreenSpritesMenu({
       <div className="screen-sprites-heading">
         Start character: <strong>{startCharacter}</strong>
       </div>
-      <button type="button" role="menuitem" onClick={action(() => onLayout('rows'))}>
+      <button
+        type="button"
+        role="menuitem"
+        title="Assign consecutive characters across each selected row"
+        onClick={action(() => onLayout('rows'))}
+      >
         Layout Rows
       </button>
-      <button type="button" role="menuitem" onClick={action(() => onLayout('columns'))}>
+      <button
+        type="button"
+        role="menuitem"
+        title="Assign consecutive characters down each selected column"
+        onClick={action(() => onLayout('columns'))}
+      >
         Layout Cols
       </button>
       <div className="screen-sprites-divider" />
-      <button type="button" role="menuitem" onClick={action(onEditAsBitmap)}>
+      <button
+        type="button"
+        role="menuitem"
+        title="Open the selected screen cells as one live bitmap"
+        onClick={action(onEditAsBitmap)}
+      >
         Edit as Bitmap
       </button>
     </div>,

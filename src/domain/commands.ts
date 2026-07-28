@@ -17,6 +17,7 @@ import { getHardwareProfile } from '../hardware'
 
 export type ProjectCommand =
   | RenameProjectCommand
+  | SetBackgroundCharacterCommand
   | SetGlobalColourCommand
   | SetPaletteCommand
   | SetScreenCellCommand
@@ -33,6 +34,11 @@ export type ProjectCommand =
 export interface RenameProjectCommand {
   readonly type: 'project/rename'
   readonly name: string
+}
+
+export interface SetBackgroundCharacterCommand {
+  readonly type: 'project/set-background-character'
+  readonly character: number
 }
 
 export interface SetGlobalColourCommand {
@@ -173,6 +179,18 @@ export function mutateProject(
       }
       draft.name = command.name.trim()
       return
+
+    case 'project/set-background-character': {
+      const hardware = getHardwareProfile(draft.target.hardware)
+      requireIntegerRange(
+        command.character,
+        0,
+        hardware.character.count - 1,
+        'Background character',
+      )
+      draft.backgroundCharacter = command.character
+      return
+    }
 
     case 'register/set-colour': {
       const hardware = getHardwareProfile(draft.target.hardware)
@@ -357,7 +375,7 @@ export function mutateProject(
           oldRows,
           command.columns,
           command.rows,
-          32,
+          draft.backgroundCharacter,
         )
         screen.colourRam = resizeArray(
           screen.colourRam,
@@ -414,6 +432,7 @@ export function mutateProject(
           draft.target.columns,
           draft.target.rows,
           getHardwareProfile(draft.target.hardware).character.initialForeground,
+          draft.backgroundCharacter,
         ),
       )
       return

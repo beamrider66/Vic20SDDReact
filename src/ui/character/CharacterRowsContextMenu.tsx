@@ -104,11 +104,11 @@ export function CharacterRowsOperationsMenu({
         Rows <span>{selectedCount} selected</span>
       </div>
       <div className="character-context-grid three-column" role="group">
-        <button role="menuitem" type="button" onClick={action('revert')}>Revert</button>
-        <button role="menuitem" type="button" onClick={action('invert')}>Invert</button>
-        <button role="menuitem" type="button" onClick={action('clear')}>Clear</button>
-        <button role="menuitem" type="button" onClick={action('copy')}>Copy</button>
-        <button role="menuitem" type="button" disabled={!canPaste} onClick={action('paste')}>Paste</button>
+        <button role="menuitem" type="button" title="Restore selected character slots from VIC ROM" onClick={action('revert')}>Revert</button>
+        <button role="menuitem" type="button" title="Invert every bit in the selected character slots" onClick={action('invert')}>Invert</button>
+        <button role="menuitem" type="button" title="Clear every pixel in the selected character slots" onClick={action('clear')}>Clear</button>
+        <button role="menuitem" type="button" title="Copy the selected character slots" onClick={action('copy')}>Copy</button>
+        <button role="menuitem" type="button" disabled={!canPaste} title={canPaste ? 'Paste copied character slots here' : 'Copy character slots first'} onClick={action('paste')}>Paste</button>
         <button
           role="menuitem"
           type="button"
@@ -120,11 +120,12 @@ export function CharacterRowsOperationsMenu({
         </button>
       </div>
       <div className="character-context-grid two-column" role="group">
-        <button role="menuitem" type="button" onClick={action('select-all')}>Select All</button>
+        <button role="menuitem" type="button" title="Select all character slots" onClick={action('select-all')}>Select All</button>
         <button
           role="menuitem"
           type="button"
           disabled={!canSelectScreenSelection}
+          title="Select the character slots used by the current Screen selection"
           onClick={action('select-screen-selection')}
         >
           Select Screen Selection
@@ -150,12 +151,12 @@ export function CharacterRowsOperationsMenu({
       </div>
       <div className="character-context-heading">MC selector swap</div>
       <div className="character-context-grid three-column" role="group">
-        <button role="menuitem" type="button" onClick={action('swap-bg-border')}>BG/BC</button>
-        <button role="menuitem" type="button" onClick={action('swap-bg-character')}>BG/CHAR</button>
-        <button role="menuitem" type="button" onClick={action('swap-bg-auxiliary')}>BG/AUX</button>
-        <button role="menuitem" type="button" onClick={action('swap-border-character')}>BC/CHAR</button>
-        <button role="menuitem" type="button" onClick={action('swap-border-auxiliary')}>BC/AUX</button>
-        <button role="menuitem" type="button" onClick={action('swap-character-auxiliary')}>CHAR/AUX</button>
+        <button role="menuitem" type="button" title="Swap Background and Border selectors in selected MC bitmaps" onClick={action('swap-bg-border')}>BG/BC</button>
+        <button role="menuitem" type="button" title="Swap Background and Character selectors in selected MC bitmaps" onClick={action('swap-bg-character')}>BG/CHAR</button>
+        <button role="menuitem" type="button" title="Swap Background and Auxiliary selectors in selected MC bitmaps" onClick={action('swap-bg-auxiliary')}>BG/AUX</button>
+        <button role="menuitem" type="button" title="Swap Border and Character selectors in selected MC bitmaps" onClick={action('swap-border-character')}>BC/CHAR</button>
+        <button role="menuitem" type="button" title="Swap Border and Auxiliary selectors in selected MC bitmaps" onClick={action('swap-border-auxiliary')}>BC/AUX</button>
+        <button role="menuitem" type="button" title="Swap Character and Auxiliary selectors in selected MC bitmaps" onClick={action('swap-character-auxiliary')}>CHAR/AUX</button>
       </div>
     </div>,
     ownerDocument.body,

@@ -41,9 +41,13 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-label="Project name"')
     expect(markup).toContain('value="Untitled"')
     expect(markup).toContain('aria-label="Project display palette"')
+    expect(markup).toContain('aria-label="Project background character"')
+    expect(markup).toContain('value="32"')
     expect(markup).toContain('>Mike (PAL)<')
     expect(markup).toContain('>Colodore (PAL)<')
     expect(markup).toContain('>PALette 6561-101_v1<')
+    expect(markup).not.toContain('Shared project')
+    expect(markup).not.toContain('Hardware valid')
     expect(markup).not.toContain('Panel instance')
   })
 

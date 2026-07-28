@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { validateProject } from '../../domain/validation'
 import { getHardwareProfile } from '../../hardware'
 import {
   useProjectSession,
@@ -11,13 +10,19 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
   const [projectName, setProjectName] = useState(project.name)
-  const validation = validateProject(project)
+  const [backgroundCharacter, setBackgroundCharacter] = useState(
+    String(project.backgroundCharacter),
+  )
   const hardware = getHardwareProfile(project.target.hardware)
   const selectedPalette = hardware.palettes.find(
     (palette) => palette.id === project.target.paletteId,
   )
 
   useEffect(() => setProjectName(project.name), [project.name])
+  useEffect(
+    () => setBackgroundCharacter(String(project.backgroundCharacter)),
+    [project.backgroundCharacter],
+  )
 
   const commitProjectName = () => {
     const name = projectName.trim()
@@ -30,30 +35,43 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
     }
   }
 
+  const commitBackgroundCharacter = () => {
+    const character = Number(backgroundCharacter)
+    if (
+      !Number.isInteger(character) ||
+      character < 0 ||
+      character >= hardware.character.count
+    ) {
+      setBackgroundCharacter(String(project.backgroundCharacter))
+      return
+    }
+    if (character !== project.backgroundCharacter) {
+      session.execute(`Set background character to ${character}`, {
+        type: 'project/set-background-character',
+        character,
+      })
+    }
+  }
+
   return (
     <section className="workspace-panel project-panel" data-panel-instance={instanceId}>
       <header className="panel-heading">
-        <div>
-          <p className="eyebrow">Shared project</p>
-          <input
-            className="project-name-input"
-            aria-label="Project name"
-            value={projectName}
-            onChange={(event) => setProjectName(event.currentTarget.value)}
-            onBlur={commitProjectName}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.currentTarget.blur()
-              } else if (event.key === 'Escape') {
-                setProjectName(project.name)
-                event.currentTarget.blur()
-              }
-            }}
-          />
-        </div>
-        <span className={validation.valid ? 'validity valid' : 'validity invalid'}>
-          {validation.valid ? 'Hardware valid' : 'Invalid'}
-        </span>
+        <input
+          className="project-name-input"
+          aria-label="Project name"
+          title="Project name used when saving"
+          value={projectName}
+          onChange={(event) => setProjectName(event.currentTarget.value)}
+          onBlur={commitProjectName}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.currentTarget.blur()
+            } else if (event.key === 'Escape') {
+              setProjectName(project.name)
+              event.currentTarget.blur()
+            }
+          }}
+        />
       </header>
       <dl>
         <div>
@@ -75,7 +93,7 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
               className="project-palette-select"
               aria-label="Project display palette"
               value={project.target.paletteId}
-              title={selectedPalette?.source}
+              title={`Preview palette${selectedPalette?.source === undefined ? '' : ` — ${selectedPalette.source}`}`}
               onChange={(event) => {
                 const paletteId = event.currentTarget.value
                 const palette = hardware.palettes.find(
@@ -91,6 +109,31 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
                 <option key={palette.id} value={palette.id}>{palette.label}</option>
               ))}
             </select>
+          </dd>
+        </div>
+        <div>
+          <dt>Background character</dt>
+          <dd>
+            <input
+              className="project-character-input"
+              type="number"
+              min={0}
+              max={hardware.character.count - 1}
+              step={1}
+              aria-label="Project background character"
+              title="Used for new screen cells, Cut, and right-button erase"
+              value={backgroundCharacter}
+              onChange={(event) => setBackgroundCharacter(event.currentTarget.value)}
+              onBlur={commitBackgroundCharacter}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.currentTarget.blur()
+                } else if (event.key === 'Escape') {
+                  setBackgroundCharacter(String(project.backgroundCharacter))
+                  event.currentTarget.blur()
+                }
+              }}
+            />
           </dd>
         </div>
       </dl>

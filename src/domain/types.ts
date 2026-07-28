@@ -7,6 +7,7 @@ import type {
 export type { GlobalColourRegister, HardwareId, PixelColourSource } from '../hardware/types'
 
 export const PROJECT_FORMAT_VERSION = 1 as const
+export const DEFAULT_BACKGROUND_CHARACTER = 32
 export const MAX_PROJECT_SCREENS = 5
 export const MAX_LOGICAL_SCREEN_CELLS = 1_048_576
 
@@ -43,6 +44,7 @@ export interface VicScreen {
 export interface ProjectState {
   formatVersion: typeof PROJECT_FORMAT_VERSION
   name: string
+  backgroundCharacter: number
   target: HardwareTarget
   registers: VicRegisters
   characters: CharacterBitmap[]

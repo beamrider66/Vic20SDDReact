@@ -525,12 +525,13 @@ export function ScreenPanel({
       activeScreen.id,
       project.target.columns,
       selection,
+      project.backgroundCharacter,
     )
     session.execute(`Cut ${commands.length} screen cells`, {
       type: 'project/batch',
       commands,
     })
-    tools.setCharacterIndex(32)
+    tools.setCharacterIndex(project.backgroundCharacter)
     tools.setCharacterColour(0)
     tools.setMulticolour(false)
   }
@@ -734,6 +735,7 @@ export function ScreenPanel({
       character: screenStrokeCharacterForButton(
         event.button,
         tools.characterIndex,
+        project.backgroundCharacter,
       ),
       characterColour: tools.characterColour,
       multicolour: tools.multicolour,
@@ -828,6 +830,7 @@ export function ScreenPanel({
         drag.source,
         destination,
         copy,
+        project.backgroundCharacter,
       )
       if (commands.length > 0) {
         const bounds = normalizeScreenSelection(drag.source)
@@ -887,6 +890,7 @@ export function ScreenPanel({
             <span>View</span>
             <select
               aria-label="Screen view"
+              title="Choose the normal, colour-map, or multicolour-state view"
               value={viewMode}
               onChange={(event) =>
                 setViewMode(event.currentTarget.value as ScreenViewMode)
@@ -901,6 +905,7 @@ export function ScreenPanel({
             <span>Screen</span>
             <select
               aria-label="Active screen"
+              title="Choose which project screen to edit"
               value={activeScreenIndex}
               onChange={(event) =>
                 setScreenIndex(Number(event.currentTarget.value))
@@ -916,6 +921,7 @@ export function ScreenPanel({
             <button
               type="button"
               aria-label="Zoom out"
+              title="Zoom out one step"
               disabled={zoom === SCREEN_ZOOM_STEPS[0]}
               onClick={() => setZoom((current) => stepScreenZoom(current, -1))}
             >
@@ -924,6 +930,7 @@ export function ScreenPanel({
             <button
               type="button"
               aria-label="Zoom in"
+              title="Zoom in one step"
               disabled={zoom === SCREEN_ZOOM_STEPS.at(-1)}
               onClick={() => setZoom((current) => stepScreenZoom(current, 1))}
             >
@@ -941,7 +948,7 @@ export function ScreenPanel({
             </button>
             <output>{zoom}×</output>
           </div>
-          <label className="screen-toggle-control">
+          <label className="screen-toggle-control" title="Show or hide the character-cell grid">
             <input
               type="checkbox"
               aria-label="Show screen grid"
@@ -970,6 +977,7 @@ export function ScreenPanel({
                 type="button"
                 className={interactionMode === 'select' ? 'selected' : undefined}
                 aria-pressed={interactionMode === 'select'}
+                title="Select a rectangular cell range for clipboard and sprite operations"
                 onClick={() => changeInteractionMode('select')}
               >
                 Select
@@ -978,6 +986,7 @@ export function ScreenPanel({
                 type="button"
                 className={interactionMode === 'draw' ? 'selected' : undefined}
                 aria-pressed={interactionMode === 'draw'}
+                title="Draw with the active cell attributes; right-drag erases"
                 onClick={() => changeInteractionMode('draw')}
               >
                 Draw
@@ -1046,7 +1055,10 @@ export function ScreenPanel({
               Affects: {describeScreenAffects(affects)}
             </button>
           </div>
-          <label className="screen-toggle-control">
+          <label
+            className="screen-toggle-control"
+            title="Set whether selected cells use VIC multicolour interpretation"
+          >
             <input
               ref={multicolourCheckboxRef}
               type="checkbox"
@@ -1071,6 +1083,7 @@ export function ScreenPanel({
             <span>CHAR</span>
             <select
               aria-label="Screen cell CHAR colour"
+              title="Set the character colour for the selected cells"
               value={mixedCharacterColour ? '' : displayedCharacterColour}
               style={mixedCharacterColour
                 ? undefined
@@ -1141,6 +1154,9 @@ export function ScreenPanel({
             width={nativeWidth}
             height={nativeHeight}
             aria-label={`${activeScreen.name}, viewport column ${viewport.column}, row ${viewport.row}`}
+            title={interactionMode === 'draw'
+              ? `Draw with the active attributes; right-drag erases with character ${project.backgroundCharacter}`
+              : 'Drag to select cells; drag an existing selection to move it, or hold Ctrl/Cmd or Alt/Option to copy'}
             data-interaction-mode={interactionMode}
             data-selection-dragging={selectionDragPreview === undefined
               ? undefined
@@ -1190,7 +1206,7 @@ export function ScreenPanel({
         range to move it; hold Ctrl/Cmd or Option/Alt while dragging to copy it.
         Draw paints a continuous stroke with the character, CHAR colour, and MC
         attributes enabled by Affects as one undoable hardware transaction.
-        Right-drag erases with character 32. Hold Ctrl/Cmd to lock the stroke
+        Right-drag erases with background character {project.backgroundCharacter}. Hold Ctrl/Cmd to lock the stroke
         horizontally or vertically from its starting cell.
       </p>
 
@@ -1207,6 +1223,7 @@ export function ScreenPanel({
               type="number"
               min="0"
               max={project.target.columns - 1}
+              title="First logical-screen column shown in this viewport"
               value={viewport.column}
               onChange={(event) => setViewportColumn(Number(event.currentTarget.value))}
             />
@@ -1217,6 +1234,7 @@ export function ScreenPanel({
               type="number"
               min="0"
               max={project.target.rows - 1}
+              title="First logical-screen row shown in this viewport"
               value={viewport.row}
               onChange={(event) => setViewportRow(Number(event.currentTarget.value))}
             />
@@ -1227,6 +1245,7 @@ export function ScreenPanel({
               type="number"
               min="1"
               max={Math.min(project.target.columns, MAX_SCREEN_VIEWPORT_COLUMNS)}
+              title="Number of logical-screen columns rendered in this viewport"
               value={viewport.columns}
               onChange={(event) => setViewportColumns(Number(event.currentTarget.value))}
             />
@@ -1237,6 +1256,7 @@ export function ScreenPanel({
               type="number"
               min="1"
               max={Math.min(project.target.rows, MAX_SCREEN_VIEWPORT_ROWS)}
+              title="Number of logical-screen rows rendered in this viewport"
               value={viewport.rows}
               onChange={(event) => setViewportRows(Number(event.currentTarget.value))}
             />

@@ -160,6 +160,7 @@ export function CharacterList({
                 className={`${selected ? 'selected' : ''}${focused ? ' focused' : ''}`.trim() || undefined}
                 aria-selected={selected}
                 tabIndex={focused ? 0 : -1}
+                title={`Character ${characterIndex}; Ctrl/Cmd-click toggles and Shift-click extends the selection`}
                 onClick={(event) => onSelect(characterIndex, event)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {

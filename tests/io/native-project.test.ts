@@ -17,6 +17,7 @@ describe('native project files', () => {
       videoStandard: 'NTSC',
     })
     project.registers.auxiliary = 15
+    project.backgroundCharacter = 96
     project.target.paletteId = 'vice'
     project.characters[17]!.rows[15] = 0xaa
     project.screens[0]!.id = 'opening-screen'
@@ -27,7 +28,7 @@ describe('native project files', () => {
 
     expect(JSON.parse(text)).toMatchObject({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 3,
+      schemaVersion: 4,
     })
     expect(parseProjectFile(text)).toEqual(project)
   })
@@ -73,6 +74,18 @@ describe('native project files', () => {
     expect(parseProjectFile(text)).toEqual(project)
   })
 
+  it('defaults schema 3 projects to background character 32', () => {
+    const project = createDefaultProject({ name: 'Schema three' })
+    const { backgroundCharacter: _backgroundCharacter, ...legacyProject } = project
+    const text = JSON.stringify({
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: 3,
+      project: legacyProject,
+    })
+
+    expect(parseProjectFile(text)).toEqual(project)
+  })
+
   it('rejects malformed JSON and future schema versions with useful boundaries', () => {
     expect(() => parseProjectFile('{broken')).toThrow(ProjectFileError)
     expect(() =>
@@ -85,7 +98,7 @@ describe('native project files', () => {
     project.registers.border = 8
     const text = JSON.stringify({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 3,
+      schemaVersion: 4,
       project,
     })
 

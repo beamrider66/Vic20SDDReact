@@ -40,13 +40,13 @@ describe('Screen clipboard', () => {
     })
   })
 
-  it('cuts every selected cell back to a hardware-safe blank', () => {
-    expect(createCutSelectionCommands('screen-0', 3, selection)).toEqual(
+  it('cuts every selected cell back to the project background character', () => {
+    expect(createCutSelectionCommands('screen-0', 3, selection, 96)).toEqual(
       [1, 2, 4, 5].map((cellIndex) => ({
         type: 'screen/set-cell',
         screenId: 'screen-0',
         cellIndex,
-        character: 32,
+        character: 96,
         characterColour: 0,
         multicolour: false,
       })),
@@ -179,10 +179,11 @@ describe('Screen clipboard', () => {
         source,
         destination,
         false,
+        96,
       ),
     })
     expect(moveHistory.project.screens[0]!.characterRam)
-      .toEqual([10, 32, 11, 12])
+      .toEqual([10, 96, 11, 12])
     expect(moveHistory.project.screens[0]!.colourRam)
       .toEqual([1, 0, 2, 3])
     moveHistory.undo()
@@ -202,6 +203,7 @@ describe('Screen clipboard', () => {
         source,
         destination,
         true,
+        96,
       ),
     })
     expect(copyHistory.project.screens[0]!.characterRam)

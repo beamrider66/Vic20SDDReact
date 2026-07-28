@@ -55,6 +55,8 @@ The first Stage 4 bitmap slice is now integrated.
 - Migrated native schema 1 projects to schema 2 with explicit `vic20` hardware.
 - Migrated native schema 2 projects to schema 3 with an explicit saved display
   palette, defaulting PAL and NTSC projects to the matching VICE Mike palette.
+- Migrated native schema 3 projects to schema 4 with an explicit saved
+  background character, defaulting older projects to VIC space (32).
 - Integrated FlexLayout with dockable, draggable, and external-window panels.
 - Added tab tear-out: releasing a dragged tab beyond its current browser window
   opens that existing panel in a native FlexLayout popout near the release point.
@@ -164,8 +166,9 @@ The first Stage 4 bitmap slice is now integrated.
   writes the background selector (`0` in Hires and `00` in MC) with immediate
   preview and one global undo entry.
 - Added secondary-button erase strokes to Screen Draw mode. Right-drag writes
-  VIC space character 32 across the stroke while preserving each cell's existing
-  CHAR colour and MC designation, and commits as one global undo entry.
+  the project's background character across the stroke while preserving each
+  cell's existing CHAR colour and MC designation, and commits as one global undo
+  entry.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
   toggle; removed zoom and redundant Screen/Character panel title rows.
 - Collapsed Sync, character index, Multicolour, and the four pixel-source choices

@@ -25,24 +25,41 @@ describe('VIC-20 character ROM defaults', () => {
 
   it('seeds a standard new project with ROM characters and visible text', () => {
     const project = createDefaultProject()
-    const firstLine = Array.from('VIC20 SDD REACT', vic20ScreenCodeForText)
-    const firstLineStart = 10 * 22 + 3
+    const welcomeLines = [
+      { row: 0, column: 0, text: '** VIC 20 SCREEN **' },
+      { row: 1, column: 0, text: '** DESIGNER **' },
+      { row: 3, column: 0, text: 'READY' },
+    ]
 
     expect(project.characters[1]!.rows).toEqual(
       getVic20UppercaseRomCharacter(1),
     )
-    expect(
-      project.screens[0]!.characterRam.slice(
-        firstLineStart,
-        firstLineStart + firstLine.length,
-      ),
-    ).toEqual(firstLine)
-    expect(
-      project.screens[0]!.colourRam.slice(
-        firstLineStart,
-        firstLineStart + firstLine.length,
-      ),
-    ).toEqual(Array.from({ length: firstLine.length }, () => 6))
+    welcomeLines.forEach(({ row, column, text }) => {
+      const start = row * 22 + column
+      const encoded = Array.from(text, vic20ScreenCodeForText)
+      expect(
+        project.screens[0]!.characterRam.slice(start, start + encoded.length),
+      ).toEqual(encoded)
+      expect(
+        project.screens[0]!.colourRam.slice(start, start + encoded.length),
+      ).toEqual(Array.from({ length: encoded.length }, () => 6))
+    })
+    expect(project.screens[0]!.characterRam[4 * 22]).toBe(160)
+    expect(project.screens[0]!.colourRam[4 * 22]).toBe(6)
+  })
+
+  it('keeps the welcome title on one line when the logical screen is wide enough', () => {
+    const project = createDefaultProject({
+      columns: 28,
+      rows: 8,
+      screenTemplate: 'welcome',
+    })
+    const title = Array.from(
+      '** VIC 20 SCREEN DESIGNER **',
+      vic20ScreenCodeForText,
+    )
+
+    expect(project.screens[0]!.characterRam.slice(0, 28)).toEqual(title)
   })
 
   it('can still create blank data for import and isolated editing', () => {

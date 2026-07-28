@@ -85,7 +85,9 @@ export function ScreenAffectsMenu({
             role="menuitemcheckbox"
             aria-checked={affects[id]}
             disabled={cannotDisable}
-            title={cannotDisable ? 'At least one attribute must remain enabled' : undefined}
+            title={cannotDisable
+              ? 'At least one attribute must remain enabled'
+              : `${affects[id] ? 'Exclude' : 'Include'} ${label} when drawing, pasting, and filling`}
             onClick={() => onToggle(id)}
           >
             <span

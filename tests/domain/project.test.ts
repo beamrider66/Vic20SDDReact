@@ -14,4 +14,18 @@ describe('project creation', () => {
       'Screen 5',
     ])
   })
+
+  it('uses the project background character for every blank screen cell', () => {
+    const project = createDefaultProject({
+      columns: 2,
+      rows: 1,
+      screenTemplate: 'blank',
+      backgroundCharacter: 96,
+    })
+
+    expect(project.backgroundCharacter).toBe(96)
+    expect(project.screens.every(
+      (screen) => screen.characterRam.every((character) => character === 96),
+    )).toBe(true)
+  })
 })

@@ -26,11 +26,11 @@ export function CharacterOperationsPanel({
       <fieldset>
         <legend>Operations</legend>
         <div className="character-operation-buttons">
-          <button type="button" onClick={() => onOperation('clear')}>Clear</button>
-          <button type="button" onClick={onCopy}>Copy</button>
-          <button type="button" disabled={!canPaste} onClick={onPaste}>Paste</button>
-          <button type="button" onClick={() => onOperation('invert')}>Invert</button>
-          <button type="button" onClick={onRevert}>Revert</button>
+          <button type="button" title="Clear every pixel in this character" onClick={() => onOperation('clear')}>Clear</button>
+          <button type="button" title="Copy this character bitmap" onClick={onCopy}>Copy</button>
+          <button type="button" disabled={!canPaste} title={canPaste ? 'Paste the copied bitmap into this character' : 'Copy a character bitmap first'} onClick={onPaste}>Paste</button>
+          <button type="button" title="Invert every bit in this character" onClick={() => onOperation('invert')}>Invert</button>
+          <button type="button" title="Restore this character from the VIC ROM" onClick={onRevert}>Revert</button>
         </div>
       </fieldset>
       <fieldset>
@@ -38,12 +38,14 @@ export function CharacterOperationsPanel({
         <div className="character-operation-buttons two-column">
           <button
             type="button"
+            title="Mirror the character from left to right"
             onClick={() => onOperation('flip-horizontal')}
           >
             Horizontal
           </button>
           <button
             type="button"
+            title="Mirror the character from top to bottom"
             onClick={() => onOperation('flip-vertical')}
           >
             Vertical
@@ -74,13 +76,16 @@ export function CharacterOperationsPanel({
       <fieldset>
         <legend>Shift</legend>
         <div className="character-shift-buttons">
-          <button type="button" onClick={() => onOperation('shift-up')}>Up</button>
-          <button type="button" onClick={() => onOperation('shift-down')}>Down</button>
-          <button type="button" onClick={() => onOperation('shift-left')}>Left</button>
-          <button type="button" onClick={() => onOperation('shift-right')}>Right</button>
+          <button type="button" title="Shift pixels up with wraparound" onClick={() => onOperation('shift-up')}>Up</button>
+          <button type="button" title="Shift pixels down with wraparound" onClick={() => onOperation('shift-down')}>Down</button>
+          <button type="button" title="Shift pixels left with wraparound" onClick={() => onOperation('shift-left')}>Left</button>
+          <button type="button" title="Shift pixels right with wraparound" onClick={() => onOperation('shift-right')}>Right</button>
         </div>
       </fieldset>
-      <label className="checkbox-control character-grid-toggle">
+      <label
+        className="checkbox-control character-grid-toggle"
+        title="Show or hide pixel boundaries in the character editor"
+      >
         <input
           type="checkbox"
           checked={showGrid}

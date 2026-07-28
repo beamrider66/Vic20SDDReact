@@ -181,6 +181,7 @@ export function ProjectMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
+        title={isDirty ? 'Project commands (unsaved changes)' : 'Project commands'}
         onClick={() => setOpen((current) => !current)}
       >
         Project{isDirty ? ' *' : ''}{' '}
@@ -191,6 +192,7 @@ export function ProjectMenu() {
           <button
             role="menuitem"
             type="button"
+            title="Create a new Untitled project"
             onClick={(event) => {
               setOpen(false)
               startNewProject(event.currentTarget.ownerDocument)
@@ -201,6 +203,7 @@ export function ProjectMenu() {
           <button
             role="menuitem"
             type="button"
+            title="Load a native VIC-20 SDD project file"
             onClick={() => {
               setOpen(false)
               nativeFileInputRef.current?.click()
@@ -211,6 +214,7 @@ export function ProjectMenu() {
           <button
             role="menuitem"
             type="button"
+            title="Save the complete project as a native JSON file"
             onClick={(event) => {
               setOpen(false)
               void saveProject(event.currentTarget.ownerDocument)
@@ -222,6 +226,7 @@ export function ProjectMenu() {
           <button
             role="menuitem"
             type="button"
+            title="Import an assembler-like project from the legacy editor"
             onClick={() => {
               setOpen(false)
               legacyFileInputRef.current?.click()

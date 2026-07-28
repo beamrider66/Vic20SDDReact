@@ -73,7 +73,9 @@ export function PixelSourcePicker({
             <div
               key={source}
               className={disabled ? 'disabled' : undefined}
-              title={disabled ? `${PIXEL_SOURCE_LABELS[source]} requires multicolour mode` : undefined}
+              title={disabled
+                ? `${PIXEL_SOURCE_LABELS[source]} requires multicolour mode`
+                : `Select ${PIXEL_SOURCE_LABELS[source]} as the pixel paint source`}
             >
               {content}
             </div>
@@ -84,7 +86,9 @@ export function PixelSourcePicker({
               className={selected === source ? 'selected' : undefined}
               aria-pressed={selected === source}
               disabled={disabled}
-              title={disabled ? `${PIXEL_SOURCE_LABELS[source]} requires multicolour mode` : undefined}
+              title={disabled
+                ? `${PIXEL_SOURCE_LABELS[source]} requires multicolour mode`
+                : `Select ${PIXEL_SOURCE_LABELS[source]} as the pixel paint source`}
               onClick={() => onChange(source)}
             >
               {content}

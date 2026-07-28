@@ -21,6 +21,21 @@ describe('pervasive project history', () => {
     expect(history.project.registers.auxiliary).toBe(14)
   })
 
+  it('undoes and redoes the project background character', () => {
+    const history = new ProjectHistory(createDefaultProject())
+
+    history.execute('Set background character to 96', {
+      type: 'project/set-background-character',
+      character: 96,
+    })
+
+    expect(history.project.backgroundCharacter).toBe(96)
+    history.undo()
+    expect(history.project.backgroundCharacter).toBe(32)
+    history.redo()
+    expect(history.project.backgroundCharacter).toBe(96)
+  })
+
   it('changes character, colour, and MC mode as one cell transaction', () => {
     const history = new ProjectHistory(
       createDefaultProject({ columns: 1, rows: 1 }),
@@ -253,6 +268,25 @@ describe('pervasive project history', () => {
     })
 
     expect(history.project.screens[0]!.colourRam).toEqual([6, 6])
+  })
+
+  it('initializes newly expanded screen cells with the background character', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({
+        columns: 1,
+        rows: 1,
+        screenTemplate: 'blank',
+        backgroundCharacter: 96,
+      }),
+    )
+
+    history.execute('Expand screens', {
+      type: 'screen/resize-all',
+      columns: 2,
+      rows: 1,
+    })
+
+    expect(history.project.screens[0]!.characterRam).toEqual([96, 96])
   })
 
   it('bounds retained history without discarding the latest command', () => {

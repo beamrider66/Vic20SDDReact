@@ -394,6 +394,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             type="button"
             className={interactionMode === 'select' ? 'selected' : undefined}
             aria-pressed={interactionMode === 'select'}
+            title="Select a rectangular pixel range for operations and transforms"
             onClick={() => setInteractionMode('select')}
           >
             Select
@@ -402,6 +403,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             type="button"
             className={interactionMode === 'draw' ? 'selected' : undefined}
             aria-pressed={interactionMode === 'draw'}
+            title="Paint pixels with the selected VIC colour source; right-drag paints BG"
             onClick={() => {
               setInteractionMode('draw')
               setSelection(undefined)
@@ -417,7 +419,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             : `X ${selection.x}–${selection.x + selection.width - 1} · Y ${selection.y}–${selection.y + selection.height - 1} · ${selection.width}×${selection.height}`}
         </output>
         <div className="bitmap-grid-toggles">
-          <label>
+          <label title="Show or hide the stronger lines between screen characters">
             <input
               type="checkbox"
               checked={showCharacterGrid}
@@ -425,7 +427,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             />
             Character boundaries
           </label>
-          <label>
+          <label title="Show or hide individual pixel boundaries">
             <input
               type="checkbox"
               checked={showPixelGrid}
@@ -450,12 +452,12 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
           >
             <legend>Pixels</legend>
             <div className="bitmap-pixel-operation-buttons">
-              <button type="button" onClick={() => handleOperation('select-all')}>Select All</button>
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('clear')}>Clear</button>
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('copy')}>Copy</button>
-              <button type="button" disabled={selection === undefined || clipboard === undefined} onClick={() => handleOperation('paste')}>Paste</button>
-              <button type="button" disabled={selection === undefined || openState === undefined} onClick={() => handleOperation('revert')}>Revert</button>
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('invert')}>Invert</button>
+              <button type="button" title="Select every pixel in this bitmap" onClick={() => handleOperation('select-all')}>Select All</button>
+              <button type="button" disabled={selection === undefined} title="Clear the selected pixels to BG" onClick={() => handleOperation('clear')}>Clear</button>
+              <button type="button" disabled={selection === undefined} title="Copy the selected pixels" onClick={() => handleOperation('copy')}>Copy</button>
+              <button type="button" disabled={selection === undefined || clipboard === undefined} title={clipboard === undefined ? 'Copy a pixel selection first' : 'Paste copied pixels at the selection anchor'} onClick={() => handleOperation('paste')}>Paste</button>
+              <button type="button" disabled={selection === undefined || openState === undefined} title="Restore selected pixels to their state when this bitmap editor opened" onClick={() => handleOperation('revert')}>Revert</button>
+              <button type="button" disabled={selection === undefined} title="Invert every bit in the selected pixels" onClick={() => handleOperation('invert')}>Invert</button>
             </div>
           </fieldset>
           <fieldset
@@ -465,8 +467,8 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             <legend>Transforms</legend>
             <span>Flip</span>
             <div className="bitmap-transform-buttons two-column">
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('flip-horizontal')}>Horizontal</button>
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('flip-vertical')}>Vertical</button>
+              <button type="button" disabled={selection === undefined} title="Mirror selected pixels from left to right" onClick={() => handleOperation('flip-horizontal')}>Horizontal</button>
+              <button type="button" disabled={selection === undefined} title="Mirror selected pixels from top to bottom" onClick={() => handleOperation('flip-vertical')}>Vertical</button>
               <button
                 type="button"
                 className="wide"
@@ -479,10 +481,10 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             </div>
             <span>Shift (wrap)</span>
             <div className="bitmap-transform-buttons two-column">
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-up')}>Up</button>
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-down')}>Down</button>
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-left')}>Left</button>
-              <button type="button" disabled={selection === undefined} onClick={() => handleOperation('shift-right')}>Right</button>
+              <button type="button" disabled={selection === undefined} title="Shift selected pixels up with wraparound" onClick={() => handleOperation('shift-up')}>Up</button>
+              <button type="button" disabled={selection === undefined} title="Shift selected pixels down with wraparound" onClick={() => handleOperation('shift-down')}>Down</button>
+              <button type="button" disabled={selection === undefined} title="Shift selected pixels left with wraparound" onClick={() => handleOperation('shift-left')}>Left</button>
+              <button type="button" disabled={selection === undefined} title="Shift selected pixels right with wraparound" onClick={() => handleOperation('shift-right')}>Right</button>
             </div>
             <span>Rotate</span>
             <div className="bitmap-transform-buttons two-column">
@@ -523,6 +525,9 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
               height={nativeHeight}
               data-interaction-mode={interactionMode}
               aria-label={`Bitmap selection from ${screen.name}: row ${parsed.firstRow} to ${parsed.lastRow}, column ${parsed.firstColumn} to ${parsed.lastColumn}`}
+              title={interactionMode === 'draw'
+                ? 'Draw with the selected VIC source; right-drag paints BG'
+                : 'Drag to select pixels; hold Ctrl/Cmd to constrain the selection to a square'}
               onKeyDown={handleClipboardShortcut}
               onContextMenu={(event) => event.preventDefault()}
               onPointerDown={(event) => {

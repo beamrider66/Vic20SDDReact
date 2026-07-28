@@ -254,7 +254,10 @@ select {
 }
 
 .project-palette-select {
-  min-width: 10rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 0.3rem 0.4rem;
   border: 1px solid #4a5670;
   border-radius: 0.35rem;
@@ -262,7 +265,17 @@ select {
   background: #202635;
 }
 
-.validity,
+.project-character-input {
+  width: min(5rem, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.35rem;
+  color: #eef2ff;
+  background: #202635;
+}
+
 .revision {
   flex: none;
   padding: 0.35rem 0.55rem;
@@ -271,16 +284,6 @@ select {
   background: #2a3141;
   font-size: 0.7rem;
   font-weight: 700;
-}
-
-.validity.valid {
-  color: #bbf7d0;
-  background: #173c2a;
-}
-
-.validity.invalid {
-  color: #fecaca;
-  background: #4a2025;
 }
 
 .instance-id {

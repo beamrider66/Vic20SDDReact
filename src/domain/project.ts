@@ -1,5 +1,6 @@
 import {
   PROJECT_FORMAT_VERSION,
+  DEFAULT_BACKGROUND_CHARACTER,
   MAX_PROJECT_SCREENS,
   MAX_LOGICAL_SCREEN_CELLS,
   type CharacterBitmap,
@@ -29,6 +30,7 @@ export interface CreateProjectOptions {
   readonly characterTemplate?: CharacterTemplate
   readonly screenTemplate?: ScreenTemplate
   readonly screenCount?: number
+  readonly backgroundCharacter?: number
 }
 
 export function createBlankCharacter(height: CharacterHeight): CharacterBitmap {
@@ -41,14 +43,24 @@ export function createBlankScreen(
   columns: number,
   rows: number,
   characterColour = VIC20_HARDWARE_PROFILE.character.initialForeground,
+  backgroundCharacter = DEFAULT_BACKGROUND_CHARACTER,
 ): VicScreen {
   assertSupportedScreenGeometry(columns, rows)
+  if (
+    !Number.isInteger(backgroundCharacter) ||
+    backgroundCharacter < 0 ||
+    backgroundCharacter >= VIC20_HARDWARE_PROFILE.character.count
+  ) {
+    throw new RangeError(
+      `Background character must be an integer from 0 to ${VIC20_HARDWARE_PROFILE.character.count - 1}`,
+    )
+  }
   const cellCount = columns * rows
 
   return {
     id,
     name,
-    characterRam: Array.from({ length: cellCount }, () => 32),
+    characterRam: Array.from({ length: cellCount }, () => backgroundCharacter),
     colourRam: Array.from({ length: cellCount }, () => characterColour),
   }
 }
@@ -64,19 +76,27 @@ function createRomCharacter(
 }
 
 function addWelcomeText(screen: VicScreen, columns: number, rows: number): void {
-  const lines = ['VIC20 SDD REACT', 'SELECT A CHARACTER', 'THEN DRAW ON SCREEN']
-  const firstRow = Math.max(0, Math.floor((rows - lines.length) / 2))
-
+  const title = '** VIC 20 SCREEN DESIGNER **'
+  const textLines = title.length <= columns
+    ? [title, '', 'READY']
+    : ['** VIC 20 SCREEN **', '** DESIGNER **', '', 'READY']
+  const lines: readonly {
+    readonly characters: readonly number[]
+  }[] = [
+    ...textLines.map((line) => ({
+      characters: Array.from(line, vic20ScreenCodeForText),
+    })),
+    { characters: [160] },
+  ]
   lines.forEach((line, lineIndex) => {
-    const row = firstRow + lineIndex
+    const row = lineIndex
     if (row >= rows) {
       return
     }
-    const visibleText = line.slice(0, columns)
-    const firstColumn = Math.max(0, Math.floor((columns - visibleText.length) / 2))
-    Array.from(visibleText).forEach((character, characterIndex) => {
-      const cellIndex = row * columns + firstColumn + characterIndex
-      screen.characterRam[cellIndex] = vic20ScreenCodeForText(character)
+    const visibleCharacters = line.characters.slice(0, columns)
+    visibleCharacters.forEach((character, characterIndex) => {
+      const cellIndex = row * columns + characterIndex
+      screen.characterRam[cellIndex] = character
       screen.colourRam[cellIndex] =
         VIC20_HARDWARE_PROFILE.character.initialForeground
     })
@@ -116,6 +136,17 @@ export function createDefaultProject(
       ? 'welcome'
       : 'blank')
   const screenCount = options.screenCount ?? MAX_PROJECT_SCREENS
+  const backgroundCharacter =
+    options.backgroundCharacter ?? DEFAULT_BACKGROUND_CHARACTER
+  if (
+    !Number.isInteger(backgroundCharacter) ||
+    backgroundCharacter < 0 ||
+    backgroundCharacter >= VIC20_HARDWARE_PROFILE.character.count
+  ) {
+    throw new RangeError(
+      `Background character must be an integer from 0 to ${VIC20_HARDWARE_PROFILE.character.count - 1}`,
+    )
+  }
   if (
     !Number.isInteger(screenCount) ||
     screenCount < 1 ||
@@ -144,6 +175,7 @@ export function createDefaultProject(
       columns,
       rows,
       VIC20_HARDWARE_PROFILE.character.initialForeground,
+      backgroundCharacter,
     ),
   )
   const screen = screens[0]
@@ -157,6 +189,7 @@ export function createDefaultProject(
   return {
     formatVersion: PROJECT_FORMAT_VERSION,
     name: options.name ?? DEFAULT_PROJECT_NAME,
+    backgroundCharacter,
     target: {
       hardware: VIC20_HARDWARE_PROFILE.id,
       videoStandard,

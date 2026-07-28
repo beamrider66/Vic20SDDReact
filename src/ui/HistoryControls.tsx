@@ -11,7 +11,7 @@ export function HistoryControls() {
     <div className="history-controls" aria-label="Project history">
       <button
         type="button"
-        title={history.undoLabel === undefined ? undefined : `Undo: ${history.undoLabel}`}
+        title={history.undoLabel === undefined ? 'Nothing to undo' : `Undo: ${history.undoLabel}`}
         disabled={!history.canUndo}
         onClick={() => session.undo()}
       >
@@ -19,7 +19,7 @@ export function HistoryControls() {
       </button>
       <button
         type="button"
-        title={history.redoLabel === undefined ? undefined : `Redo: ${history.redoLabel}`}
+        title={history.redoLabel === undefined ? 'Nothing to redo' : `Redo: ${history.redoLabel}`}
         disabled={!history.canRedo}
         onClick={() => session.redo()}
       >

@@ -8,7 +8,7 @@ The native JSON envelope contains:
 
 ```text
 fileType:      vic20-sdd-project
-schemaVersion: 3
+schemaVersion: 4
 project:       complete ProjectState
 ```
 
@@ -20,8 +20,9 @@ The loader includes an explicit migration boundary. Schema 0 omitted the
 `fileType` discriminator. Schemas 0 and 1 also treated the VIC-20 target as
 implicit; schema 2 stores `target.hardware: "vic20"`. Each older form is migrated
 in order before current validation. Schema 3 stores `target.paletteId`; schema 2
-PAL and NTSC projects migrate to the matching Mike palette. Future upgrades must
-add a migration rather than weakening current validation.
+PAL and NTSC projects migrate to the matching Mike palette. Schema 4 stores the
+project-level `backgroundCharacter`; older projects migrate to VIC space (32).
+Future upgrades must add a migration rather than weakening current validation.
 
 The top Project menu exposes this native boundary directly. Native Save downloads a
 `.vic20sdd.json` file to the browser's configured download destination. Load
@@ -41,6 +42,8 @@ The legacy assembler-like exporter supports:
 - Optional legacy RLE for screen and colour RAM.
 - Multiple screens.
 - 8- and 16-row character data.
+- The project background character through the compatible
+  `;background-character=N` setting extension.
 
 The Project menu exposes this adapter separately as `Import legacy...` and
 `Export legacy...`; native Load/Save remain unambiguous. Import accepts `.txt`
@@ -61,7 +64,8 @@ shown as blocking browser alerts; parse errors still block the import.
 The old editor always had five screen slots but omitted unused screens from its
 text export. Import therefore restores Screens 1–5 and applies each numbered
 section to its original slot without collapsing gaps. Export likewise skips
-screens containing only character 32 so generated source remains compact.
+screens containing only the project's background character so generated source
+remains compact. Files without the extension retain character 32 as the default.
 
 Round-trip tests compare hardware state rather than native-only project names
 and screen identifiers, which the legacy format cannot represent.

@@ -139,7 +139,7 @@ export function WorkspaceShell() {
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">V20</span>
           <div>
-            <strong>Vic20SDD React</strong>
+            <strong>Vic 20 Screen Designer</strong>
             <span>Drag tabs out for another window</span>
           </div>
         </div>
@@ -148,11 +148,21 @@ export function WorkspaceShell() {
         <div className="panel-actions" aria-label="Workspace commands">
           <ProjectMenu />
           {ADDABLE_WORKSPACE_PANEL_TYPES.map((type) => (
-            <button type="button" key={type} onClick={() => addPanel(type)}>
+            <button
+              type="button"
+              key={type}
+              title={`Open another ${WORKSPACE_PANELS[type].title} panel`}
+              onClick={() => addPanel(type)}
+            >
               Add {WORKSPACE_PANELS[type].title}
             </button>
           ))}
-          <button type="button" className="secondary" onClick={resetLayout}>
+          <button
+            type="button"
+            className="secondary"
+            title="Restore the default workspace panel arrangement"
+            onClick={resetLayout}
+          >
             Reset layout
           </button>
         </div>
