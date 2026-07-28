@@ -1,18 +1,26 @@
-import { useCallback, useRef, useState } from 'react'
+import {
+  useCallback,
+  useRef,
+  useState,
+  type DragEvent as ReactDragEvent,
+} from 'react'
 import {
   Layout,
   Model,
+  TabNode,
   type ILayoutApi,
-  type TabNode,
 } from 'flexlayout-react'
 import {
   ADDABLE_WORKSPACE_PANEL_TYPES,
   WORKSPACE_PANELS,
   createPanelTab,
+  isPointOutsideBrowserWindow,
   isWorkspacePanelType,
   loadWorkspaceModel,
   resetWorkspaceModel,
   saveWorkspaceModel,
+  tabIdFromDragTarget,
+  tearOutTab,
   type WorkspacePanelType,
 } from '../workspace'
 import { ProjectPanel } from './panels/ProjectPanel'
@@ -23,7 +31,39 @@ import { HistoryControls } from './HistoryControls'
 
 export function WorkspaceShell() {
   const layoutRef = useRef<ILayoutApi>(null)
+  const draggedTabIdRef = useRef<string | undefined>(undefined)
   const [model, setModel] = useState(() => loadWorkspaceModel(window.localStorage))
+
+  const startTabDrag = (event: ReactDragEvent<HTMLDivElement>) => {
+    const tabId = tabIdFromDragTarget(event.target)
+    const node = tabId === undefined ? undefined : model.getNodeById(tabId)
+    draggedTabIdRef.current = node instanceof TabNode &&
+      node.isEnableDrag() &&
+      node.isEnablePopout()
+      ? tabId
+      : undefined
+  }
+
+  const finishTabDrag = (event: ReactDragEvent<HTMLDivElement>) => {
+    const tabId = draggedTabIdRef.current
+    draggedTabIdRef.current = undefined
+    if (tabId === undefined || event.dataTransfer.dropEffect !== 'none') {
+      return
+    }
+
+    const sourceWindow = (event.target as HTMLElement | null)
+      ?.ownerDocument.defaultView
+    if (
+      sourceWindow === undefined ||
+      sourceWindow === null ||
+      !isPointOutsideBrowserWindow(event, sourceWindow)
+    ) {
+      return
+    }
+
+    const tabsetId = `tearout-${crypto.randomUUID()}`
+    tearOutTab(model, tabId, event, tabsetId)
+  }
 
   const addPanel = (type: WorkspacePanelType) => {
     const tab = createPanelTab(type)
@@ -71,7 +111,7 @@ export function WorkspaceShell() {
           <span className="brand-mark" aria-hidden="true">V20</span>
           <div>
             <strong>Vic20SDD React</strong>
-            <span>Multi-window workspace</span>
+            <span>Drag tabs out for another window</span>
           </div>
         </div>
         <GlobalRegisterRuler />
@@ -87,7 +127,11 @@ export function WorkspaceShell() {
           </button>
         </div>
       </header>
-      <div className="layout-host">
+      <div
+        className="layout-host"
+        onDragStartCapture={startTabDrag}
+        onDragEnd={finishTabDrag}
+      >
         <Layout
           ref={layoutRef}
           model={model}

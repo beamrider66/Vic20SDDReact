@@ -26,6 +26,9 @@ state, so it does not participate in project undo/redo.
 - Docked and external panels synchronously observe one project snapshot.
 - Undo from any panel operates on the same chronological history.
 - Panel-local React state survives a move between the main and popout windows.
+- Releasing a tab drag outside its current browser creates a positioned
+  FlexLayout window sublayout and moves the same tab into it; docking drops keep
+  FlexLayout's normal behavior.
 - Code that touches browser globals must use the panel element's owning document
   so it also works inside a popout.
 - The main window must remain open because it owns the React runtime and project

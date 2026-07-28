@@ -47,6 +47,9 @@ hardware-profile boundary.
 - Migrated native schema 2 projects to schema 3 with an explicit saved display
   palette, defaulting PAL and NTSC projects to the matching VICE Mike palette.
 - Integrated FlexLayout with dockable, draggable, and external-window panels.
+- Added tab tear-out: releasing a dragged tab beyond its current browser window
+  opens that existing panel in a native FlexLayout popout near the release point.
+  Valid drops into the main layout or another popout continue to dock normally.
 - Kept one shared project session and global history above every panel instance.
 - Added multiple Project and editor panel instances through a typed registry.
 - Made undo and redo available from work panels, including popouts.
@@ -167,7 +170,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           87 tests pass
+npm.cmd test           91 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
@@ -186,4 +189,5 @@ browser backend was available in the current tool session. The next available
 browser pass must also visually confirm the starter text and ROM palette, then
 cover resizing the document/tool split, selecting a character in the Character
 tool, drawing it in the Screen document, undoing from another pane, and placing
-Screen and Character windows on separate monitors.
+Screen and Character windows on separate monitors by dragging a tab beyond its
+current browser edge.

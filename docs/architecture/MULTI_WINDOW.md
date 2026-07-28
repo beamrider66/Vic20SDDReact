@@ -15,6 +15,13 @@ than a separately synchronized application. It also means future editor code
 must obtain `document`, `window`, and observers from the panel's owning element
 instead of assuming the main browser document.
 
+The workspace adds tear-out behavior around FlexLayout's native drag manager.
+An accepted drop still docks in the main layout or an existing popout. If a tab
+drag ends beyond its current browser window with no accepted target, the
+workspace creates a window sublayout near the screen-coordinate release point
+and moves the existing `TabNode` into it. No panel or project state is cloned.
+The built-in popout icon remains available as a fallback.
+
 ## Panel instances
 
 Each tab has a stable identifier and a registered component type. The factory
@@ -85,8 +92,9 @@ positions directly onto a secondary display.
   Character editors are closable independent views and do not show Sync.
 - The Screen editor keeps screen selection, viewport, zoom, grid, and Select/Draw
   mode local while sharing character RAM, colour RAM, and VIC registers.
-- Tabs can be dragged, renamed, closed where allowed, or popped into a browser
-  window using the tabset popout button.
+- Tabs can be dragged beyond the browser edge to open a browser-window popout,
+  or opened there explicitly with the tabset popout button. They can still be
+  renamed and closed where allowed.
 - Reset Layout removes only workspace placement data; it does not alter the
   project or its history.
 
