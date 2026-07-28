@@ -65,8 +65,8 @@ or `%`-prefixed binary.
 The decimal reader also accepts `-1..-256`, produced when the old JavaScript
 bitwise inverter exported signed values, and restores the corresponding byte.
 Omitted trailing characters retain their VIC ROM definitions. Colour values
-outside the four-bit hardware range are reduced to their low nibble with a
-warning.
+outside the four-bit hardware range are reduced to their hardware low nibble and
+reported in the developer console.
 
 Screen and colour data may use the legacy byte RLE scheme:
 

@@ -34,17 +34,18 @@ The profile currently defines:
 ## New-project templates
 
 New standard VIC-20 documents copy the ROM bytes into their editable character
-set, initialize screen colour RAM to VIC blue, and place a short starter message
-on the first screen. Added screens and cells introduced by resizing use the same
-profile-owned foreground. The ROM is a template, not a separate rendering
+set, create the five traditional screen slots, initialize screen colour RAM to
+VIC blue, and place a short starter message on the first screen. Added screens
+and cells introduced by resizing use the same profile-owned foreground. The ROM
+is a template, not a separate rendering
 source: editing a character changes every screen cell that refers to that
 character, as it would on the machine.
 
-Explicitly sized programmatic projects keep a blank screen unless a welcome
-template is requested. Legacy import requests blank character and screen
-templates before copying parsed bytes so absent sections never acquire
-unrequested defaults. Native saved projects already contain their complete
-character and screen data and are therefore unaffected.
+Explicitly sized programmatic projects keep blank screens unless a welcome
+template is requested. Legacy import starts from ROM characters and five blank
+screen slots before copying the sections present in the old file. Native saved
+projects already contain their complete character and screen data and are
+therefore unaffected.
 
 New PAL projects select Mike (PAL), while new NTSC projects select Mike (NTSC).
 The palette controls display colour only; they do not relax register or

@@ -31,7 +31,11 @@ hardware-profile boundary.
   and multiple screens.
 - Added semantic legacy import/export round-trip coverage, including signed
   bitwise bitmap rows, VIC ROM fallback for omitted characters, and low-nibble
-  repair with warnings for invalid old colour bytes.
+  repair for invalid old colour bytes. Non-fatal compatibility warnings go to
+  the importing window's console rather than a blocking alert.
+- Restored the legacy five-screen workspace: New creates Screens 1–5, legacy
+  import reconstructs omitted empty slots without collapsing numbered gaps, and
+  legacy export continues to omit unused screens for compact source.
 - Implemented the versioned native JSON project schema and migration boundary.
 - Implemented and tested IndexedDB and in-memory project repositories as the
   persistence foundation.
@@ -87,6 +91,9 @@ hardware-profile boundary.
 - Rendered the area surrounding the visible Screen canvas from the active VIC
   Border register and selected display palette.
 - Bounded each Canvas viewport independently from larger logical screen geometry.
+- Made New and imported screens open at their complete logical geometry when it
+  fits the safe Canvas viewport; larger documents use the largest bounded
+  top-left viewport instead of appearing cropped to 22×23.
 - Made complete cell painting one hardware-valid global undo transaction.
 - Reorganized the default workspace as a Visual Studio-style central Screen
   document with independently resizable Character and Project tools.
@@ -227,7 +234,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           131 tests pass
+npm.cmd test           134 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

@@ -1,5 +1,9 @@
 import { createBlankScreen, createDefaultProject } from '../../domain/project'
-import type { CharacterHeight, ProjectState, VicScreen } from '../../domain/types'
+import {
+  MAX_PROJECT_SCREENS,
+  type CharacterHeight,
+  type ProjectState,
+} from '../../domain/types'
 import { assertValidProject } from '../../domain/validation'
 
 type DataMode =
@@ -290,17 +294,18 @@ export function parseLegacyProject(
     }
   })
 
-  const screenIndexes = new Set([...screenBytes.keys(), ...colourBytes.keys()])
-  const sortedScreenIndexes = [...screenIndexes].sort((left, right) => left - right)
-  const importedScreens: VicScreen[] = []
-
-  for (const screenIndex of sortedScreenIndexes) {
-    const screen = createBlankScreen(
+  const importedScreens = Array.from(
+    { length: MAX_PROJECT_SCREENS },
+    (_, screenIndex) => createBlankScreen(
       `screen-${screenIndex}`,
       `Screen ${screenIndex + 1}`,
       columns,
       rows,
-    )
+      0,
+    ),
+  )
+
+  importedScreens.forEach((screen, screenIndex) => {
     const encodedCharacters = screenBytes.get(screenIndex) ?? []
     const encodedColours = colourBytes.get(screenIndex) ?? []
     copyCells(
@@ -318,12 +323,9 @@ export function parseLegacyProject(
       normalizeLegacyColourCells(decodedColours, screenIndex, warnings),
       `Colour screen ${screenIndex}`,
     )
-    importedScreens.push(screen)
-  }
+  })
 
-  if (importedScreens.length > 0) {
-    project.screens = importedScreens
-  }
+  project.screens = importedScreens
 
   assertValidProject(project)
   return { project, warnings: [...warnings] }

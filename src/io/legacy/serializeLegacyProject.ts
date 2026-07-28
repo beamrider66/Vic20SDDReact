@@ -123,6 +123,9 @@ export function serializeLegacyProject(
     })
 
   project.screens.forEach((screen, screenIndex) => {
+    if (screen.characterRam.every((character) => character === 32)) {
+      return
+    }
     const characterRam = useRle ? encodeLegacyRle(screen.characterRam) : screen.characterRam
     const colourRam = useRle ? encodeLegacyRle(screen.colourRam) : screen.colourRam
 

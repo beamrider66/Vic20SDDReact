@@ -54,7 +54,14 @@ Real files produced by the old editor require two compatibility repairs. Bitmap
 rows written as signed JavaScript bitwise results (`-1..-256`) are converted to
 their low eight bits. Characters omitted after the highest modified index retain
 their VIC ROM definitions. Old colour bytes outside `0..15` are reduced to the
-hardware colour-RAM low nibble and reported as an import warning.
+hardware colour-RAM low nibble without interrupting the import. Compatibility
+warnings are written to the importing window's developer console rather than
+shown as blocking browser alerts; parse errors still block the import.
+
+The old editor always had five screen slots but omitted unused screens from its
+text export. Import therefore restores Screens 1–5 and applies each numbered
+section to its original slot without collapsing gaps. Export likewise skips
+screens containing only character 32 so generated source remains compact.
 
 Round-trip tests compare hardware state rather than native-only project names
 and screen identifiers, which the legacy format cannot represent.

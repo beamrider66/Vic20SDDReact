@@ -14,6 +14,7 @@ import { getHardwarePalette, getHardwareProfile } from '../../hardware'
 import {
   clampScreenViewport,
   drawScreenViewport,
+  fitScreenViewportToLogicalScreen,
   MAX_SCREEN_VIEWPORT_COLUMNS,
   MAX_SCREEN_VIEWPORT_ROWS,
   screenCellAtCanvasPoint,
@@ -112,15 +113,15 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const tools = useEditorTools()
   const hardware = getHardwareProfile(project.target.hardware)
   const palette = getHardwarePalette(hardware, project.target.paletteId).colours
+  const initialViewport = fitScreenViewportToLogicalScreen(
+    project.target.columns,
+    project.target.rows,
+  )
   const [screenIndex, setScreenIndex] = useState(0)
   const [viewportColumn, setViewportColumn] = useState(0)
   const [viewportRow, setViewportRow] = useState(0)
-  const [viewportColumns, setViewportColumns] = useState(
-    Math.min(hardware.defaultScreen.columns, project.target.columns),
-  )
-  const [viewportRows, setViewportRows] = useState(
-    Math.min(hardware.defaultScreen.rows, project.target.rows),
-  )
+  const [viewportColumns, setViewportColumns] = useState(initialViewport.columns)
+  const [viewportRows, setViewportRows] = useState(initialViewport.rows)
   const [zoom, setZoom] = useState<ScreenZoom>(1)
   const [viewMode, setViewMode] = useState<ScreenViewMode>('normal')
   const [showGrid, setShowGrid] = useState(true)
@@ -301,9 +302,15 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   ])
 
   useEffect(() => {
+    const nextViewport = fitScreenViewportToLogicalScreen(
+      project.target.columns,
+      project.target.rows,
+    )
     setScreenIndex(0)
     setViewportColumn(0)
     setViewportRow(0)
+    setViewportColumns(nextViewport.columns)
+    setViewportRows(nextViewport.rows)
     setAffects(ALL_SCREEN_AFFECTS)
   }, [documentEpoch])
 

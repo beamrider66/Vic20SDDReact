@@ -149,8 +149,9 @@ export function ProjectMenu() {
       }
       session.startNewProject(imported.project)
       if (imported.warnings.length > 0) {
-        ownerWindow?.alert(
-          `Legacy project imported with warnings:\n\n${imported.warnings.join('\n')}`,
+        ownerWindow?.console.warn(
+          'Legacy project imported with warnings:',
+          ...imported.warnings,
         )
       }
     } catch (error) {

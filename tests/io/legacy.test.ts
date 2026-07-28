@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseLegacyProject } from '../../src/io/legacy/parseLegacyProject'
 import { serializeLegacyProject } from '../../src/io/legacy/serializeLegacyProject'
-import { createBlankScreen, createDefaultProject } from '../../src/domain/project'
+import { createDefaultProject } from '../../src/domain/project'
 import { getVic20UppercaseRomCharacter } from '../../src/hardware/vic20Rom'
 
 const fixturePath = fileURLToPath(
@@ -23,6 +23,7 @@ describe('legacy project characterization', () => {
       auxiliary: 2,
     })
     expect(result.project.target).toMatchObject({ columns: 2, rows: 2 })
+    expect(result.project.screens).toHaveLength(5)
     expect(result.project.characters[0]!.rows).toEqual([
       0x81, 0x42, 0x24, 0x18, 0x18, 0x24, 0x42, 0x81,
     ])
@@ -116,6 +117,23 @@ describe('legacy project characterization', () => {
     )
   })
 
+  it('restores all five legacy screen slots without collapsing gaps', () => {
+    const result = parseLegacyProject(`
+;row-count=1
+;col-count=1
+;screen data3
+.byte 7
+;colour data3
+.byte 2
+`)
+
+    expect(result.project.screens).toHaveLength(5)
+    expect(result.project.screens[0]!.characterRam).toEqual([32])
+    expect(result.project.screens[3]!.characterRam).toEqual([7])
+    expect(result.project.screens[3]!.colourRam).toEqual([2])
+    expect(result.project.screens[4]!.characterRam).toEqual([32])
+  })
+
   it.each(['decimal', 'hex-dollar', 'hex-c', 'binary'] as const)(
     'round-trips hardware data using %s output',
     (radix) => {
@@ -134,10 +152,9 @@ describe('legacy project characterization', () => {
       project.characters[2]!.rows = [0, 1, 2, 3, 128, 192, 254, 255]
       project.screens[0]!.characterRam = [2, 2, 32, 255]
       project.screens[0]!.colourRam = [1, 10, 7, 15]
-      const secondScreen = createBlankScreen('second', 'Second', 2, 2)
+      const secondScreen = project.screens[1]!
       secondScreen.characterRam = [4, 5, 6, 7]
       secondScreen.colourRam = [8, 9, 10, 11]
-      project.screens.push(secondScreen)
 
       const text = serializeLegacyProject(project, { radix, rle: true })
       const imported = parseLegacyProject(text).project
@@ -145,11 +162,11 @@ describe('legacy project characterization', () => {
       expect(imported.registers).toEqual(project.registers)
       expect(imported.target).toEqual(project.target)
       expect(imported.characters).toEqual(project.characters)
-      expect(imported.screens.map((screen) => screen.characterRam)).toEqual(
-        project.screens.map((screen) => screen.characterRam),
+      expect(imported.screens.slice(0, 2).map((screen) => screen.characterRam)).toEqual(
+        project.screens.slice(0, 2).map((screen) => screen.characterRam),
       )
-      expect(imported.screens.map((screen) => screen.colourRam)).toEqual(
-        project.screens.map((screen) => screen.colourRam),
+      expect(imported.screens.slice(0, 2).map((screen) => screen.colourRam)).toEqual(
+        project.screens.slice(0, 2).map((screen) => screen.colourRam),
       )
     },
   )
@@ -170,9 +187,10 @@ describe('legacy project characterization', () => {
     const project = createDefaultProject({ columns: 1, rows: 1 })
 
     const text = serializeLegacyProject(project)
-    const characterSection = text.slice(0, text.indexOf(';screen data0'))
+    const characterSection = text.split(';screen data')[0] ?? text
 
     expect(characterSection).toContain('char0: .byte')
     expect(characterSection).not.toContain('char1: .byte')
+    expect(text).not.toContain(';screen data')
   })
 })

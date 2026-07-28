@@ -12,7 +12,9 @@ contains:
 - Screen columns, rows, and character height.
 - Global background, border, and auxiliary register values.
 - 256 character bitmaps.
-- One to five screen character-RAM and colour-RAM buffers.
+- One to five screen character-RAM and colour-RAM buffers. VIC-20 New and
+  legacy-import workflows populate all five traditional editor slots; the
+  versioned native model still validates older projects containing fewer slots.
 
 The VIC-20 profile defaults to a 22-column by 23-row visible viewport, but this
 is not a document-size limit. Logical screens may be larger or smaller so that

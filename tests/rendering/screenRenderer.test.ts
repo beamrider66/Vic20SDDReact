@@ -3,6 +3,7 @@ import { createDefaultProject } from '../../src/domain/project'
 import {
   clampScreenViewport,
   drawScreenViewport,
+  fitScreenViewportToLogicalScreen,
   screenCellAtCanvasPoint,
 } from '../../src/rendering'
 
@@ -31,6 +32,21 @@ function pixelAt(image: ImageData, x: number, y: number): number[] {
 }
 
 describe('screen viewport renderer', () => {
+  it('opens ordinary imported geometry at its full logical size', () => {
+    expect(fitScreenViewportToLogicalScreen(25, 32)).toEqual({
+      column: 0,
+      row: 0,
+      columns: 25,
+      rows: 32,
+    })
+    expect(fitScreenViewportToLogicalScreen(256, 256)).toEqual({
+      column: 0,
+      row: 0,
+      columns: 128,
+      rows: 32,
+    })
+  })
+
   it('clamps a viewport independently from logical screen size', () => {
     expect(clampScreenViewport(
       { column: 95, row: 58, columns: 22, rows: 23 },

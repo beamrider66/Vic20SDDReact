@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankScreen, createDefaultProject } from '../../src/domain/project'
+import { createDefaultProject } from '../../src/domain/project'
 import {
   characterDiffersFromRom,
   formatPetsciiForScreenCode,
@@ -27,15 +27,14 @@ describe('character list model', () => {
   it('counts character references across every project screen', () => {
     const project = createDefaultProject({ columns: 2, rows: 1 })
     project.screens[0]!.characterRam = [1, 1]
-    const second = createBlankScreen('screen-1', 'Screen 2', 2, 1)
+    const second = project.screens[1]!
     second.characterRam = [1, 2]
-    project.screens.push(second)
 
     const usage = summarizeCharacterUsage(project)
 
     expect(usage[1]).toBe(3)
     expect(usage[2]).toBe(1)
-    expect(usage[32]).toBe(0)
+    expect(usage[32]).toBe(6)
   })
 
   it('supports legacy plain, additive, and range row selection', () => {

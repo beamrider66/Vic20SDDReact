@@ -1,5 +1,6 @@
 import {
   PROJECT_FORMAT_VERSION,
+  MAX_PROJECT_SCREENS,
   MAX_LOGICAL_SCREEN_CELLS,
   type CharacterBitmap,
   type CharacterHeight,
@@ -27,6 +28,7 @@ export interface CreateProjectOptions {
   readonly characterHeight?: CharacterHeight
   readonly characterTemplate?: CharacterTemplate
   readonly screenTemplate?: ScreenTemplate
+  readonly screenCount?: number
 }
 
 export function createBlankCharacter(height: CharacterHeight): CharacterBitmap {
@@ -113,6 +115,16 @@ export function createDefaultProject(
     (options.columns === undefined && options.rows === undefined
       ? 'welcome'
       : 'blank')
+  const screenCount = options.screenCount ?? MAX_PROJECT_SCREENS
+  if (
+    !Number.isInteger(screenCount) ||
+    screenCount < 1 ||
+    screenCount > MAX_PROJECT_SCREENS
+  ) {
+    throw new RangeError(
+      `Project screen count must be from 1 to ${MAX_PROJECT_SCREENS}`,
+    )
+  }
   assertSupportedScreenGeometry(columns, rows)
   const initialRegister = (id: 'background' | 'border' | 'auxiliary') => {
     const definition = VIC20_HARDWARE_PROFILE.colourRegisters.find(
@@ -124,13 +136,20 @@ export function createDefaultProject(
     return definition.initialValue
   }
 
-  const screen = createBlankScreen(
-    'screen-0',
-    'Screen 1',
-    columns,
-    rows,
-    VIC20_HARDWARE_PROFILE.character.initialForeground,
+  const screens = Array.from(
+    { length: screenCount },
+    (_, screenIndex) => createBlankScreen(
+      `screen-${screenIndex}`,
+      `Screen ${screenIndex + 1}`,
+      columns,
+      rows,
+      VIC20_HARDWARE_PROFILE.character.initialForeground,
+    ),
   )
+  const screen = screens[0]
+  if (screen === undefined) {
+    throw new Error('A project must contain at least one screen')
+  }
   if (screenTemplate === 'welcome') {
     addWelcomeText(screen, columns, rows)
   }
@@ -159,6 +178,6 @@ export function createDefaultProject(
           ? createRomCharacter(index, characterHeight)
           : createBlankCharacter(characterHeight),
     ),
-    screens: [screen],
+    screens,
   }
 }

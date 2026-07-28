@@ -41,6 +41,22 @@ export const MAX_SCREEN_VIEWPORT_COLUMNS = 128
 export const MAX_SCREEN_VIEWPORT_ROWS = 128
 export const MAX_SCREEN_VIEWPORT_CELLS = 4_096
 
+export function fitScreenViewportToLogicalScreen(
+  screenColumns: number,
+  screenRows: number,
+): ScreenViewport {
+  return clampScreenViewport(
+    {
+      column: 0,
+      row: 0,
+      columns: screenColumns,
+      rows: screenRows,
+    },
+    screenColumns,
+    screenRows,
+  )
+}
+
 export function clampScreenViewport(
   viewport: ScreenViewport,
   screenColumns: number,
