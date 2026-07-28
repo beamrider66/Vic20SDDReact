@@ -5,7 +5,8 @@ Last updated: 28 July 2026
 ## Current milestone
 
 Stage 0 and Stage 1 are complete. The next implementation milestone is the
-Stage 2 multi-window shell.
+Stage 2 multi-window shell. An early domain-model amendment now supports larger
+logical screens and an explicit hardware-profile boundary.
 
 ## Completed
 
@@ -36,6 +37,12 @@ Stage 2 multi-window shell.
 - Added working shared BG, Border, and AUX controls with global undo/redo.
 - Made tile and ambient-character sections explicit deferred-import warnings.
 - Recorded the command-gated state architecture decision.
+- Removed the former 22-by-23 logical screen restriction while retaining it as
+  the VIC-20 default viewport.
+- Added undoable logical screen resizing to the current browser shell.
+- Added a `HardwareProfile` contract and the VIC-20 implementation for machine
+  register, character, colour-cell, and pixel-selector rules.
+- Migrated native schema 1 projects to schema 2 with explicit `vic20` hardware.
 
 ## Verification
 
@@ -43,7 +50,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           31 tests pass
+npm.cmd test           36 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

@@ -8,17 +8,29 @@ Status: implemented foundation
 contains:
 
 - A version number and project name.
-- A standard PAL or NTSC target.
+- An explicit hardware profile and PAL or NTSC video standard.
 - Screen columns, rows, and character height.
 - Global background, border, and auxiliary register values.
 - 256 character bitmaps.
 - One to five screen character-RAM and colour-RAM buffers.
 
-The standard safe profile currently limits screens to 22 columns by 23 rows.
-The model supports smaller geometry and 8- or 16-row characters. Legacy files
-outside that safe profile are rejected rather than silently described as valid
-VIC output. A future expert profile can make additional timing and memory
-assumptions explicit.
+The VIC-20 profile defaults to a 22-column by 23-row visible viewport, but this
+is not a document-size limit. Logical screens may be larger or smaller so that
+scrolling worlds and oversized working areas can be represented. The current
+application safety bound is 1,048,576 cells per screen; it prevents accidental
+memory exhaustion and is not described as a VIC hardware limit.
+
+## Hardware profile boundary
+
+Machine-owned rules live in `HardwareProfile`, including character dimensions
+and count, colour-register ranges, colour-RAM masks, and multicolour pixel
+selectors. The only implemented profile is VIC-20. Project files record its
+explicit `vic20` identifier, allowing another profile to be added later without
+making the current domain pretend to support it.
+
+Screen geometry remains part of the logical project target. Rendering and
+export adapters are responsible for selecting a hardware viewport or memory
+layout from that logical data.
 
 ## Colour ownership
 
@@ -49,7 +61,8 @@ session snapshot.
 
 The initial invariants include:
 
-- Supported format, target profile, and video standard.
+- Supported format, hardware profile, and video standard.
+- Positive logical screen dimensions within the application cell budget.
 - Hardware register ranges.
 - Exactly 256 character slots.
 - Exactly 8 or 16 bytes per character.
@@ -62,4 +75,3 @@ The initial invariants include:
 
 The history exposes frozen snapshots, so UI code cannot silently mutate the
 authoritative state. All changes must be expressed as project commands.
-

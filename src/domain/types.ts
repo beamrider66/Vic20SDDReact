@@ -1,22 +1,20 @@
+import type {
+  GlobalColourRegister,
+  HardwareId,
+  PixelColourSource,
+} from '../hardware/types'
+
+export type { GlobalColourRegister, HardwareId, PixelColourSource } from '../hardware/types'
+
 export const PROJECT_FORMAT_VERSION = 1 as const
-export const VIC_CHARACTER_COUNT = 256
-export const VIC_CHARACTER_WIDTH = 8
-export const VIC_STANDARD_COLUMNS = 22
-export const VIC_STANDARD_ROWS = 23
-export const VIC_MAX_SCREENS = 5
+export const MAX_PROJECT_SCREENS = 5
+export const MAX_LOGICAL_SCREEN_CELLS = 1_048_576
 
 export type VideoStandard = 'PAL' | 'NTSC'
 export type CharacterHeight = 8 | 16
 export type CharacterMode = 'hires' | 'multicolour'
-export type GlobalColourRegister = 'background' | 'border' | 'auxiliary'
-export type PixelColourSource =
-  | 'background'
-  | 'border'
-  | 'character'
-  | 'auxiliary'
-
-export interface VicTarget {
-  profile: 'standard'
+export interface HardwareTarget {
+  hardware: HardwareId
   videoStandard: VideoStandard
   columns: number
   rows: number
@@ -44,7 +42,7 @@ export interface VicScreen {
 export interface ProjectState {
   formatVersion: typeof PROJECT_FORMAT_VERSION
   name: string
-  target: VicTarget
+  target: HardwareTarget
   registers: VicRegisters
   characters: CharacterBitmap[]
   screens: VicScreen[]

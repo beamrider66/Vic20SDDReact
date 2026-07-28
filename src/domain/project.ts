@@ -1,14 +1,13 @@
 import {
   PROJECT_FORMAT_VERSION,
-  VIC_CHARACTER_COUNT,
-  VIC_STANDARD_COLUMNS,
-  VIC_STANDARD_ROWS,
+  MAX_LOGICAL_SCREEN_CELLS,
   type CharacterBitmap,
   type CharacterHeight,
   type ProjectState,
   type VicScreen,
   type VideoStandard,
 } from './types'
+import { VIC20_HARDWARE_PROFILE } from '../hardware/vic20'
 
 export interface CreateProjectOptions {
   readonly name?: string
@@ -28,6 +27,7 @@ export function createBlankScreen(
   columns: number,
   rows: number,
 ): VicScreen {
+  assertSupportedScreenGeometry(columns, rows)
   const cellCount = columns * rows
 
   return {
@@ -38,33 +38,56 @@ export function createBlankScreen(
   }
 }
 
+export function assertSupportedScreenGeometry(columns: number, rows: number): void {
+  if (!Number.isInteger(columns) || columns < 1) {
+    throw new RangeError('Screen columns must be a positive integer')
+  }
+  if (!Number.isInteger(rows) || rows < 1) {
+    throw new RangeError('Screen rows must be a positive integer')
+  }
+  if (columns * rows > MAX_LOGICAL_SCREEN_CELLS) {
+    throw new RangeError(
+      `Logical screen may contain at most ${MAX_LOGICAL_SCREEN_CELLS} cells`,
+    )
+  }
+}
+
 export function createDefaultProject(
   options: CreateProjectOptions = {},
 ): ProjectState {
-  const columns = options.columns ?? VIC_STANDARD_COLUMNS
-  const rows = options.rows ?? VIC_STANDARD_ROWS
+  const columns = options.columns ?? VIC20_HARDWARE_PROFILE.defaultScreen.columns
+  const rows = options.rows ?? VIC20_HARDWARE_PROFILE.defaultScreen.rows
   const characterHeight = options.characterHeight ?? 8
+  assertSupportedScreenGeometry(columns, rows)
+  const initialRegister = (id: 'background' | 'border' | 'auxiliary') => {
+    const definition = VIC20_HARDWARE_PROFILE.colourRegisters.find(
+      (register) => register.id === id,
+    )
+    if (definition === undefined) {
+      throw new Error(`VIC-20 profile does not define ${id}`)
+    }
+    return definition.initialValue
+  }
 
   return {
     formatVersion: PROJECT_FORMAT_VERSION,
     name: options.name ?? 'Untitled VIC-20 project',
     target: {
-      profile: 'standard',
+      hardware: VIC20_HARDWARE_PROFILE.id,
       videoStandard: options.videoStandard ?? 'PAL',
       columns,
       rows,
       characterHeight,
     },
     registers: {
-      background: 1,
-      border: 3,
-      auxiliary: 2,
+      background: initialRegister('background'),
+      border: initialRegister('border'),
+      auxiliary: initialRegister('auxiliary'),
       inverted: false,
     },
-    characters: Array.from({ length: VIC_CHARACTER_COUNT }, () =>
+    characters: Array.from({ length: VIC20_HARDWARE_PROFILE.character.count }, () =>
       createBlankCharacter(characterHeight),
     ),
     screens: [createBlankScreen('screen-0', 'Screen 1', columns, rows)],
   }
 }
-

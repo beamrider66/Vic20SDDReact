@@ -11,6 +11,8 @@ Implemented documents include:
   undo/redo.
 - [Persistence](PERSISTENCE.md) — native/legacy formats, IndexedDB, autosave,
   and recovery.
+- [Hardware profiles](HARDWARE_PROFILES.md) — machine-owned display rules and
+  logical screen geometry.
 
 Expected later documents include:
 

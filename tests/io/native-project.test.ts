@@ -26,7 +26,7 @@ describe('native project files', () => {
 
     expect(JSON.parse(text)).toMatchObject({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 1,
+      schemaVersion: 2,
     })
     expect(parseProjectFile(text)).toEqual(project)
   })
@@ -34,6 +34,21 @@ describe('native project files', () => {
   it('migrates the pre-release schema 0 envelope', () => {
     const project = createDefaultProject({ name: 'Old envelope' })
     const text = JSON.stringify({ schemaVersion: 0, project })
+
+    expect(parseProjectFile(text)).toEqual(project)
+  })
+
+  it('migrates schema 1 from the implicit VIC-20 profile', () => {
+    const project = createDefaultProject({ name: 'Schema one' })
+    const { hardware: _hardware, ...legacyTarget } = project.target
+    const text = JSON.stringify({
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: 1,
+      project: {
+        ...project,
+        target: { profile: 'standard', ...legacyTarget },
+      },
+    })
 
     expect(parseProjectFile(text)).toEqual(project)
   })
@@ -50,7 +65,7 @@ describe('native project files', () => {
     project.registers.border = 8
     const text = JSON.stringify({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 1,
+      schemaVersion: 2,
       project,
     })
 

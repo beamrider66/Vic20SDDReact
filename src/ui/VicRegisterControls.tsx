@@ -3,27 +3,29 @@ import {
   useProjectSession,
   useProjectSessionSnapshot,
 } from '../state/ProjectSessionContext'
+import { getHardwareProfile } from '../hardware'
 
-const REGISTER_LABELS: Readonly<Record<GlobalColourRegister, string>> = {
-  background: 'Background',
-  border: 'Border',
-  auxiliary: 'Auxiliary',
-}
-
-function RegisterSelect({ register }: { readonly register: GlobalColourRegister }) {
+function RegisterSelect({
+  register,
+  label,
+  maximum,
+}: {
+  readonly register: GlobalColourRegister
+  readonly label: string
+  readonly maximum: number
+}) {
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
-  const maximum = register === 'border' ? 7 : 15
   const value = project.registers[register]
 
   return (
     <label>
-      <span>{REGISTER_LABELS[register]}</span>
+      <span>{label}</span>
       <select
         value={value}
         onChange={(event) => {
           const nextValue = Number(event.currentTarget.value)
-          session.execute(`Set ${REGISTER_LABELS[register]} colour`, {
+          session.execute(`Set ${label} colour`, {
             type: 'register/set-colour',
             register,
             value: nextValue,
@@ -41,12 +43,20 @@ function RegisterSelect({ register }: { readonly register: GlobalColourRegister 
 }
 
 export function VicRegisterControls() {
+  const { project } = useProjectSessionSnapshot()
+  const hardware = getHardwareProfile(project.target.hardware)
+
   return (
     <fieldset className="register-controls">
-      <legend>Shared VIC registers</legend>
-      <RegisterSelect register="background" />
-      <RegisterSelect register="border" />
-      <RegisterSelect register="auxiliary" />
+      <legend>Shared {hardware.displayName} registers</legend>
+      {hardware.colourRegisters.map((register) => (
+        <RegisterSelect
+          key={register.id}
+          register={register.id}
+          label={register.label}
+          maximum={register.range.maximum}
+        />
+      ))}
     </fieldset>
   )
 }

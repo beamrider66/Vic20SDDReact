@@ -1,17 +1,19 @@
 import type { Draft } from 'immer'
 import { decodeColourCell, encodeColourCell, pixelSourceValue } from './colour'
-import { createBlankCharacter, createBlankScreen } from './project'
 import {
-  VIC_CHARACTER_COUNT,
-  VIC_MAX_SCREENS,
-  VIC_STANDARD_COLUMNS,
-  VIC_STANDARD_ROWS,
+  assertSupportedScreenGeometry,
+  createBlankCharacter,
+  createBlankScreen,
+} from './project'
+import {
+  MAX_PROJECT_SCREENS,
   type CharacterHeight,
   type CharacterMode,
   type GlobalColourRegister,
   type PixelColourSource,
   type ProjectState,
 } from './types'
+import { getHardwareProfile } from '../hardware'
 
 export type ProjectCommand =
   | RenameProjectCommand
@@ -151,8 +153,21 @@ export function mutateProject(
       return
 
     case 'register/set-colour': {
-      const maximum = command.register === 'border' ? 7 : 15
-      requireIntegerRange(command.value, 0, maximum, `${command.register} colour`)
+      const hardware = getHardwareProfile(draft.target.hardware)
+      const definition = hardware.colourRegisters.find(
+        (candidate) => candidate.id === command.register,
+      )
+      if (definition === undefined) {
+        throw new InvalidProjectCommandError(
+          `Register ${command.register} is not available on ${hardware.displayName}`,
+        )
+      }
+      requireIntegerRange(
+        command.value,
+        definition.range.minimum,
+        definition.range.maximum,
+        `${definition.label} colour`,
+      )
       draft.registers[command.register] = command.value
       return
     }
@@ -162,18 +177,24 @@ export function mutateProject(
       requireIntegerRange(command.cellIndex, 0, screen.characterRam.length - 1, 'Cell index')
 
       if (command.character !== undefined) {
+        const hardware = getHardwareProfile(draft.target.hardware)
         requireIntegerRange(
           command.character,
           0,
-          VIC_CHARACTER_COUNT - 1,
+          hardware.character.count - 1,
           'Character index',
         )
         screen.characterRam[command.cellIndex] = command.character
       }
 
       if (command.characterColour !== undefined || command.multicolour !== undefined) {
-        const existing = decodeColourCell(screen.colourRam[command.cellIndex] ?? 0)
+        const hardware = getHardwareProfile(draft.target.hardware)
+        const existing = decodeColourCell(
+          hardware,
+          screen.colourRam[command.cellIndex] ?? 0,
+        )
         screen.colourRam[command.cellIndex] = encodeColourCell(
+          hardware,
           command.characterColour ?? existing.characterColour,
           command.multicolour ?? existing.multicolour,
         )
@@ -182,6 +203,7 @@ export function mutateProject(
     }
 
     case 'character/paint-pixel': {
+      const hardware = getHardwareProfile(draft.target.hardware)
       requireIntegerRange(
         command.characterIndex,
         0,
@@ -212,14 +234,19 @@ export function mutateProject(
       requireIntegerRange(command.column, 0, 3, 'Multicolour pixel column')
       const shift = 6 - command.column * 2
       const mask = 0b11 << shift
-      const selector = pixelSourceValue(command.source) << shift
+      const selector = pixelSourceValue(hardware, command.source) << shift
       character.rows[command.row] = (currentRow & ~mask) | selector
       return
     }
 
     case 'screen/resize-all': {
-      requireIntegerRange(command.columns, 1, VIC_STANDARD_COLUMNS, 'Screen columns')
-      requireIntegerRange(command.rows, 1, VIC_STANDARD_ROWS, 'Screen rows')
+      try {
+        assertSupportedScreenGeometry(command.columns, command.rows)
+      } catch (error) {
+        throw new InvalidProjectCommandError(
+          error instanceof Error ? error.message : 'Unsupported screen geometry',
+        )
+      }
       const oldColumns = draft.target.columns
       const oldRows = draft.target.rows
 
@@ -247,6 +274,15 @@ export function mutateProject(
     }
 
     case 'character/set-height':
+      if (
+        !getHardwareProfile(draft.target.hardware).character.supportedHeights.includes(
+          command.height,
+        )
+      ) {
+        throw new InvalidProjectCommandError(
+          `Character height ${command.height} is not supported by ${draft.target.hardware}`,
+        )
+      }
       if (draft.target.characterHeight === command.height) {
         return
       }
@@ -262,8 +298,8 @@ export function mutateProject(
       return
 
     case 'screen/add':
-      if (draft.screens.length >= VIC_MAX_SCREENS) {
-        throw new InvalidProjectCommandError(`A project can contain at most ${VIC_MAX_SCREENS} screens`)
+      if (draft.screens.length >= MAX_PROJECT_SCREENS) {
+        throw new InvalidProjectCommandError(`A project can contain at most ${MAX_PROJECT_SCREENS} screens`)
       }
       if (draft.screens.some((screen) => screen.id === command.id)) {
         throw new InvalidProjectCommandError(`Screen id ${command.id} already exists`)
@@ -313,4 +349,3 @@ export function mutateProject(
     }
   }
 }
-

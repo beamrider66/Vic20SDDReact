@@ -148,8 +148,10 @@ Hardware constraints are domain invariants, not optional UI validation.
 - Commands containing out-of-range register or cell values are rejected.
 - Hires drawing cannot create multicolour pixel selectors.
 - Multicolour pixels are edited at their real double-width resolution.
-- Character data, screen geometry, colour RAM, memory placement, and export
-  configuration must be valid for the selected VIC target profile.
+- Character data, colour RAM, memory placement, and export configuration must
+  be valid for the selected hardware profile. Logical screen geometry may
+  exceed the default visible viewport; adapters must explicitly select what is
+  displayed or exported.
 - Imported data is validated before it can replace the active project.
 - Export performs a final hardware-validity check and must not silently emit an
   impossible VIC configuration.
@@ -376,4 +378,3 @@ unmeasured assumptions.
 - Add an undo/redo test for every new project command.
 - Add a hardware-validity test for every command that affects VIC output.
 - Record significant architectural decisions under `docs/decisions/`.
-

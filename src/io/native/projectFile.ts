@@ -3,7 +3,7 @@ import type { ProjectSnapshot, ProjectState } from '../../domain/types'
 import { assertValidProject } from '../../domain/validation'
 
 export const NATIVE_PROJECT_FILE_TYPE = 'vic20-sdd-project' as const
-export const NATIVE_PROJECT_SCHEMA_VERSION = 1 as const
+export const NATIVE_PROJECT_SCHEMA_VERSION = 2 as const
 
 const integerByte = z.number().int().min(0).max(255)
 
@@ -11,7 +11,7 @@ const projectSchema = z.object({
   formatVersion: z.literal(1),
   name: z.string().trim().min(1),
   target: z.object({
-    profile: z.literal('standard'),
+    hardware: z.literal('vic20'),
     videoStandard: z.enum(['PAL', 'NTSC']),
     columns: z.number().int(),
     rows: z.number().int(),
@@ -69,23 +69,44 @@ export function migrateProjectEnvelope(value: unknown): unknown {
     throw new ProjectFileError('Native project file must contain a JSON object')
   }
 
-  if (value.schemaVersion === 0) {
+  let migrated = value
+
+  if (migrated.schemaVersion === 0) {
     // Schema 0 was the pre-release envelope used by early migration builds.
     // Its project payload already used ProjectState v1; it lacked fileType.
-    return {
+    migrated = {
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
-      project: value.project,
+      schemaVersion: 1,
+      project: migrated.project,
     }
   }
 
-  if (value.schemaVersion !== NATIVE_PROJECT_SCHEMA_VERSION) {
+  if (migrated.schemaVersion === 1) {
+    if (!isRecord(migrated.project) || !isRecord(migrated.project.target)) {
+      throw new ProjectFileError('Schema 1 project target is missing')
+    }
+    const { profile: _legacyProfile, ...legacyTarget } = migrated.project.target
+    migrated = {
+      ...migrated,
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      project: {
+        ...migrated.project,
+        target: {
+          ...legacyTarget,
+          hardware: 'vic20',
+        },
+      },
+    }
+  }
+
+  if (migrated.schemaVersion !== NATIVE_PROJECT_SCHEMA_VERSION) {
     throw new ProjectFileError(
-      `Unsupported native project schema version ${String(value.schemaVersion)}`,
+      `Unsupported native project schema version ${String(migrated.schemaVersion)}`,
     )
   }
 
-  return value
+  return migrated
 }
 
 export function parseProjectFile(text: string): ProjectState {

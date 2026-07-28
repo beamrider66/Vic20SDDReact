@@ -4,11 +4,14 @@ import {
   useProjectSessionSnapshot,
 } from '../state/ProjectSessionContext'
 import { VicRegisterControls } from './VicRegisterControls'
+import { getHardwareProfile } from '../hardware'
+import { LogicalScreenControls } from './LogicalScreenControls'
 
 export function App() {
   const session = useProjectSession()
   const { project, history } = useProjectSessionSnapshot()
   const validation = validateProject(project)
+  const hardware = getHardwareProfile(project.target.hardware)
 
   return (
     <main className="app-shell">
@@ -22,7 +25,9 @@ export function App() {
         <dl>
           <div>
             <dt>Target</dt>
-            <dd>{project.target.videoStandard} VIC-20</dd>
+            <dd>
+              {project.target.videoStandard} {hardware.displayName}
+            </dd>
           </div>
           <div>
             <dt>Screen</dt>
@@ -35,6 +40,7 @@ export function App() {
             <dd>{validation.valid ? 'Valid' : 'Invalid'}</dd>
           </div>
         </dl>
+        <LogicalScreenControls />
         <VicRegisterControls />
         <div className="history-controls" aria-label="Project history">
           <button type="button" disabled={!history.canUndo} onClick={() => session.undo()}>

@@ -1,12 +1,10 @@
 import {
   PROJECT_FORMAT_VERSION,
-  VIC_CHARACTER_COUNT,
-  VIC_CHARACTER_WIDTH,
-  VIC_MAX_SCREENS,
-  VIC_STANDARD_COLUMNS,
-  VIC_STANDARD_ROWS,
+  MAX_LOGICAL_SCREEN_CELLS,
+  MAX_PROJECT_SCREENS,
   type ProjectSnapshot,
 } from './types'
+import { findHardwareProfile } from '../hardware'
 
 export interface ValidationIssue {
   readonly path: string
@@ -56,11 +54,12 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
     })
   }
 
-  if (project.target.profile !== 'standard') {
+  const hardware = findHardwareProfile(String(project.target.hardware))
+  if (hardware === undefined) {
     issues.push({
-      path: 'target.profile',
+      path: 'target.hardware',
       code: 'unsupported-target-profile',
-      message: 'Only the standard hardware-safe VIC-20 profile is currently supported',
+      message: `Unsupported hardware profile ${String(project.target.hardware)}`,
     })
   }
 
@@ -72,10 +71,24 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
     })
   }
 
-  addRangeIssue(issues, 'target.columns', project.target.columns, 1, VIC_STANDARD_COLUMNS)
-  addRangeIssue(issues, 'target.rows', project.target.rows, 1, VIC_STANDARD_ROWS)
+  addRangeIssue(issues, 'target.columns', project.target.columns, 1, Number.MAX_SAFE_INTEGER)
+  addRangeIssue(issues, 'target.rows', project.target.rows, 1, Number.MAX_SAFE_INTEGER)
+  const logicalCellCount = project.target.columns * project.target.rows
+  if (
+    !Number.isSafeInteger(logicalCellCount) ||
+    logicalCellCount > MAX_LOGICAL_SCREEN_CELLS
+  ) {
+    issues.push({
+      path: 'target',
+      code: 'logical-screen-too-large',
+      message: `Logical screen may contain at most ${MAX_LOGICAL_SCREEN_CELLS} cells`,
+    })
+  }
 
-  if (project.target.characterHeight !== 8 && project.target.characterHeight !== 16) {
+  if (
+    hardware !== undefined &&
+    !hardware.character.supportedHeights.includes(project.target.characterHeight)
+  ) {
     issues.push({
       path: 'target.characterHeight',
       code: 'unsupported-character-height',
@@ -83,15 +96,22 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
     })
   }
 
-  addRangeIssue(issues, 'registers.background', project.registers.background, 0, 15)
-  addRangeIssue(issues, 'registers.border', project.registers.border, 0, 7)
-  addRangeIssue(issues, 'registers.auxiliary', project.registers.auxiliary, 0, 15)
+  hardware?.colourRegisters.forEach((register) => {
+    addRangeIssue(
+      issues,
+      `registers.${register.id}`,
+      project.registers[register.id],
+      register.range.minimum,
+      register.range.maximum,
+    )
+  })
 
-  if (project.characters.length !== VIC_CHARACTER_COUNT) {
+  const expectedCharacterCount = hardware?.character.count ?? 256
+  if (project.characters.length !== expectedCharacterCount) {
     issues.push({
       path: 'characters',
       code: 'invalid-character-count',
-      message: `A project must contain ${VIC_CHARACTER_COUNT} character slots`,
+      message: `A project must contain ${expectedCharacterCount} character slots`,
     })
   }
 
@@ -110,21 +130,21 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
         `characters[${characterIndex}].rows[${rowIndex}]`,
         row,
         0,
-        2 ** VIC_CHARACTER_WIDTH - 1,
+        2 ** (hardware?.character.width ?? 8) - 1,
       )
     })
   })
 
-  if (project.screens.length < 1 || project.screens.length > VIC_MAX_SCREENS) {
+  if (project.screens.length < 1 || project.screens.length > MAX_PROJECT_SCREENS) {
     issues.push({
       path: 'screens',
       code: 'invalid-screen-count',
-      message: `A project must contain between 1 and ${VIC_MAX_SCREENS} screens`,
+      message: `A project must contain between 1 and ${MAX_PROJECT_SCREENS} screens`,
     })
   }
 
   const screenIds = new Set<string>()
-  const expectedCellCount = project.target.columns * project.target.rows
+  const expectedCellCount = logicalCellCount
 
   project.screens.forEach((screen, screenIndex) => {
     const screenPath = `screens[${screenIndex}]`
@@ -160,12 +180,18 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
         `${screenPath}.characterRam[${cellIndex}]`,
         character,
         0,
-        VIC_CHARACTER_COUNT - 1,
+        expectedCharacterCount - 1,
       )
     })
 
     screen.colourRam.forEach((colour, cellIndex) => {
-      addRangeIssue(issues, `${screenPath}.colourRam[${cellIndex}]`, colour, 0, 15)
+      addRangeIssue(
+        issues,
+        `${screenPath}.colourRam[${cellIndex}]`,
+        colour,
+        hardware?.colourCell.valueRange.minimum ?? 0,
+        hardware?.colourCell.valueRange.maximum ?? 15,
+      )
     })
   })
 

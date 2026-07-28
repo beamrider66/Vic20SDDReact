@@ -1,0 +1,45 @@
+# Hardware profiles and logical screens
+
+Status: implemented foundation
+
+## Purpose
+
+`HardwareProfile` is the boundary between reusable editor behaviour and rules
+owned by a particular video system. The project and command layers ask the
+active profile for character dimensions and count, register ranges, colour-RAM
+masks, and multicolour pixel selectors.
+
+Only the VIC-20 profile is implemented. This abstraction is deliberately small:
+it removes VIC-20 constants from generic command and validation paths without
+spending migration time on an unrequested second target.
+
+## VIC-20 profile
+
+The profile currently defines:
+
+- A default visible screen of 22 columns by 23 rows.
+- 256 characters, eight pixels wide, with 8- and 16-row heights.
+- Background and Auxiliary register values from 0 through 15.
+- Border and per-cell character colours from 0 through 7.
+- Colour-RAM bit 3 as the per-cell multicolour designation.
+- VIC-20 two-bit multicolour selector meanings.
+
+## Logical geometry
+
+The project screen is a logical document rather than a claim that every cell is
+visible at once. It can be resized above or below the profile's default
+viewport, and resize commands remain part of global undo and redo. The current
+per-screen cell budget is an application memory guard, not a hardware register
+range.
+
+Renderers may show a viewport into a larger screen. Exporters must explicitly
+map the requested region and memory placement to the selected hardware instead
+of assuming that logical document dimensions are display-register values.
+
+## Future targets
+
+A C64 profile can be added behind the same boundary later. Although both
+machines use colour-RAM bit 3 in multicolour character mode, the C64 also has a
+global multicolour enable and assigns different colour sources to the two-bit
+pixel selectors. Those rules must be expressed by a real C64 profile and its
+validation tests; they are not approximated in the current VIC-20 profile.
