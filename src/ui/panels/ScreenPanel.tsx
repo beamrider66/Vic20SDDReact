@@ -20,7 +20,6 @@ import {
 } from '../../state/ProjectSessionContext'
 import { HistoryControls } from '../HistoryControls'
 import { useEditorTools } from '../../state/EditorToolsContext'
-import { PixelSourcePicker } from '../character'
 import {
   describeScreenSelection,
   normalizeScreenSelection,
@@ -273,7 +272,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             +
           </button>
         </div>
-        <label className="screen-grid-control">
+        <label className="screen-toggle-control">
           <input
             type="checkbox"
             aria-label="Show screen grid"
@@ -309,29 +308,39 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           <span>Paint character</span>
           <strong>{tools.characterIndex}</strong>
         </div>
-        <div className="mode-buttons" aria-label="Cell display mode">
-          <button
-            type="button"
-            className={!tools.multicolour ? 'selected' : undefined}
-            aria-pressed={!tools.multicolour}
-            onClick={() => tools.setMulticolour(false)}
+        <label className="screen-char-colour-control">
+          <span
+            className="source-colour-swatch"
+            style={{
+              backgroundColor:
+                hardware.palette[project.target.videoStandard][tools.characterColour],
+            }}
+          />
+          <span>CHAR</span>
+          <select
+            aria-label="Screen cell CHAR colour"
+            value={tools.characterColour}
+            onChange={(event) =>
+              tools.setCharacterColour(Number(event.currentTarget.value))
+            }
           >
-            Hires
-          </button>
-          <button
-            type="button"
-            className={tools.multicolour ? 'selected' : undefined}
-            aria-pressed={tools.multicolour}
-            onClick={() => tools.setMulticolour(true)}
-          >
-            MC
-          </button>
-        </div>
-        <PixelSourcePicker
-          mode={tools.multicolour ? 'multicolour' : 'hires'}
-          characterColour={tools.characterColour}
-          onCharacterColourChange={tools.setCharacterColour}
-        />
+            {Array.from(
+              { length: hardware.character.foregroundRange.maximum + 1 },
+              (_, colour) => <option key={colour}>{colour}</option>,
+            )}
+          </select>
+        </label>
+        <label className="screen-toggle-control">
+          <input
+            type="checkbox"
+            aria-label="Screen cell multicolour"
+            checked={tools.multicolour}
+            onChange={(event) =>
+              tools.setMulticolour(event.currentTarget.checked)
+            }
+          />
+          <span>MC</span>
+        </label>
       </div>
 
       <div className="screen-canvas-frame">

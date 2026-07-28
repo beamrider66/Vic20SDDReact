@@ -97,6 +97,9 @@ hardware-profile boundary.
   toggle; removed zoom and redundant Screen/Character panel title rows.
 - Combined the Screen selector, stepper zoom, Grid, Select/Draw, active character,
   Hires/MC, and colour-source controls into one responsive command row.
+- Reduced the Screen cell controls to the hardware properties stored per cell:
+  character index, CHAR colour, and one MC toggle. The four VIC pixel sources
+  remain in the Character bitmap editor, where they apply.
 - Made the rendered Screen fill its document pane at 1× while preserving aspect
   ratio; higher zoom steps expand from the fitted width for scrolling.
 - Kept the Screen grid enabled by default and reduced it to a fine neutral-grey

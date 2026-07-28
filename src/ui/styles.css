@@ -446,7 +446,8 @@ select {
 
 .screen-select-control select,
 .zoom-stepper button,
-.screen-grid-control {
+.screen-toggle-control,
+.screen-char-colour-control {
   min-height: 2rem;
   border: 1px solid #4a5670;
   border-radius: 0.35rem;
@@ -483,7 +484,7 @@ select {
   text-align: center;
 }
 
-.screen-grid-control {
+.screen-toggle-control {
   display: flex;
   align-items: center;
   gap: 0.3rem;
@@ -491,17 +492,30 @@ select {
   font-size: 0.75rem;
 }
 
-.screen-toolbar-row .pixel-source-chooser {
-  flex-wrap: nowrap;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.screen-char-colour-control {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.3rem 0.2rem 0.5rem;
+  color: #dce2ef;
+  font-size: 0.75rem;
 }
 
-.screen-toolbar-row .paint-sources {
-  flex-wrap: nowrap;
-  gap: 0.35rem;
+.screen-char-colour-control .source-colour-swatch {
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 0.2rem;
+}
+
+.screen-char-colour-control select {
+  width: 3.25rem;
+  min-height: 1.55rem;
+  padding: 0.05rem 0.25rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.3rem;
+  color: #e7ebf3;
+  background: #202635;
 }
 
 .selection-range {
