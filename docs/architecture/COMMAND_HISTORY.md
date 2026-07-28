@@ -73,6 +73,12 @@ Subscribers are notified after execute, undo, and redo. The shared state adapter
 exposes this single history throughout the workspace; its current mutation
 surface is the compact Undo/Redo group in the main top toolbar.
 
+For independently loaded same-origin browser windows, that same adapter is a
+client of a module SharedWorker. The worker is the sole history owner: clients
+send typed execute/undo/redo requests and receive authoritative snapshots. This
+avoids the competing undo stacks and eventual ordering problems of peer-to-peer
+`BroadcastChannel` replication.
+
 ## Deliberate exclusions
 
 Zoom, hover, window placement, temporary selection, and merely choosing a tool

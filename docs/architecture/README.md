@@ -15,6 +15,8 @@ Implemented documents include:
   logical screen geometry.
 - [Multi-window workspace](MULTI_WINDOW.md) — panel instances, popouts, shared
   state, and independent layout persistence.
+- [Decision 0006](../decisions/0006-shared-worker-project-session.md) — one
+  project/history authority for independently loaded same-origin windows.
 - [Rendering strategy](RENDERING.md) — semantic character pixels and the planned
   incremental Canvas path for larger surfaces.
 

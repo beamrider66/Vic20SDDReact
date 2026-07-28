@@ -1,3 +1,5 @@
 export * from './ProjectSession'
 export * from './ProjectSessionContext'
+export * from './SharedProjectSession'
+export * from './SharedProjectSessionHost'
 export * from './EditorToolsContext'

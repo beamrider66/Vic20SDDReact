@@ -15,6 +15,21 @@ than a separately synchronized application. It also means future editor code
 must obtain `document`, `window`, and observers from the panel's owning element
 instead of assuming the main browser document.
 
+Independently opened same-origin app tabs and browser windows cannot share that
+React tree. Their default `ProjectSessionProvider` therefore connects to a
+single module SharedWorker. The worker owns the authoritative `ProjectHistory`,
+validates and orders every command, and broadcasts immutable project/history
+snapshots to every connected app instance. Undo or redo requested in any window
+is consequently reflected in all of them. If SharedWorker construction is not
+available, the provider falls back to a local session rather than preventing
+the editor from starting.
+
+Only saved project state and its history cross this boundary. Selection,
+viewport, clipboard buffers, and other transient editor tools remain local to
+their app instance. A Cut changes character and colour RAM through a project
+command, so its visible result does propagate even though the selection and
+clipboard that initiated it do not.
+
 The workspace adds tear-out behavior around FlexLayout's native drag manager.
 An accepted drop still docks in the main layout or an existing popout. If a tab
 drag ends beyond its current browser window with no accepted target, the

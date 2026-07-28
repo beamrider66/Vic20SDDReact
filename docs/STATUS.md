@@ -50,6 +50,11 @@ hardware-profile boundary.
 - Added tab tear-out: releasing a dragged tab beyond its current browser window
   opens that existing panel in a native FlexLayout popout near the release point.
   Valid drops into the main layout or another popout continue to dock normally.
+- Added a same-origin SharedWorker project authority for independently loaded
+  browser tabs and windows. Commands, cut/paste results, register changes, and
+  global undo/redo now propagate from one validated history to every connected
+  app instance; FlexLayout portal popouts continue sharing their provider
+  directly.
 - Kept one shared project session and global history above every panel instance.
 - Added multiple Project and editor panel instances through a typed registry.
 - Made undo and redo available from work panels, including popouts.
@@ -170,7 +175,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           91 tests pass
+npm.cmd test           93 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
@@ -190,4 +195,5 @@ browser pass must also visually confirm the starter text and ROM palette, then
 cover resizing the document/tool split, selecting a character in the Character
 tool, drawing it in the Screen document, undoing from another pane, and placing
 Screen and Character windows on separate monitors by dragging a tab beyond its
-current browser edge.
+current browser edge. It must also cut a Screen selection in an independently
+loaded same-origin app window and confirm the other window redraws and can undo it.

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted; extended by decision 0006 for independently loaded app windows
 
 ## Context
 
@@ -31,13 +31,15 @@ state, so it does not participate in project undo/redo.
   FlexLayout's normal behavior.
 - Code that touches browser globals must use the panel element's owning document
   so it also works inside a popout.
-- The main window must remain open because it owns the React runtime and project
-  session.
+- A FlexLayout portal popout must remain connected to its opener because the
+  opener owns that portal's React runtime. Independently loaded windows instead
+  use the SharedWorker authority from decision 0006.
 - Browser popup and multi-monitor permissions affect automatic window placement.
 
 ## Alternatives
 
-Independent applications connected through `BroadcastChannel` were rejected for
-this stage because they introduce eventual synchronization and competing history
-owners. A desktop wrapper remains a possible later packaging decision but is not
-required for the browser-first migration.
+Peer-to-peer applications connected through `BroadcastChannel` remain rejected
+because they introduce eventual synchronization and competing history owners.
+Decision 0006 adds independent applications using a single SharedWorker history
+authority instead. A desktop wrapper remains a possible later packaging decision
+but is not required for the browser-first migration.

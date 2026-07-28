@@ -14,7 +14,16 @@ export interface ProjectSessionSnapshot {
 
 export type SessionListener = () => void
 
-export class ProjectSession {
+export interface ProjectSessionApi {
+  readonly getSnapshot: () => ProjectSessionSnapshot
+  readonly subscribe: (listener: SessionListener) => () => void
+  execute(label: string, command: ProjectCommand): boolean
+  undo(): boolean
+  redo(): boolean
+  dispose(): void
+}
+
+export class ProjectSession implements ProjectSessionApi {
   readonly history: ProjectHistory
   readonly #listeners = new Set<SessionListener>()
   readonly #unsubscribeHistory: () => void

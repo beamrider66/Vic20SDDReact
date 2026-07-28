@@ -264,6 +264,15 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     tools.setMulticolour(colourCell.multicolour)
   }
 
+  useEffect(() => {
+    if (selection === undefined || activeScreen === undefined) {
+      return
+    }
+    const cellIndex =
+      selection.anchorRow * project.target.columns + selection.anchorColumn
+    syncToolsToCell(cellIndex, activeScreen)
+  }, [activeScreen, project.target.columns, selection])
+
   const applyColourToSelection = (characterColour: number) => {
     tools.setCharacterColour(characterColour)
     if (selectedCellIndices.length === 0 || activeScreen === undefined) {
@@ -354,12 +363,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       commands,
     })
     const destination = normalizeScreenSelection(selection)
-    const targetIndex =
-      destination.firstRow * project.target.columns + destination.firstColumn
-    const nextScreen = session.getSnapshot().project.screens.find(
-      (screen) => screen.id === activeScreen.id,
-    )
-    syncToolsToCell(targetIndex, nextScreen)
+    setSelection({
+      anchorRow: destination.firstRow,
+      anchorColumn: destination.firstColumn,
+      focusRow: destination.lastRow,
+      focusColumn: destination.lastColumn,
+    })
   }
 
   const handleClipboardShortcut = (
@@ -511,12 +520,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           { type: 'project/batch', commands },
         )
         setSelection(destination)
-        const targetIndex =
-          destination.anchorRow * project.target.columns + destination.anchorColumn
-        const nextScreen = session.getSnapshot().project.screens.find(
-          (screen) => screen.id === activeScreen.id,
-        )
-        syncToolsToCell(targetIndex, nextScreen)
       }
     }
     selectionPointerRef.current = undefined
