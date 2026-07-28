@@ -44,11 +44,14 @@ positions directly onto a secondary display.
 - Project panels expose target status, undoable logical resizing, undo, and redo.
 - Register panels expose shared Background, Border, and Auxiliary values plus
   undo and redo.
-- The toolbar can create multiple instances of either panel type.
+- The toolbar can create multiple instances of any registered panel type.
+- Character editor panels keep character selection, interpretation mode, paint
+  source, preview foreground, and zoom local to each instance while sharing
+  character bytes and VIC registers.
 - Tabs can be dragged, renamed, closed where allowed, or popped into a browser
   window using the tabset popout button.
 - Reset Layout removes only workspace placement data; it does not alter the
   project or its history.
 
-Character, screen, bitmap, and tile panels will join the same registry in their
-respective migration stages.
+Screen, bitmap, and tile panels will join the same registry in their respective
+migration stages.

@@ -18,6 +18,7 @@ spending migration time on an unrequested second target.
 The profile currently defines:
 
 - A default visible screen of 22 columns by 23 rows.
+- Sixteen-colour PAL and NTSC display palettes ported from the legacy editor.
 - 256 characters, eight pixels wide, with 8- and 16-row heights.
 - Background and Auxiliary register values from 0 through 15.
 - Border and per-cell character colours from 0 through 7.

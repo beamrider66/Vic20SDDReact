@@ -15,10 +15,8 @@ Implemented documents include:
   logical screen geometry.
 - [Multi-window workspace](MULTI_WINDOW.md) — panel instances, popouts, shared
   state, and independent layout persistence.
-
-Expected later documents include:
-
-- `RENDERING.md` — Canvas render pipeline, caching, overlays, and profiling.
+- [Rendering strategy](RENDERING.md) — semantic character pixels and the planned
+  incremental Canvas path for larger surfaces.
 
 These files will be added or expanded alongside the corresponding implementation
 so that documentation continues to describe verified behaviour.

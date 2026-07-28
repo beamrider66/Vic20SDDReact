@@ -16,6 +16,7 @@ import {
 } from '../workspace'
 import { ProjectPanel } from './panels/ProjectPanel'
 import { RegisterPanel } from './panels/RegisterPanel'
+import { CharacterPanel } from './panels/CharacterPanel'
 
 export function WorkspaceShell() {
   const layoutRef = useRef<ILayoutApi>(null)
@@ -40,7 +41,10 @@ export function WorkspaceShell() {
     if (type === 'project') {
       return <ProjectPanel instanceId={node.getId()} />
     }
-    return <RegisterPanel instanceId={node.getId()} />
+    if (type === 'registers') {
+      return <RegisterPanel instanceId={node.getId()} />
+    }
+    return <CharacterPanel instanceId={node.getId()} />
   }, [])
 
   const resetLayout = () => {

@@ -52,6 +52,12 @@ logical screens and an explicit hardware-profile boundary.
 - Versioned and persisted layout independently from native project data.
 - Added a same-origin popout host and a recoverable default-layout reset.
 - Recorded the portal-based multi-window architecture decision.
+- Added the first character editor panel with per-instance character selection,
+  hires/MC interpretation, paint source, preview CHAR colour, and zoom.
+- Kept character bitmap painting and shared register changes in global undo/redo.
+- Ported the legacy PAL and NTSC display palettes into the VIC-20 profile.
+- Documented why small character grids use semantic DOM controls while large
+  screen and bitmap surfaces will use incremental Canvas 2D.
 
 ## Verification
 
@@ -66,8 +72,8 @@ npm audit              0 vulnerabilities reported during install
 
 ## Next stage gate
 
-Stage 2 will next add automated multi-window interaction coverage and its first
-instance-local editor view state. Character and screen editing remain Stage 3.
+Stage 2 will next add automated multi-window interaction coverage. The first
+Stage 3 character-editing slice is underway; screen editing remains next.
 
 ## Verification note
 

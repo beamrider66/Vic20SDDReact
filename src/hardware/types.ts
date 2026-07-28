@@ -25,6 +25,7 @@ export interface HardwareProfile {
     readonly columns: number
     readonly rows: number
   }
+  readonly palette: Readonly<Record<'PAL' | 'NTSC', readonly string[]>>
   readonly character: {
     readonly count: number
     readonly width: 8

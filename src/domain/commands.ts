@@ -224,15 +224,25 @@ export function mutateProject(
             'Hires pixels can reference only background or character colour',
           )
         }
-        requireIntegerRange(command.column, 0, 7, 'Hires pixel column')
-        const mask = 1 << (7 - command.column)
+        requireIntegerRange(
+          command.column,
+          0,
+          hardware.character.width - 1,
+          'Hires pixel column',
+        )
+        const mask = 1 << (hardware.character.width - 1 - command.column)
         character.rows[command.row] =
           command.source === 'character' ? currentRow | mask : currentRow & ~mask
         return
       }
 
-      requireIntegerRange(command.column, 0, 3, 'Multicolour pixel column')
-      const shift = 6 - command.column * 2
+      requireIntegerRange(
+        command.column,
+        0,
+        hardware.character.width / 2 - 1,
+        'Multicolour pixel column',
+      )
+      const shift = hardware.character.width - 2 - command.column * 2
       const mask = 0b11 << shift
       const selector = pixelSourceValue(hardware, command.source) << shift
       character.rows[command.row] = (currentRow & ~mask) | selector

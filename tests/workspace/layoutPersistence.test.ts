@@ -46,5 +46,6 @@ describe('workspace layout persistence', () => {
     const reset = resetWorkspaceModel(storage)
     expect(storage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY)).toBeNull()
     expect(reset.getNodeById('registers-primary')).toBeDefined()
+    expect(reset.getNodeById('character-primary')).toBeDefined()
   })
 })

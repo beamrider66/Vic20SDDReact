@@ -39,6 +39,13 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
             enableClose: false,
             enablePopout: true,
           },
+          {
+            type: 'tab',
+            id: 'character-primary',
+            name: 'Character editor',
+            component: 'character',
+            enablePopout: true,
+          },
         ],
       },
       {

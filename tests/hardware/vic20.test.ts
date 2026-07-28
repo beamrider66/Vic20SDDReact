@@ -7,6 +7,8 @@ import { VIC20_HARDWARE_PROFILE } from '../../src/hardware/vic20'
 describe('VIC-20 hardware profile', () => {
   it('owns default viewport, register ranges, cell mask, and pixel selectors', () => {
     expect(VIC20_HARDWARE_PROFILE.defaultScreen).toEqual({ columns: 22, rows: 23 })
+    expect(VIC20_HARDWARE_PROFILE.palette.PAL).toHaveLength(16)
+    expect(VIC20_HARDWARE_PROFILE.palette.NTSC).toHaveLength(16)
     expect(VIC20_HARDWARE_PROFILE.colourCell.multicolourMask).toBe(0b1000)
     expect(VIC20_HARDWARE_PROFILE.colourRegisters).toMatchObject([
       { id: 'background', range: { maximum: 15 } },
