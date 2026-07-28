@@ -725,7 +725,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         </div>
       </div>
 
-      <div className="screen-canvas-frame">
+      <div
+        className="screen-canvas-frame"
+        style={{
+          backgroundColor: palette[project.registers.border] ?? '#000000',
+        }}
+      >
         <div
           className="screen-canvas-layer"
           style={{

@@ -71,6 +71,8 @@ hardware-profile boundary.
   selected screen, character, CHAR colour, and MC cell designation.
 - Rendered hires and multicolour screen cells from the active hardware profile,
   colour RAM, character bytes, and singleton registers.
+- Rendered the area surrounding the visible Screen canvas from the active VIC
+  Border register and selected display palette.
 - Bounded each Canvas viewport independently from larger logical screen geometry.
 - Made complete cell painting one hardware-valid global undo transaction.
 - Reorganized the default workspace as a Visual Studio-style central Screen

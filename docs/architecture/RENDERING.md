@@ -42,7 +42,8 @@ The initial screen editor uses Canvas 2D at the viewport's native VIC pixel
 resolution and scales it with pixelated CSS rendering. React owns controls and
 panel composition, not individual screen pixels. Hires cells use their colour-RAM
 foreground; multicolour cells decode the profile's two-bit pixel selectors and
-render double-width pixels.
+render double-width pixels. The frame surrounding that visible character area
+uses the singleton Border register through the same selected palette.
 
 The same pixel-buffer pass supports the legacy diagnostic views without
 duplicating the Screen UI. Colour map fills each cell from its colour-RAM CHAR
