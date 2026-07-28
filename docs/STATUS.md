@@ -77,6 +77,10 @@ hardware-profile boundary.
 - Replaced primary numeric cell tools with colour swatches, Hires/MC buttons,
   shared active-character feedback, and local Draw/Pick modes.
 - Moved large-screen viewport coordinates into a secondary disclosure.
+- Ported the complete legacy upper-case/graphics VIC-20 ROM into the hardware
+  layer and verified it byte-for-byte against the original source.
+- Seeded standard new projects with editable ROM characters and a centered
+  starter screen while preserving blank initialization for legacy import.
 
 ## Verification
 
@@ -84,7 +88,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           46 tests pass
+npm.cmd test           49 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
@@ -100,6 +104,7 @@ pointer-stroke transactions, and render profiling remain next.
 The local Vite server returned HTTP 200 for both the main page and
 `popout.html`. Interactive in-app browser testing could not run because no
 browser backend was available in the current tool session. The next available
-browser pass must cover resizing the document/tool split, selecting a character
-in the Character tool, drawing it in the Screen document, undoing from another
-pane, and placing Screen and Character windows on separate monitors.
+browser pass must also visually confirm the starter text and ROM palette, then
+cover resizing the document/tool split, selecting a character in the Character
+tool, drawing it in the Screen document, undoing from another pane, and placing
+Screen and Character windows on separate monitors.

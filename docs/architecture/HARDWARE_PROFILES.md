@@ -24,6 +24,21 @@ The profile currently defines:
 - Border and per-cell character colours from 0 through 7.
 - Colour-RAM bit 3 as the per-cell multicolour designation.
 - VIC-20 two-bit multicolour selector meanings.
+- The complete 2,048-byte upper-case/graphics character ROM used by the legacy
+  editor, including its inverse character half.
+
+## New-project templates
+
+New standard VIC-20 documents copy the ROM bytes into their editable character
+set and place a short, blue starter message on the first screen. The ROM is a
+template, not a separate rendering source: editing a character changes every
+screen cell that refers to that character, as it would on the machine.
+
+Explicitly sized programmatic projects keep a blank screen unless a welcome
+template is requested. Legacy import requests blank character and screen
+templates before copying parsed bytes so absent sections never acquire
+unrequested defaults. Native saved projects already contain their complete
+character and screen data and are therefore unaffected.
 
 ## Logical geometry
 

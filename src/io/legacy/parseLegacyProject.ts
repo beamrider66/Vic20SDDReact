@@ -249,6 +249,8 @@ export function parseLegacyProject(
     columns,
     rows,
     characterHeight,
+    characterTemplate: 'blank',
+    screenTemplate: 'blank',
   })
   project.registers.background = background
   project.registers.border = border

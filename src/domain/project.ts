@@ -8,6 +8,13 @@ import {
   type VideoStandard,
 } from './types'
 import { VIC20_HARDWARE_PROFILE } from '../hardware/vic20'
+import {
+  getVic20UppercaseRomCharacter,
+  vic20ScreenCodeForText,
+} from '../hardware/vic20Rom'
+
+export type CharacterTemplate = 'vic20-rom' | 'blank'
+export type ScreenTemplate = 'welcome' | 'blank'
 
 export interface CreateProjectOptions {
   readonly name?: string
@@ -15,6 +22,8 @@ export interface CreateProjectOptions {
   readonly columns?: number
   readonly rows?: number
   readonly characterHeight?: CharacterHeight
+  readonly characterTemplate?: CharacterTemplate
+  readonly screenTemplate?: ScreenTemplate
 }
 
 export function createBlankCharacter(height: CharacterHeight): CharacterBitmap {
@@ -38,6 +47,35 @@ export function createBlankScreen(
   }
 }
 
+function createRomCharacter(
+  index: number,
+  height: CharacterHeight,
+): CharacterBitmap {
+  const romRows = getVic20UppercaseRomCharacter(index)
+  return {
+    rows: Array.from({ length: height }, (_, row) => romRows[row] ?? 0),
+  }
+}
+
+function addWelcomeText(screen: VicScreen, columns: number, rows: number): void {
+  const lines = ['VIC20 SDD REACT', 'SELECT A CHARACTER', 'THEN DRAW ON SCREEN']
+  const firstRow = Math.max(0, Math.floor((rows - lines.length) / 2))
+
+  lines.forEach((line, lineIndex) => {
+    const row = firstRow + lineIndex
+    if (row >= rows) {
+      return
+    }
+    const visibleText = line.slice(0, columns)
+    const firstColumn = Math.max(0, Math.floor((columns - visibleText.length) / 2))
+    Array.from(visibleText).forEach((character, characterIndex) => {
+      const cellIndex = row * columns + firstColumn + characterIndex
+      screen.characterRam[cellIndex] = vic20ScreenCodeForText(character)
+      screen.colourRam[cellIndex] = 6
+    })
+  })
+}
+
 export function assertSupportedScreenGeometry(columns: number, rows: number): void {
   if (!Number.isInteger(columns) || columns < 1) {
     throw new RangeError('Screen columns must be a positive integer')
@@ -58,6 +96,12 @@ export function createDefaultProject(
   const columns = options.columns ?? VIC20_HARDWARE_PROFILE.defaultScreen.columns
   const rows = options.rows ?? VIC20_HARDWARE_PROFILE.defaultScreen.rows
   const characterHeight = options.characterHeight ?? 8
+  const characterTemplate = options.characterTemplate ?? 'vic20-rom'
+  const screenTemplate =
+    options.screenTemplate ??
+    (options.columns === undefined && options.rows === undefined
+      ? 'welcome'
+      : 'blank')
   assertSupportedScreenGeometry(columns, rows)
   const initialRegister = (id: 'background' | 'border' | 'auxiliary') => {
     const definition = VIC20_HARDWARE_PROFILE.colourRegisters.find(
@@ -67,6 +111,11 @@ export function createDefaultProject(
       throw new Error(`VIC-20 profile does not define ${id}`)
     }
     return definition.initialValue
+  }
+
+  const screen = createBlankScreen('screen-0', 'Screen 1', columns, rows)
+  if (screenTemplate === 'welcome') {
+    addWelcomeText(screen, columns, rows)
   }
 
   return {
@@ -85,9 +134,13 @@ export function createDefaultProject(
       auxiliary: initialRegister('auxiliary'),
       inverted: false,
     },
-    characters: Array.from({ length: VIC20_HARDWARE_PROFILE.character.count }, () =>
-      createBlankCharacter(characterHeight),
+    characters: Array.from(
+      { length: VIC20_HARDWARE_PROFILE.character.count },
+      (_, index) =>
+        characterTemplate === 'vic20-rom'
+          ? createRomCharacter(index, characterHeight)
+          : createBlankCharacter(characterHeight),
     ),
-    screens: [createBlankScreen('screen-0', 'Screen 1', columns, rows)],
+    screens: [screen],
   }
 }

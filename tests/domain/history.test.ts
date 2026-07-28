@@ -44,7 +44,9 @@ describe('pervasive project history', () => {
   })
 
   it('stores the correct VIC selector bits for multicolour pixels', () => {
-    const history = new ProjectHistory(createDefaultProject())
+    const history = new ProjectHistory(
+      createDefaultProject({ characterTemplate: 'blank' }),
+    )
 
     history.execute('Paint AUX pixel', {
       type: 'character/paint-pixel',
