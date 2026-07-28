@@ -19,8 +19,20 @@ instead of assuming the main browser document.
 
 Each tab has a stable identifier and a registered component type. The factory
 creates a panel from those two values; it does not use a singleton component or
-global DOM identifier. Multiple Project or VIC register panels can therefore be
-open simultaneously, docked or popped out.
+global DOM identifier. Multiple Project or editor panels can therefore be open
+simultaneously, docked or popped out.
+
+The VIC register panel is deliberately a singleton because it represents one
+hardware register block. It remains dockable and can be popped onto another
+monitor, but it cannot be closed or duplicated. Project and editor views may
+have multiple instances because they present different views of shared data.
+
+This singleton rule applies to the hardware state and the standalone tool panel,
+not to the controls themselves. Work-focused editors may embed a compact
+`VicRegisterControls` view so colours are available where they are used. Every
+embedded view remains bound to the same singleton register values. The current
+standalone register panel is retained as a useful migration reference, but is
+not expected to be the primary final presentation.
 
 Saved hardware data always comes from `ProjectSession`. Transient editor state
 such as future zoom, scroll, hover, and selection belongs to the mounted panel
@@ -44,7 +56,8 @@ positions directly onto a secondary display.
 - Project panels expose target status, undoable logical resizing, undo, and redo.
 - Register panels expose shared Background, Border, and Auxiliary values plus
   undo and redo.
-- The toolbar can create multiple instances of any registered panel type.
+- The toolbar can create multiple Project and Character Editor instances.
+- The single VIC register panel is non-closeable, dockable, and pop-out capable.
 - Character editor panels keep character selection, interpretation mode, paint
   source, preview foreground, and zoom local to each instance while sharing
   character bytes and VIC registers.

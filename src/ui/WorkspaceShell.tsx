@@ -6,6 +6,7 @@ import {
   type TabNode,
 } from 'flexlayout-react'
 import {
+  ADDABLE_WORKSPACE_PANEL_TYPES,
   WORKSPACE_PANELS,
   createPanelTab,
   isWorkspacePanelType,
@@ -62,7 +63,7 @@ export function WorkspaceShell() {
           </div>
         </div>
         <div className="panel-actions" aria-label="Add workspace panel">
-          {(Object.keys(WORKSPACE_PANELS) as WorkspacePanelType[]).map((type) => (
+          {ADDABLE_WORKSPACE_PANEL_TYPES.map((type) => (
             <button type="button" key={type} onClick={() => addPanel(type)}>
               Add {WORKSPACE_PANELS[type].title}
             </button>

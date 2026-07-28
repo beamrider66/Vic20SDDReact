@@ -1,7 +1,7 @@
-import { Model, type IJsonModel } from 'flexlayout-react'
+import { Model, TabNode, type IJsonModel } from 'flexlayout-react'
 
 export const WORKSPACE_LAYOUT_STORAGE_KEY = 'vic20-sdd.workspace-layout'
-export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 1 as const
+export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 2 as const
 
 export interface WorkspaceLayoutStorage {
   getItem(key: string): string | null
@@ -59,6 +59,7 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
             id: 'registers-primary',
             name: 'VIC registers',
             component: 'registers',
+            enableClose: false,
             enablePopout: true,
           },
         ],
@@ -69,6 +70,18 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function hasValidSingletonPanels(model: Model): boolean {
+  let registerPanels = 0
+  let registerPanelCanClose = false
+  model.visitNodes((node) => {
+    if (node instanceof TabNode && node.getComponent() === 'registers') {
+      registerPanels += 1
+      registerPanelCanClose ||= node.isEnableClose()
+    }
+  })
+  return registerPanels === 1 && !registerPanelCanClose
 }
 
 export function loadWorkspaceModel(storage: WorkspaceLayoutStorage): Model {
@@ -86,7 +99,10 @@ export function loadWorkspaceModel(storage: WorkspaceLayoutStorage): Model {
     ) {
       return Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
     }
-    return Model.fromJson(envelope.layout as unknown as IJsonModel)
+    const model = Model.fromJson(envelope.layout as unknown as IJsonModel)
+    return hasValidSingletonPanels(model)
+      ? model
+      : Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
   } catch {
     return Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
   }

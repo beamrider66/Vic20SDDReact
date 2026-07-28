@@ -58,6 +58,10 @@ logical screens and an explicit hardware-profile boundary.
 - Ported the legacy PAL and NTSC display palettes into the VIC-20 profile.
 - Documented why small character grids use semantic DOM controls while large
   screen and bitmap surfaces will use incremental Canvas 2D.
+- Enforced the VIC register panel as a non-closeable singleton while retaining
+  docking and external-window popout.
+- Recorded that final work-focused editors embed compact views of the singleton
+  registers; the standalone register panel is a temporary reference tool.
 
 ## Verification
 
@@ -65,7 +69,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           38 tests pass
+npm.cmd test           39 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

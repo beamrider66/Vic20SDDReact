@@ -1,7 +1,8 @@
-import { Actions, TabNode } from 'flexlayout-react'
+import { Actions, DockLocation, TabNode } from 'flexlayout-react'
 import { describe, expect, it } from 'vitest'
 import {
   WORKSPACE_LAYOUT_STORAGE_KEY,
+  ADDABLE_WORKSPACE_PANEL_TYPES,
   loadWorkspaceModel,
   resetWorkspaceModel,
   saveWorkspaceModel,
@@ -47,5 +48,33 @@ describe('workspace layout persistence', () => {
     expect(storage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY)).toBeNull()
     expect(reset.getNodeById('registers-primary')).toBeDefined()
     expect(reset.getNodeById('character-primary')).toBeDefined()
+  })
+
+  it('enforces the VIC register panel as a non-closeable singleton', () => {
+    const storage = new MemoryStorage()
+    const model = loadWorkspaceModel(storage)
+    const registerNode = model.getNodeById('registers-primary')
+
+    expect(registerNode).toBeInstanceOf(TabNode)
+    expect((registerNode as TabNode).isEnableClose()).toBe(false)
+    expect(ADDABLE_WORKSPACE_PANEL_TYPES).not.toContain('registers')
+
+    model.doAction(Actions.addTab(
+      {
+        type: 'tab',
+        id: 'registers-duplicate',
+        name: 'Duplicate registers',
+        component: 'registers',
+        enableClose: false,
+      },
+      'tools-tabset',
+      DockLocation.CENTER,
+      -1,
+    ))
+    saveWorkspaceModel(storage, model)
+
+    const restored = loadWorkspaceModel(storage)
+    expect(restored.getNodeById('registers-primary')).toBeDefined()
+    expect(restored.getNodeById('registers-duplicate')).toBeUndefined()
   })
 })
