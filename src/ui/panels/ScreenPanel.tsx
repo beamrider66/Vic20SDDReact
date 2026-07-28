@@ -328,7 +328,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           >
             −
           </button>
-          <output>{zoom}×</output>
           <button
             type="button"
             aria-label="Zoom in"
@@ -337,6 +336,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           >
             +
           </button>
+          <output>{zoom}×</output>
         </div>
         <label className="screen-toggle-control">
           <input

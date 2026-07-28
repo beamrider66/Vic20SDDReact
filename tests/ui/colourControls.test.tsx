@@ -58,6 +58,9 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-label="Active screen"')
     expect(markup).toContain('aria-label="Zoom out"')
     expect(markup).toContain('aria-label="Zoom in"')
+    expect(markup.indexOf('aria-label="Zoom in"')).toBeLessThan(
+      markup.indexOf('<output>1×</output>'),
+    )
     expect(markup).toContain('aria-label="Show screen grid"')
     expect(markup).toContain('checked=""')
     expect(markup).toContain('screen-grid-overlay')
