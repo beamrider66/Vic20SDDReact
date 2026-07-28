@@ -71,6 +71,7 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('screen-grid-overlay')
     expect(markup).toContain('>Select<')
     expect(markup).toContain('No selection')
+    expect(markup).not.toContain('Paint character')
     expect(markup).toContain('aria-label="Screen selection clipboard"')
     expect(markup).toContain('aria-label="Paste special"')
     expect(markup).toContain('paste-special-control')

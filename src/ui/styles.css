@@ -613,20 +613,6 @@ select {
   background: #202635;
 }
 
-.active-character {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  color: #9ea9be;
-  font-size: 0.75rem;
-}
-
-.active-character strong {
-  min-width: 2.5rem;
-  color: #ffffff;
-  font-size: 1rem;
-}
-
 .mode-buttons {
   display: flex;
 }

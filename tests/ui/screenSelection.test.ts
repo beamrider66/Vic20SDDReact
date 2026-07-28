@@ -32,6 +32,12 @@ describe('Screen selection', () => {
       focusRow: 4,
       focusColumn: 9,
     })).toBe('R 2–4 · C 5–9 · 5×3')
+    expect(describeScreenSelection({
+      anchorRow: 2,
+      anchorColumn: 5,
+      focusRow: 4,
+      focusColumn: 9,
+    }, 32)).toBe('R 2–4 · C 5–9 · 5×3 [32]')
   })
 
   it('enumerates every cell in a reversed rectangular drag', () => {

@@ -41,7 +41,10 @@ export function normalizeScreenSelection(
   }
 }
 
-export function describeScreenSelection(selection: ScreenSelection): string {
+export function describeScreenSelection(
+  selection: ScreenSelection,
+  focusCharacter?: number,
+): string {
   const bounds = normalizeScreenSelection(selection)
   const rows = bounds.firstRow === bounds.lastRow
     ? `R ${bounds.firstRow}`
@@ -49,7 +52,8 @@ export function describeScreenSelection(selection: ScreenSelection): string {
   const columns = bounds.firstColumn === bounds.lastColumn
     ? `C ${bounds.firstColumn}`
     : `C ${bounds.firstColumn}–${bounds.lastColumn}`
-  return `${rows} · ${columns} · ${bounds.columnCount}×${bounds.rowCount}`
+  const range = `${rows} · ${columns} · ${bounds.columnCount}×${bounds.rowCount}`
+  return focusCharacter === undefined ? range : `${range} [${focusCharacter}]`
 }
 
 export function screenSelectionCellIndices(

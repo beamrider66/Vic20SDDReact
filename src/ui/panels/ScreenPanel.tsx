@@ -64,6 +64,11 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const [clipboard, setClipboard] = useState<ScreenClipboard | undefined>(undefined)
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
+  const focusedScreenCharacter = selection === undefined || activeScreen === undefined
+    ? undefined
+    : activeScreen.characterRam[
+        selection.anchorRow * project.target.columns + selection.anchorColumn
+      ]
   const viewport = clampScreenViewport(
     {
       column: viewportColumn,
@@ -489,7 +494,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           <output className="selection-range" aria-live="polite">
             {selection === undefined
               ? 'No selection'
-              : describeScreenSelection(selection)}
+              : describeScreenSelection(selection, focusedScreenCharacter)}
           </output>
         </div>
         <div className="screen-toolbar-row">
@@ -546,13 +551,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
                 Colors
               </button>
             </div>
-          </div>
-          <div
-            className="active-character"
-            title="Selected in the Character Editor tool window"
-          >
-            <span>Paint character</span>
-            <strong>{tools.characterIndex}</strong>
           </div>
           <label className="screen-toggle-control">
             <input
