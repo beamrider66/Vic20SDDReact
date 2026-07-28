@@ -9,6 +9,7 @@ import {
   createPasteSelectionCommands,
   type ScreenClipboard,
 } from '../../src/ui/screen/clipboard'
+import { ALL_SCREEN_AFFECTS } from '../../src/ui/screen/affects'
 
 const selection = {
   anchorRow: 1,
@@ -65,7 +66,7 @@ describe('Screen clipboard', () => {
     }
     expect(createPasteSelectionCommands(
       clipboard,
-      'all',
+      ALL_SCREEN_AFFECTS,
       'screen-0',
       3,
       2,
@@ -80,7 +81,7 @@ describe('Screen clipboard', () => {
     }])
   })
 
-  it('creates property-only MC and Colours paste commands', () => {
+  it('creates property-filtered MC and Colour paste commands', () => {
     const clipboard: ScreenClipboard = {
       columns: 1,
       rows: 1,
@@ -93,7 +94,9 @@ describe('Screen clipboard', () => {
       focusColumn: 0,
     }
     expect(createPasteSelectionCommands(
-      clipboard, 'mc', 'screen-0', 2, 2, destination,
+      clipboard,
+      { character: false, characterColour: false, multicolour: true },
+      'screen-0', 2, 2, destination,
     )[0]).toEqual({
       type: 'screen/set-cell',
       screenId: 'screen-0',
@@ -101,7 +104,9 @@ describe('Screen clipboard', () => {
       multicolour: true,
     })
     expect(createPasteSelectionCommands(
-      clipboard, 'colours', 'screen-0', 2, 2, destination,
+      clipboard,
+      { character: false, characterColour: true, multicolour: false },
+      'screen-0', 2, 2, destination,
     )[0]).toEqual({
       type: 'screen/set-cell',
       screenId: 'screen-0',
@@ -121,20 +126,20 @@ describe('Screen clipboard', () => {
         rows: 1,
         cells: [{ character: 7, characterColour: 6, multicolour: false }],
       },
-      'colours',
+      { character: false, characterColour: true, multicolour: false },
       'screen-0',
       1,
       1,
       { anchorRow: 0, anchorColumn: 0, focusRow: 0, focusColumn: 0 },
     )
 
-    history.execute('Paste Colors to 1 screen cells', {
+    history.execute('Paste Colour to 1 screen cells', {
       type: 'project/batch',
       commands,
     })
     expect(history.project.screens[0]!.characterRam[0]).toBe(45)
     expect(history.project.screens[0]!.colourRam[0]).toBe(14)
-    expect(history.status.undoLabel).toBe('Paste Colors to 1 screen cells')
+    expect(history.status.undoLabel).toBe('Paste Colour to 1 screen cells')
 
     history.undo()
     expect(history.project.screens[0]!.characterRam[0]).toBe(45)

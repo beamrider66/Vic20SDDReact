@@ -325,15 +325,23 @@ export function CharacterPanel({
                 }}
               />
             </label>
-            <label className="checkbox-control">
+            <label className="checkbox-control character-mc-control">
               <input
+                className="character-mc-input"
                 type="checkbox"
                 checked={multicolour}
                 onChange={(event) =>
                   changeMulticolour(event.currentTarget.checked)
                 }
               />
-              <span>Multicolour</span>
+              <span
+                className={`character-mc-swatch${multicolour ? ' checked' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="character-mc-label">
+                <span className="character-mc-label-primary">MC</span>
+                <span className="character-mc-label-detail">(Multicolor)</span>
+              </span>
             </label>
             <PixelSourcePicker
               mode={mode}

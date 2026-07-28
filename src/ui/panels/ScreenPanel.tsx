@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -32,8 +33,15 @@ import {
   createPasteSelectionCommands,
   type ScreenClipboard,
   type ScreenClipboardSource,
-  type ScreenPasteMode,
 } from '../screen/clipboard'
+import {
+  ALL_SCREEN_AFFECTS,
+  describeScreenAffects,
+  screenAttributesForAffects,
+  toggleScreenAffect,
+  type ScreenAffects,
+} from '../screen/affects'
+import { ScreenAffectsMenu } from '../screen/ScreenAffectsMenu'
 import {
   describeScreenSelection,
   dragScreenSelectionToPointer,
@@ -72,6 +80,7 @@ interface ScreenPaintStroke {
   readonly characterColour: number
   readonly multicolour: boolean
   readonly erase: boolean
+  readonly affects: ScreenAffects
   readonly origin: ScreenStrokePoint
   readonly cells: Map<number, SetScreenCellCommand>
   lastCell?: ScreenStrokePoint
@@ -120,6 +129,13 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     ReadonlyMap<number, ScreenCellOverride>
   >(() => new Map())
   const [clipboard, setClipboard] = useState<ScreenClipboard | undefined>(undefined)
+  const [affects, setAffects] = useState<ScreenAffects>(ALL_SCREEN_AFFECTS)
+  const [affectsMenu, setAffectsMenu] = useState<{
+    readonly ownerDocument: Document
+    readonly x: number
+    readonly y: number
+  }>()
+  const closeAffectsMenu = useCallback(() => setAffectsMenu(undefined), [])
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
   const focusedScreenCharacter = selection === undefined || activeScreen === undefined
@@ -271,6 +287,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     paintStrokeRef.current = undefined
     setPaintPreview(new Map())
     setClipboard(undefined)
+    setAffectsMenu(undefined)
   }, [
     activeScreenIndex,
     documentEpoch,
@@ -282,6 +299,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     setScreenIndex(0)
     setViewportColumn(0)
     setViewportRow(0)
+    setAffects(ALL_SCREEN_AFFECTS)
   }, [documentEpoch])
 
   useEffect(() => {
@@ -388,11 +406,15 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       tools.characterIndex,
       tools.characterColour,
       tools.multicolour,
+      affects,
     )
-    session.execute(`Fill ${selectedCellIndices.length} screen cells`, {
-      type: 'project/batch',
-      commands,
-    })
+    session.execute(
+      `Fill ${describeScreenAffects(affects)} on ${selectedCellIndices.length} screen cells`,
+      {
+        type: 'project/batch',
+        commands,
+      },
+    )
   }
 
   const copySelectionToClipboard = (): ScreenClipboard | undefined => {
@@ -428,7 +450,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     tools.setMulticolour(false)
   }
 
-  const pasteClipboard = (mode: ScreenPasteMode) => {
+  const pasteClipboard = () => {
     if (
       clipboard === undefined ||
       selection === undefined ||
@@ -438,7 +460,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     }
     const commands = createPasteSelectionCommands(
       clipboard,
-      mode,
+      affects,
       activeScreen.id,
       project.target.columns,
       project.target.rows,
@@ -447,11 +469,13 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     if (commands.length === 0) {
       return
     }
-    const modeLabel = mode === 'all' ? 'All' : mode === 'mc' ? 'MC' : 'Colors'
-    session.execute(`Paste ${modeLabel} to ${commands.length} screen cells`, {
-      type: 'project/batch',
-      commands,
-    })
+    session.execute(
+      `Paste ${describeScreenAffects(affects)} to ${commands.length} screen cells`,
+      {
+        type: 'project/batch',
+        commands,
+      },
+    )
     const destination = normalizeScreenSelection(selection)
     setSelection({
       anchorRow: destination.firstRow,
@@ -478,7 +502,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         break
       case 'v':
         event.preventDefault()
-        pasteClipboard('all')
+        pasteClipboard()
         break
     }
   }
@@ -521,13 +545,13 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           type: 'screen/set-cell',
           screenId: stroke.screenId,
           cellIndex: paintedCell.index,
-          character: stroke.character,
           ...(stroke.erase
-            ? {}
-            : {
+            ? { character: stroke.character }
+            : screenAttributesForAffects(stroke.affects, {
+                character: stroke.character,
                 characterColour: stroke.characterColour,
                 multicolour: stroke.multicolour,
-              }),
+              })),
         })
         changed = true
       }
@@ -538,13 +562,13 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         [...stroke.cells.keys()].map((cellIndex) => [
           cellIndex,
           {
-            character: stroke.character,
             ...(stroke.erase
-              ? {}
-              : {
+              ? { character: stroke.character }
+              : screenAttributesForAffects(stroke.affects, {
+                  character: stroke.character,
                   characterColour: stroke.characterColour,
                   multicolour: stroke.multicolour,
-                }),
+                })),
           },
         ]),
       ))
@@ -560,7 +584,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     setPaintPreview(new Map())
     if (stroke.cells.size > 0) {
       session.execute(
-        `${stroke.erase ? 'Erase' : 'Paint'} ${stroke.screenName} stroke (${stroke.cells.size} cells)`,
+        `${stroke.erase ? 'Erase' : `Paint ${describeScreenAffects(stroke.affects)}`} ${stroke.screenName} stroke (${stroke.cells.size} cells)`,
         {
           type: 'project/batch',
           commands: [...stroke.cells.values()],
@@ -629,6 +653,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       characterColour: tools.characterColour,
       multicolour: tools.multicolour,
       erase,
+      affects,
       origin: { row: cell.row, column: cell.column },
       cells: new Map(),
       axis: undefined,
@@ -830,24 +855,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             />
             <span>Grid</span>
           </label>
-          <div className="mode-buttons" aria-label="Screen interaction mode">
-            <button
-              type="button"
-              className={interactionMode === 'select' ? 'selected' : undefined}
-              aria-pressed={interactionMode === 'select'}
-              onClick={() => changeInteractionMode('select')}
-            >
-              Select
-            </button>
-            <button
-              type="button"
-              className={interactionMode === 'draw' ? 'selected' : undefined}
-              aria-pressed={interactionMode === 'draw'}
-              onClick={() => changeInteractionMode('draw')}
-            >
-              Draw
-            </button>
-          </div>
           <output className="selection-range" aria-live="polite">
             {selectionDragPreview !== undefined
               ? `${selectionDragPreview.copy ? 'Copy' : 'Move'} to ${
@@ -861,8 +868,26 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         <div className="screen-toolbar-row">
           <div
             className="screen-clipboard-controls"
-            aria-label="Screen selection clipboard"
+            aria-label="Screen tools and selection actions"
           >
+            <div className="mode-buttons" aria-label="Screen interaction mode">
+              <button
+                type="button"
+                className={interactionMode === 'select' ? 'selected' : undefined}
+                aria-pressed={interactionMode === 'select'}
+                onClick={() => changeInteractionMode('select')}
+              >
+                Select
+              </button>
+              <button
+                type="button"
+                className={interactionMode === 'draw' ? 'selected' : undefined}
+                aria-pressed={interactionMode === 'draw'}
+                onClick={() => changeInteractionMode('draw')}
+              >
+                Draw
+              </button>
+            </div>
             <button
               type="button"
               disabled={selection === undefined}
@@ -880,36 +905,19 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               Copy
             </button>
             <div
-              className="paste-special-control"
-              aria-label="Paste special"
+              className="paste-control"
+              aria-label="Paste selection"
               title={clipboard === undefined
                 ? 'Copy or cut a selection first'
                 : `${clipboard.columns}×${clipboard.rows} screen cells`}
             >
-              <span>Paste</span>
               <button
                 type="button"
                 disabled={selection === undefined || clipboard === undefined}
-                title="Paste character, CHAR colour, and MC (Ctrl+V)"
-                onClick={() => pasteClipboard('all')}
+                title={`Paste using Affects: ${describeScreenAffects(affects)} (Ctrl+V)`}
+                onClick={pasteClipboard}
               >
-                All
-              </button>
-              <button
-                type="button"
-                disabled={selection === undefined || clipboard === undefined}
-                title="Paste only the MC designation"
-                onClick={() => pasteClipboard('mc')}
-              >
-                MC
-              </button>
-              <button
-                type="button"
-                disabled={selection === undefined || clipboard === undefined}
-                title="Paste only CHAR colour"
-                onClick={() => pasteClipboard('colours')}
-              >
-                Colors
+                Paste
               </button>
             </div>
             <button
@@ -919,6 +927,28 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               onClick={fillSelection}
             >
               Fill
+            </button>
+            <button
+              className="screen-affects-trigger"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={affectsMenu !== undefined}
+              title="Choose which attributes Draw, Paste, and Fill change"
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                if (affectsMenu !== undefined) {
+                  setAffectsMenu(undefined)
+                  return
+                }
+                const bounds = event.currentTarget.getBoundingClientRect()
+                setAffectsMenu({
+                  ownerDocument: event.currentTarget.ownerDocument,
+                  x: bounds.left,
+                  y: bounds.bottom + 4,
+                })
+              }}
+            >
+              Affects: {describeScreenAffects(affects)}
             </button>
           </div>
           <label className="screen-toggle-control">
@@ -1041,9 +1071,9 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         the focus character read into synced Character tools. Drag a selected
         range to move it; hold Ctrl/Cmd or Option/Alt while dragging to copy it.
         Draw paints a continuous stroke with the character, CHAR colour, and MC
-        designation as one undoable hardware transaction. Right-drag erases with
-        character 32. Hold Ctrl/Cmd to lock the stroke horizontally or vertically
-        from its starting cell.
+        attributes enabled by Affects as one undoable hardware transaction.
+        Right-drag erases with character 32. Hold Ctrl/Cmd to lock the stroke
+        horizontally or vertically from its starting cell.
       </p>
 
       <details className="viewport-disclosure">
@@ -1095,6 +1125,18 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           </label>
         </fieldset>
       </details>
+      {affectsMenu === undefined ? null : (
+        <ScreenAffectsMenu
+          ownerDocument={affectsMenu.ownerDocument}
+          x={affectsMenu.x}
+          y={affectsMenu.y}
+          affects={affects}
+          onToggle={(affect) =>
+            setAffects((current) => toggleScreenAffect(current, affect))
+          }
+          onClose={closeAffectsMenu}
+        />
+      )}
     </section>
   )
 }

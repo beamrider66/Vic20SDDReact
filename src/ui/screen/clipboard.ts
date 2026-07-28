@@ -6,8 +6,11 @@ import {
   screenSelectionCellIndices,
   type ScreenSelection,
 } from './selection'
-
-export type ScreenPasteMode = 'all' | 'mc' | 'colours'
+import {
+  ALL_SCREEN_AFFECTS,
+  screenAttributesForAffects,
+  type ScreenAffects,
+} from './affects'
 
 export interface ScreenClipboardCell {
   readonly character: number
@@ -70,7 +73,7 @@ export function createCutSelectionCommands(
 
 export function createPasteSelectionCommands(
   clipboard: ScreenClipboard,
-  mode: ScreenPasteMode,
+  affects: ScreenAffects,
   screenId: string,
   screenColumns: number,
   screenRows: number,
@@ -97,13 +100,7 @@ export function createPasteSelectionCommands(
         type: 'screen/set-cell',
         screenId,
         cellIndex: targetRow * screenColumns + targetColumn,
-        ...(mode === 'all' ? { character: cell.character } : {}),
-        ...(mode === 'all' || mode === 'colours'
-          ? { characterColour: cell.characterColour }
-          : {}),
-        ...(mode === 'all' || mode === 'mc'
-          ? { multicolour: cell.multicolour }
-          : {}),
+        ...screenAttributesForAffects(affects, cell),
       })
     }
   }
@@ -138,7 +135,7 @@ export function createDropSelectionCommands(
   )
   const pasteCommands = createPasteSelectionCommands(
     clipboard,
-    'all',
+    ALL_SCREEN_AFFECTS,
     screenId,
     screenColumns,
     screenRows,

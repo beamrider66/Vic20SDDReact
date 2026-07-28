@@ -339,6 +339,71 @@ select {
   min-height: auto;
 }
 
+.character-command-row > label.character-mc-control {
+  position: relative;
+  justify-content: flex-start;
+  padding: 0.35rem 0.6rem;
+  border-color: #465066;
+  color: #dce2ef;
+  background: #242b38;
+  cursor: pointer;
+}
+
+.character-mc-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.character-mc-swatch {
+  position: relative;
+  flex: 0 0 1rem;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 0.2rem;
+  background: #fff;
+}
+
+.character-mc-swatch.checked {
+  border-color: #8aa4ec;
+  background: #35466f;
+}
+
+.character-mc-swatch.checked::after {
+  position: absolute;
+  top: 0.05rem;
+  left: 0.28rem;
+  width: 0.28rem;
+  height: 0.55rem;
+  border: solid #fff;
+  border-width: 0 0.13rem 0.13rem 0;
+  content: '';
+  transform: rotate(45deg);
+}
+
+.character-mc-input:focus-visible + .character-mc-swatch {
+  outline: 2px solid #9bb1ef;
+  outline-offset: 2px;
+}
+
+.character-mc-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.character-mc-label-primary {
+  font-size: 1rem;
+}
+
+.character-mc-label-detail {
+  color: #aeb7ca;
+  font-size: 0.75rem;
+}
+
 .character-command-row > label input[type="number"] {
   width: 4rem;
   min-height: 1.65rem;
@@ -743,7 +808,9 @@ select {
   font-size: 0.75rem;
 }
 
-.screen-clipboard-controls > button {
+.screen-clipboard-controls > button,
+.paste-control button,
+.mode-buttons button {
   min-height: 2rem;
   padding: 0.3rem 0.6rem;
   border: 1px solid #4a5670;
@@ -753,41 +820,101 @@ select {
   cursor: pointer;
 }
 
-.paste-special-control {
-  display: flex;
-  min-height: 2rem;
-  align-items: stretch;
-  overflow: hidden;
-  border: 1px solid #4a5670;
-  border-radius: 999px;
-  background: #252c39;
-}
-
-.paste-special-control > span {
-  display: flex;
-  align-items: center;
-  padding: 0.3rem 0.65rem;
-  color: #aeb7ca;
-}
-
-.paste-special-control button {
-  padding: 0.3rem 0.65rem;
-  border: 0;
-  border-left: 1px solid #4a5670;
-  color: #cbd3e4;
-  background: transparent;
-  cursor: pointer;
-}
-
-.paste-special-control button:not(:disabled):hover {
-  color: #ffffff;
-  background: #35466f;
+.paste-control {
+  display: contents;
 }
 
 .screen-clipboard-controls button:disabled,
 .mode-buttons button:disabled {
   cursor: default;
   opacity: 0.4;
+}
+
+.screen-affects-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+
+.screen-affects-trigger::after {
+  width: 0;
+  height: 0;
+  border-top: 0.3rem solid currentcolor;
+  border-right: 0.25rem solid transparent;
+  border-left: 0.25rem solid transparent;
+  content: '';
+}
+
+.screen-affects-trigger:hover,
+.screen-affects-trigger[aria-expanded="true"] {
+  border-color: #8ca7eb;
+  color: #ffffff;
+  background: #30436e;
+}
+
+.screen-affects-menu {
+  position: fixed;
+  z-index: 10000;
+  display: grid;
+  width: min(13rem, calc(100vw - 1rem));
+  gap: 0.3rem;
+  padding: 0.55rem;
+  border: 1px solid #596784;
+  border-radius: 0.55rem;
+  color: #eef2ff;
+  background: #171c27;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
+}
+
+.screen-affects-heading {
+  margin-bottom: 0.1rem;
+  color: #dce5f7;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.screen-affects-menu button {
+  display: grid;
+  min-height: 1.9rem;
+  grid-template-columns: 1rem 1fr;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #46516a;
+  border-radius: 0.3rem;
+  color: #e8edfa;
+  background: #252d3d;
+  font-size: 0.7rem;
+  text-align: left;
+}
+
+.screen-affects-menu button[aria-checked="true"] {
+  border-color: #7089c7;
+  background: #30436e;
+}
+
+.screen-affects-menu button > span {
+  width: 0.7rem;
+  height: 0.4rem;
+  border-bottom: 2px solid transparent;
+  border-left: 2px solid transparent;
+  transform: rotate(-45deg);
+}
+
+.screen-affects-menu button > span.checked {
+  border-color: #ffffff;
+}
+
+.screen-affects-menu button:hover:not(:disabled),
+.screen-affects-menu button:focus-visible {
+  border-color: #9bb2f3;
+  background: #3a4e78;
+}
+
+.screen-affects-menu button:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
 }
 
 .viewport-controls label {
@@ -808,24 +935,7 @@ select {
 }
 
 .mode-buttons {
-  display: flex;
-}
-
-.mode-buttons button {
-  min-height: 2rem;
-  padding: 0.3rem 0.6rem;
-  border: 1px solid #4a5670;
-  color: #cbd3e4;
-  background: #252c39;
-  cursor: pointer;
-}
-
-.mode-buttons button:first-child {
-  border-radius: 0.35rem 0 0 0.35rem;
-}
-
-.mode-buttons button:last-child {
-  border-radius: 0 0.35rem 0.35rem 0;
+  display: contents;
 }
 
 .mode-buttons button.selected {

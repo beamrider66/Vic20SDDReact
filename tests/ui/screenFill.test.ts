@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFillSelectionCommands } from '../../src/ui/screen/fill'
+import { ALL_SCREEN_AFFECTS } from '../../src/ui/screen/affects'
 
 describe('screen selection fill', () => {
   it('fills every selected cell with all active hardware attributes', () => {
@@ -9,6 +10,7 @@ describe('screen selection fill', () => {
       65,
       6,
       true,
+      ALL_SCREEN_AFFECTS,
     )).toEqual([
       {
         type: 'screen/set-cell',
@@ -35,5 +37,22 @@ describe('screen selection fill', () => {
         multicolour: true,
       },
     ])
+  })
+
+  it('omits attributes disabled by Affects', () => {
+    expect(createFillSelectionCommands(
+      'screen-0',
+      [2],
+      65,
+      6,
+      true,
+      { character: true, characterColour: false, multicolour: true },
+    )).toEqual([{
+      type: 'screen/set-cell',
+      screenId: 'screen-0',
+      cellIndex: 2,
+      character: 65,
+      multicolour: true,
+    }])
   })
 })

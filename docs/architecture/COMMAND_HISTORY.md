@@ -47,10 +47,12 @@ step even if they touch many arrays and registers.
 
 The Screen clipboard stores a normalized rectangular snapshot outside project
 state. Cut clears character, CHAR colour, and MC together in one batch. Paste
-All restores all three fields; Paste MC and Paste Colors emit partial cell
-commands, so properties excluded by the chosen paste mode remain untouched.
-Fill emits one complete cell command per selected index using the active
-character, CHAR colour, and MC tool values, grouped into one history entry.
+emits only the Character, Colour, and MC (Multicolor) state properties enabled by the
+Screen pane's transient Affects mask. Fill applies that same mask to active tool
+values, and Draw snapshots it at stroke start. Every destination property that
+is suppressed remains untouched, while the generated commands are grouped into
+one history entry. Right-button erase is an explicit character-32 operation and
+bypasses the mask without changing colour RAM.
 Destination rectangles are clipped safely at the logical screen boundary.
 Dragging a selected range snapshots the same three fields before creating its
 batch. Move clears the source then writes that snapshot; modifier-copy only
@@ -64,9 +66,9 @@ command. Whole-character operations calculate replacement bytes and commit them
 through one validated command, so each operation is one undo step.
 
 The Screen canvas follows the same transaction rule. It collects distinct cells,
-interpolates gaps between pointer events, previews the selected character, CHAR
-colour, and MC value locally, then commits one batch on release. Ctrl/Cmd fixes
-the stroke to the horizontal or vertical axis established by its first movement.
+interpolates gaps between pointer events, previews only the active values enabled
+by Affects, then commits one batch on release. Ctrl/Cmd fixes the stroke to the
+horizontal or vertical axis established by its first movement.
 
 Bulk Character Rows operations build one batch from the selected slots. Smart
 Paste relocates references from copied source slots to their consecutive paste

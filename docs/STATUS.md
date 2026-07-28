@@ -168,9 +168,10 @@ hardware-profile boundary.
   and a mixed CHAR value; choosing either applies it to every selected cell as
   one undoable batch while preserving the other cell properties. MC is placed
   immediately before CHAR colour.
-- Added Fill immediately after the Screen Paste palette. It writes the active
-  character, CHAR colour, and MC designation to every selected cell as one
-  global undo transaction and is disabled without an active selection.
+- Returned Screen Paste to one button and added Fill beside it. A compact
+  `Affects: All` dropdown controls which combination of Character, Colour, and
+  MC (Multicolor) state Draw, Paste, and Fill write. At least one attribute remains
+  enabled; suppressed attributes retain each destination cell's existing value.
 - Kept the Screen caption but reduced its dropdown options to screen numbers.
 - Made the rendered Screen fill its document pane at 1× while preserving aspect
   ratio; higher zoom steps expand from the fitted width for scrolling.
@@ -180,8 +181,10 @@ hardware-profile boundary.
   direction, highlight the selected cells, report row/column bounds and size,
   and synchronize the anchor cell with Character tools.
 - Ported internal rectangular Screen Cut and Copy plus clipped destination
-  Paste All, Paste MC, and Paste Colors. Cut and paste operations enter shared
-  history as one transaction; canvas shortcuts provide Ctrl/Cmd+C, X, and V.
+  Paste. The persistent Affects mask supplies all former paste-special
+  combinations and also governs Draw and Fill. Cut and paste operations enter
+  shared history as one transaction; canvas shortcuts provide Ctrl/Cmd+C, X,
+  and V.
 - Added Screen selection drag-and-drop: dragging inside the selected rectangle
   moves it, while Ctrl/Cmd or Option/Alt copies it. The complete range is clamped
   on-screen, overlap is snapshot-safe, and each drop is one global undo step.
@@ -195,6 +198,8 @@ hardware-profile boundary.
   cell cursor.
 - Split the Screen command surface into two compact rows to keep clipboard and
   cell-attribute controls visible without a long single-row scroll.
+- Moved Select and Draw immediately before Cut on the second Screen toolbar row
+  and gave them the same individual rounded-button styling as the actions.
 - Ported the legacy Screen diagnostic views: Normal output, a solid per-cell
   CHAR colour map, and crossed-box MC-state markers driven by colour RAM.
 - Kept the initially clicked cell as the focused character during rectangle
@@ -216,7 +221,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           119 tests pass
+npm.cmd test           123 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
