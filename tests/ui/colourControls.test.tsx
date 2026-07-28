@@ -163,6 +163,8 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('>Copy<')
     expect(markup).toContain('>All<')
     expect(markup).toContain('>Colors<')
+    expect(markup).toContain('>Fill<')
+    expect(markup.indexOf('>Colors<')).toBeLessThan(markup.indexOf('>Fill<'))
     expect(markup).not.toContain('>Pick<')
     expect(markup).toContain('aria-label="Screen cell CHAR colour"')
     expect(markup).toContain('aria-label="Screen cell multicolour"')

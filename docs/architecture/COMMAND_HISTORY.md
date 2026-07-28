@@ -49,6 +49,8 @@ The Screen clipboard stores a normalized rectangular snapshot outside project
 state. Cut clears character, CHAR colour, and MC together in one batch. Paste
 All restores all three fields; Paste MC and Paste Colors emit partial cell
 commands, so properties excluded by the chosen paste mode remain untouched.
+Fill emits one complete cell command per selected index using the active
+character, CHAR colour, and MC tool values, grouped into one history entry.
 Destination rectangles are clipped safely at the logical screen boundary.
 Dragging a selected range snapshots the same three fields before creating its
 batch. Move clears the source then writes that snapshot; modifier-copy only

@@ -52,6 +52,7 @@ import {
   type ScreenStrokePoint,
 } from '../screen/stroke'
 import { createScreenDrawCursor } from '../screen/cursor'
+import { createFillSelectionCommands } from '../screen/fill'
 
 interface ScreenSelectionDrag {
   readonly pointerId: number
@@ -374,6 +375,23 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         cellIndex,
         multicolour,
       })),
+    })
+  }
+
+  const fillSelection = () => {
+    if (selectedCellIndices.length === 0 || activeScreen === undefined) {
+      return
+    }
+    const commands = createFillSelectionCommands(
+      activeScreen.id,
+      selectedCellIndices,
+      tools.characterIndex,
+      tools.characterColour,
+      tools.multicolour,
+    )
+    session.execute(`Fill ${selectedCellIndices.length} screen cells`, {
+      type: 'project/batch',
+      commands,
     })
   }
 
@@ -894,6 +912,14 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
                 Colors
               </button>
             </div>
+            <button
+              type="button"
+              disabled={selection === undefined}
+              title="Fill selection with the active character, CHAR colour, and MC designation"
+              onClick={fillSelection}
+            >
+              Fill
+            </button>
           </div>
           <label className="screen-toggle-control">
             <input

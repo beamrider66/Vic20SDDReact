@@ -168,6 +168,9 @@ hardware-profile boundary.
   and a mixed CHAR value; choosing either applies it to every selected cell as
   one undoable batch while preserving the other cell properties. MC is placed
   immediately before CHAR colour.
+- Added Fill immediately after the Screen Paste palette. It writes the active
+  character, CHAR colour, and MC designation to every selected cell as one
+  global undo transaction and is disabled without an active selection.
 - Kept the Screen caption but reduced its dropdown options to screen numbers.
 - Made the rendered Screen fill its document pane at 1× while preserving aspect
   ratio; higher zoom steps expand from the fitted width for scrolling.
@@ -213,7 +216,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           118 tests pass
+npm.cmd test           119 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
