@@ -211,45 +211,59 @@ select {
   font-size: 0.72rem;
 }
 
-.character-editor-toolbar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+.character-command-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.55rem;
+  overflow-x: auto;
+  border: 1px solid #3d475d;
+  border-radius: 0.5rem;
+  background: #1b202b;
 }
 
-.character-editor-toolbar label {
-  display: grid;
-  gap: 0.35rem;
-  color: #aeb7ca;
-  font-size: 0.75rem;
-}
-
-.character-editor-toolbar input,
-.character-editor-toolbar select {
-  min-width: 0;
+.character-command-row > label {
+  display: flex;
   min-height: 2.25rem;
+  align-items: center;
+  flex: none;
+  gap: 0.4rem;
   padding: 0.35rem 0.5rem;
   border: 1px solid #4a5670;
   border-radius: 0.4rem;
+  color: #aeb7ca;
+  background: #202635;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.character-command-row > label input[type="checkbox"] {
+  min-height: auto;
+}
+
+.character-command-row > label input[type="number"] {
+  width: 4rem;
+  min-height: 1.65rem;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.3rem;
   color: #e7ebf3;
   background: #202635;
 }
 
-.character-editor-toolbar .checkbox-control {
-  display: flex;
-  min-height: 2.25rem;
-  flex-direction: row;
-  align-items: center;
-  align-self: end;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #4a5670;
-  border-radius: 0.4rem;
-  background: #202635;
+.character-command-row > .pixel-source-chooser {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
-.character-editor-toolbar .sync-control input {
-  min-height: auto;
+.character-command-row .paint-sources {
+  flex-wrap: nowrap;
 }
 
 .pixel-source-chooser {

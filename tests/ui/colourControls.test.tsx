@@ -6,6 +6,7 @@ import { EditorToolsProvider } from '../../src/state/EditorToolsContext'
 import { GlobalRegisterRuler } from '../../src/ui/GlobalRegisterRuler'
 import { PixelSourcePicker } from '../../src/ui/character/PixelSourcePicker'
 import { ScreenPanel } from '../../src/ui/panels/ScreenPanel'
+import { CharacterPanel } from '../../src/ui/panels/CharacterPanel'
 
 function renderWithProject(content: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -45,6 +46,20 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-pressed="true"')
     expect(markup).toContain('Border requires multicolour mode')
     expect(markup).toContain('AUX requires multicolour mode')
+  })
+
+  it('keeps Character attributes and pixel sources in one command row', () => {
+    const markup = renderWithProject(
+      <EditorToolsProvider>
+        <CharacterPanel instanceId="character-test" />
+      </EditorToolsProvider>,
+    )
+
+    expect(markup.match(/character-command-row/g)).toHaveLength(1)
+    expect(markup).toContain('>Sync to screen<')
+    expect(markup).toContain('>Character<')
+    expect(markup).toContain('>Multicolour<')
+    expect(markup).toContain('aria-label="Pixel colour source"')
   })
 
   it('uses a two-row Screen toolbar with stepper zoom and paste special', () => {

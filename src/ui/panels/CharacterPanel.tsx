@@ -72,7 +72,7 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
 
   return (
     <section className="workspace-panel character-panel" data-panel-instance={instanceId}>
-      <div className="character-editor-toolbar">
+      <div className="character-command-row">
         <label className="checkbox-control">
           <input
             type="checkbox"
@@ -106,15 +106,14 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
           />
           <span>Multicolour</span>
         </label>
+        <PixelSourcePicker
+          mode={mode}
+          selected={pixelSource}
+          characterColour={characterColour}
+          onChange={setPixelSource}
+          onCharacterColourChange={changeCharacterColour}
+        />
       </div>
-
-      <PixelSourcePicker
-        mode={mode}
-        selected={pixelSource}
-        characterColour={characterColour}
-        onChange={setPixelSource}
-        onCharacterColourChange={changeCharacterColour}
-      />
       {characterColour === project.registers.background && (
         <p className="colour-collision-warning" role="status">
           CHAR and BG are the same colour, so the character shapes are hidden.
