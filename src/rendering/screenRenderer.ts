@@ -108,6 +108,40 @@ function fillRectangle(
   }
 }
 
+function drawCrossedBox(
+  data: Uint8ClampedArray,
+  canvasWidth: number,
+  cellX: number,
+  cellY: number,
+  cellWidth: number,
+  cellHeight: number,
+  colour: RgbColour,
+): void {
+  const insetX = cellWidth > 2 ? 1 : 0
+  const insetY = cellHeight > 2 ? 1 : 0
+  const width = Math.max(1, cellWidth - insetX * 2)
+  const height = Math.max(1, cellHeight - insetY * 2)
+  const left = cellX + insetX
+  const top = cellY + insetY
+  const right = left + width - 1
+
+  writePixel(data, canvasWidth, left, top, width, colour)
+  if (height > 1) {
+    writePixel(data, canvasWidth, left, top + height - 1, width, colour)
+  }
+
+  for (let row = 0; row < height; row += 1) {
+    const y = top + row
+    writePixel(data, canvasWidth, left, y, 1, colour)
+    writePixel(data, canvasWidth, right, y, 1, colour)
+    const diagonalOffset = height === 1
+      ? 0
+      : Math.round((row * (width - 1)) / (height - 1))
+    writePixel(data, canvasWidth, left + diagonalOffset, y, 1, colour)
+    writePixel(data, canvasWidth, right - diagonalOffset, y, 1, colour)
+  }
+}
+
 export function drawScreenViewport(
   context: CanvasRenderingContext2D,
   project: ProjectSnapshot,
@@ -169,15 +203,13 @@ export function drawScreenViewport(
           BLACK_RGB,
         )
         if (colourCell.multicolour) {
-          const markerWidth = Math.min(4, width)
-          const markerHeight = Math.min(4, height)
-          fillRectangle(
+          drawCrossedBox(
             image.data,
             canvasWidth,
-            cellX + Math.min(2, width - markerWidth),
-            cellY + Math.min(2, height - markerHeight),
-            markerWidth,
-            markerHeight,
+            cellX,
+            cellY,
+            width,
+            height,
             WHITE_RGB,
           )
         }

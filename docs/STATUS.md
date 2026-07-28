@@ -113,7 +113,7 @@ hardware-profile boundary.
   direction, highlight the selected cells, report row/column bounds and size,
   and synchronize the anchor cell with Character tools.
 - Ported the legacy Screen diagnostic views: Normal output, a solid per-cell
-  CHAR colour map, and black/white MC-state markers driven by colour RAM.
+  CHAR colour map, and crossed-box MC-state markers driven by colour RAM.
 - Kept the initially clicked cell as the focused character during rectangle
   selection, marked it with a thicker outline, and retained the full Character
   palette for both single- and multi-cell selections.

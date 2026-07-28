@@ -113,7 +113,7 @@ describe('screen viewport renderer', () => {
     expect(pixelAt(image, 7, 7)).toEqual([26, 52, 255, 255])
   })
 
-  it('renders the legacy MC-state marker only for multicolour cells', () => {
+  it('renders a crossed box only for multicolour cells in MC-state view', () => {
     const project = createDefaultProject({ columns: 2, rows: 1 })
     project.screens[0]!.colourRam[0] = 1
     project.screens[0]!.colourRam[1] = 9
@@ -130,8 +130,11 @@ describe('screen viewport renderer', () => {
     const image = recorder.rendered()!
     expect(pixelAt(image, 3, 3)).toEqual([0, 0, 0, 255])
     expect(pixelAt(image, 8, 0)).toEqual([0, 0, 0, 255])
+    expect(pixelAt(image, 9, 1)).toEqual([255, 255, 255, 255])
     expect(pixelAt(image, 10, 2)).toEqual([255, 255, 255, 255])
+    expect(pixelAt(image, 12, 2)).toEqual([0, 0, 0, 255])
     expect(pixelAt(image, 13, 5)).toEqual([255, 255, 255, 255])
-    expect(pixelAt(image, 14, 6)).toEqual([0, 0, 0, 255])
+    expect(pixelAt(image, 14, 6)).toEqual([255, 255, 255, 255])
+    expect(pixelAt(image, 15, 7)).toEqual([0, 0, 0, 255])
   })
 })
