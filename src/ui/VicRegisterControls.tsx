@@ -16,28 +16,33 @@ function RegisterSelect({
 }) {
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
+  const hardware = getHardwareProfile(project.target.hardware)
   const value = project.registers[register]
+  const colour = hardware.palette[project.target.videoStandard][value] ?? '#000000'
 
   return (
     <label>
       <span>{label}</span>
-      <select
-        value={value}
-        onChange={(event) => {
-          const nextValue = Number(event.currentTarget.value)
-          session.execute(`Set ${label} colour`, {
-            type: 'register/set-colour',
-            register,
-            value: nextValue,
-          })
-        }}
-      >
-        {Array.from({ length: maximum + 1 }, (_, colour) => (
-          <option key={colour} value={colour}>
-            {colour}
-          </option>
-        ))}
-      </select>
+      <div className="register-select-row">
+        <span className="register-swatch" style={{ backgroundColor: colour }} />
+        <select
+          value={value}
+          onChange={(event) => {
+            const nextValue = Number(event.currentTarget.value)
+            session.execute(`Set ${label} colour`, {
+              type: 'register/set-colour',
+              register,
+              value: nextValue,
+            })
+          }}
+        >
+          {Array.from({ length: maximum + 1 }, (_, colourIndex) => (
+            <option key={colourIndex} value={colourIndex}>
+              {colourIndex}
+            </option>
+          ))}
+        </select>
+      </div>
     </label>
   )
 }

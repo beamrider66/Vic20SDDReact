@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
+import { decodeColourCell } from '../../domain/colour'
 import { getHardwareProfile } from '../../hardware'
 import {
   clampScreenViewport,
@@ -19,11 +20,13 @@ import {
 } from '../../state/ProjectSessionContext'
 import { HistoryControls } from '../HistoryControls'
 import { VicRegisterControls } from '../VicRegisterControls'
+import { useEditorTools } from '../../state/EditorToolsContext'
 
 export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
+  const tools = useEditorTools()
   const hardware = getHardwareProfile(project.target.hardware)
   const [screenIndex, setScreenIndex] = useState(0)
   const [viewportColumn, setViewportColumn] = useState(0)
@@ -34,10 +37,9 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const [viewportRows, setViewportRows] = useState(
     Math.min(hardware.defaultScreen.rows, project.target.rows),
   )
-  const [paintCharacter, setPaintCharacter] = useState(0)
-  const [paintColour, setPaintColour] = useState(1)
-  const [paintMulticolour, setPaintMulticolour] = useState(false)
   const [zoom, setZoom] = useState(2)
+  const [showGrid, setShowGrid] = useState(true)
+  const [interactionMode, setInteractionMode] = useState<'draw' | 'pick'>('draw')
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
   const viewport = clampScreenViewport(
@@ -82,7 +84,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     viewport.rows,
   ])
 
-  const paintCell = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+  const handleCell = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget
     const bounds = canvas.getBoundingClientRect()
     const x = (event.clientX - bounds.left) * (canvas.width / bounds.width)
@@ -98,13 +100,23 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     if (cell === undefined || activeScreen === undefined) {
       return
     }
+    if (interactionMode === 'pick') {
+      const colourCell = decodeColourCell(
+        hardware,
+        activeScreen.colourRam[cell.index] ?? 0,
+      )
+      tools.setCharacterIndex(activeScreen.characterRam[cell.index] ?? 0)
+      tools.setCharacterColour(colourCell.characterColour)
+      tools.setMulticolour(colourCell.multicolour)
+      return
+    }
     session.execute(`Paint ${activeScreen.name} cell`, {
       type: 'screen/set-cell',
       screenId: activeScreen.id,
       cellIndex: cell.index,
-      character: paintCharacter,
-      characterColour: paintColour,
-      multicolour: paintMulticolour,
+      character: tools.characterIndex,
+      characterColour: tools.characterColour,
+      multicolour: tools.multicolour,
     })
   }
 
@@ -122,7 +134,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         <span className="revision">{activeScreen.name}</span>
       </header>
 
-      <div className="screen-editor-toolbar">
+      <div className="screen-command-bar">
         <label>
           <span>Screen</span>
           <select
@@ -135,41 +147,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           </select>
         </label>
         <label>
-          <span>Character</span>
-          <input
-            type="number"
-            min="0"
-            max={hardware.character.count - 1}
-            value={paintCharacter}
-            onChange={(event) => {
-              const value = Number(event.currentTarget.value)
-              if (Number.isInteger(value) && value >= 0 && value < hardware.character.count) {
-                setPaintCharacter(value)
-              }
-            }}
-          />
-        </label>
-        <label>
-          <span>Cell CHAR colour</span>
-          <select
-            value={paintColour}
-            onChange={(event) => setPaintColour(Number(event.currentTarget.value))}
-          >
-            {Array.from(
-              { length: hardware.character.foregroundRange.maximum + 1 },
-              (_, value) => <option key={value}>{value}</option>,
-            )}
-          </select>
-        </label>
-        <label className="checkbox-control">
-          <input
-            type="checkbox"
-            checked={paintMulticolour}
-            onChange={(event) => setPaintMulticolour(event.currentTarget.checked)}
-          />
-          <span>MC colour cell</span>
-        </label>
-        <label>
           <span>Zoom {zoom}×</span>
           <input
             type="range"
@@ -179,70 +156,156 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             onChange={(event) => setZoom(Number(event.currentTarget.value))}
           />
         </label>
+        <label className="checkbox-control">
+          <input
+            type="checkbox"
+            checked={showGrid}
+            onChange={(event) => setShowGrid(event.currentTarget.checked)}
+          />
+          <span>Grid</span>
+        </label>
       </div>
 
-      <fieldset className="viewport-controls">
-        <legend>Local viewport</legend>
-        <label>
-          <span>Column</span>
-          <input
-            type="number"
-            min="0"
-            max={project.target.columns - 1}
-            value={viewport.column}
-            onChange={(event) => setViewportColumn(Number(event.currentTarget.value))}
-          />
-        </label>
-        <label>
-          <span>Row</span>
-          <input
-            type="number"
-            min="0"
-            max={project.target.rows - 1}
-            value={viewport.row}
-            onChange={(event) => setViewportRow(Number(event.currentTarget.value))}
-          />
-        </label>
-        <label>
-          <span>Columns shown</span>
-          <input
-            type="number"
-            min="1"
-            max={Math.min(project.target.columns, MAX_SCREEN_VIEWPORT_COLUMNS)}
-            value={viewport.columns}
-            onChange={(event) => setViewportColumns(Number(event.currentTarget.value))}
-          />
-        </label>
-        <label>
-          <span>Rows shown</span>
-          <input
-            type="number"
-            min="1"
-            max={Math.min(project.target.rows, MAX_SCREEN_VIEWPORT_ROWS)}
-            value={viewport.rows}
-            onChange={(event) => setViewportRows(Number(event.currentTarget.value))}
-          />
-        </label>
-      </fieldset>
+      <div className="active-cell-tools">
+        <div className="mode-buttons" aria-label="Screen interaction mode">
+          <button
+            type="button"
+            className={interactionMode === 'draw' ? 'selected' : undefined}
+            aria-pressed={interactionMode === 'draw'}
+            onClick={() => setInteractionMode('draw')}
+          >
+            Draw
+          </button>
+          <button
+            type="button"
+            className={interactionMode === 'pick' ? 'selected' : undefined}
+            aria-pressed={interactionMode === 'pick'}
+            onClick={() => setInteractionMode('pick')}
+          >
+            Pick
+          </button>
+        </div>
+        <div className="active-character" title="Selected in the Character Editor tool window">
+          <span>Paint character</span>
+          <strong>{tools.characterIndex}</strong>
+        </div>
+        <div className="mode-buttons" aria-label="Cell display mode">
+          <button
+            type="button"
+            className={!tools.multicolour ? 'selected' : undefined}
+            aria-pressed={!tools.multicolour}
+            onClick={() => tools.setMulticolour(false)}
+          >
+            Hires
+          </button>
+          <button
+            type="button"
+            className={tools.multicolour ? 'selected' : undefined}
+            aria-pressed={tools.multicolour}
+            onClick={() => tools.setMulticolour(true)}
+          >
+            MC
+          </button>
+        </div>
+        <div className="cell-colour-swatches" aria-label="Cell CHAR colour">
+          {Array.from(
+            { length: hardware.character.foregroundRange.maximum + 1 },
+            (_, colour) => (
+              <button
+                type="button"
+                key={colour}
+                className={tools.characterColour === colour ? 'selected' : undefined}
+                aria-label={`CHAR colour ${colour}`}
+                aria-pressed={tools.characterColour === colour}
+                title={`CHAR colour ${colour}`}
+                style={{
+                  backgroundColor: hardware.palette[project.target.videoStandard][colour],
+                }}
+                onClick={() => tools.setCharacterColour(colour)}
+              />
+            ),
+          )}
+        </div>
+      </div>
+
+      <VicRegisterControls />
 
       <div className="screen-canvas-frame">
-        <canvas
-          ref={canvasRef}
-          width={nativeWidth}
-          height={nativeHeight}
-          aria-label={`${activeScreen.name}, viewport column ${viewport.column}, row ${viewport.row}`}
-          onPointerDown={paintCell}
+        <div
+          className="screen-canvas-layer"
           style={{
             '--screen-width': `${nativeWidth * zoom}px`,
             '--screen-height': `${nativeHeight * zoom}px`,
+            '--cell-width': `${hardware.character.width * zoom}px`,
+            '--cell-height': `${project.target.characterHeight * zoom}px`,
           } as CSSProperties}
-        />
+        >
+          <canvas
+            ref={canvasRef}
+            width={nativeWidth}
+            height={nativeHeight}
+            aria-label={`${activeScreen.name}, viewport column ${viewport.column}, row ${viewport.row}`}
+            data-interaction-mode={interactionMode}
+            onPointerDown={handleCell}
+          />
+          {showGrid ? <div className="screen-grid-overlay" aria-hidden="true" /> : null}
+        </div>
       </div>
       <p className="panel-hint">
-        Clicking a cell sets its character, CHAR colour, and MC designation as
-        one undoable hardware transaction. Viewport and zoom stay local to this panel.
+        Draw sets the character, CHAR colour, and MC designation as one undoable
+        hardware transaction. Pick reads those attributes from an existing cell
+        into the shared Character Editor tools.
       </p>
-      <VicRegisterControls />
+
+      <details className="viewport-disclosure">
+        <summary>
+          Viewport: column {viewport.column}, row {viewport.row}, {viewport.columns} ×{' '}
+          {viewport.rows} cells
+        </summary>
+        <fieldset className="viewport-controls">
+          <legend>Large logical screen viewport</legend>
+          <label>
+            <span>Column</span>
+            <input
+              type="number"
+              min="0"
+              max={project.target.columns - 1}
+              value={viewport.column}
+              onChange={(event) => setViewportColumn(Number(event.currentTarget.value))}
+            />
+          </label>
+          <label>
+            <span>Row</span>
+            <input
+              type="number"
+              min="0"
+              max={project.target.rows - 1}
+              value={viewport.row}
+              onChange={(event) => setViewportRow(Number(event.currentTarget.value))}
+            />
+          </label>
+          <label>
+            <span>Columns shown</span>
+            <input
+              type="number"
+              min="1"
+              max={Math.min(project.target.columns, MAX_SCREEN_VIEWPORT_COLUMNS)}
+              value={viewport.columns}
+              onChange={(event) => setViewportColumns(Number(event.currentTarget.value))}
+            />
+          </label>
+          <label>
+            <span>Rows shown</span>
+            <input
+              type="number"
+              min="1"
+              max={Math.min(project.target.rows, MAX_SCREEN_VIEWPORT_ROWS)}
+              value={viewport.rows}
+              onChange={(event) => setViewportRows(Number(event.currentTarget.value))}
+            />
+          </label>
+        </fieldset>
+      </details>
       <HistoryControls />
     </section>
   )

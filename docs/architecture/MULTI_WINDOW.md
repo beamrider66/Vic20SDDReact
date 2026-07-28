@@ -35,8 +35,22 @@ standalone register panel is retained as a useful migration reference, but is
 not expected to be the primary final presentation.
 
 Saved hardware data always comes from `ProjectSession`. Transient editor state
-such as future zoom, scroll, hover, and selection belongs to the mounted panel
-instance. Moving a tab to an external window preserves its React state.
+such as zoom, viewport, hover, and screen interaction mode belongs to the mounted
+panel instance. Moving a tab to an external window preserves its React state.
+
+Active character, cell CHAR colour, MC designation, and pixel paint source are
+shared transient editor tools. They coordinate separate Screen and Character
+panes, including when those panes are on different monitors, but they are not
+saved hardware state and do not enter project undo history.
+
+## Document and tool-window layout
+
+The default workspace follows the Visual Studio model. Screen Editors open in a
+central document tabset. Character Editors occupy an independently resizable tool
+area, with Project and the singleton VIC register tool below it. Splitters resize
+each region separately. Any editor or tool tab can be docked elsewhere or popped
+onto another monitor without merging its React component with a neighbouring
+panel.
 
 ## Layout persistence
 
@@ -59,11 +73,11 @@ positions directly onto a secondary display.
 - The toolbar can create multiple Project, Character Editor, and Screen Editor
   instances.
 - The single VIC register panel is non-closeable, dockable, and pop-out capable.
-- Character editor panels keep character selection, interpretation mode, paint
-  source, preview foreground, and zoom local to each instance while sharing
-  character bytes and VIC registers.
-- Screen editor panels keep screen selection, viewport, zoom, and cell-paint
-  settings local while sharing character RAM, colour RAM, and VIC registers.
+- Character editor panels provide a visual 256-character palette and pixel
+  editor. Zoom remains local; active character and paint attributes coordinate
+  with Screen Editors through shared transient tools.
+- Screen editor panels keep screen selection, viewport, zoom, grid, and Draw/Pick
+  mode local while sharing character RAM, colour RAM, and VIC registers.
 - Tabs can be dragged, renamed, closed where allowed, or popped into a browser
   window using the tabset popout button.
 - Reset Layout removes only workspace placement data; it does not alter the

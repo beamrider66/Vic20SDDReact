@@ -7,6 +7,12 @@ import type {
   ProjectSnapshot,
 } from '../domain/types'
 import { getHardwareProfile } from '../hardware'
+import {
+  BLACK_RGB,
+  parseHexColour,
+  writePixel,
+  type RgbColour,
+} from './pixelBuffer'
 
 export interface ScreenViewport {
   readonly column: number
@@ -72,24 +78,6 @@ export function screenCellAtCanvasPoint(
   return { column, row, index: row * screenColumns + column }
 }
 
-interface RgbColour {
-  readonly red: number
-  readonly green: number
-  readonly blue: number
-}
-
-function parseHexColour(value: string | undefined): RgbColour {
-  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value ?? '')
-  if (match === null) {
-    return { red: 0, green: 0, blue: 0 }
-  }
-  return {
-    red: Number.parseInt(match[1]!, 16),
-    green: Number.parseInt(match[2]!, 16),
-    blue: Number.parseInt(match[3]!, 16),
-  }
-}
-
 function colourForSource(
   project: ProjectSnapshot,
   palette: readonly RgbColour[],
@@ -99,24 +87,7 @@ function colourForSource(
   const colourIndex = source === 'character'
     ? characterColour
     : project.registers[source]
-  return palette[colourIndex] ?? { red: 0, green: 0, blue: 0 }
-}
-
-function writePixel(
-  data: Uint8ClampedArray,
-  canvasWidth: number,
-  x: number,
-  y: number,
-  pixelWidth: number,
-  colour: RgbColour,
-): void {
-  for (let offset = 0; offset < pixelWidth; offset += 1) {
-    const index = (y * canvasWidth + x + offset) * 4
-    data[index] = colour.red
-    data[index + 1] = colour.green
-    data[index + 2] = colour.blue
-    data[index + 3] = 255
-  }
+  return palette[colourIndex] ?? BLACK_RGB
 }
 
 export function drawScreenViewport(

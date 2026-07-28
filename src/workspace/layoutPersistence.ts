@@ -1,7 +1,7 @@
 import { Model, TabNode, type IJsonModel } from 'flexlayout-react'
 
 export const WORKSPACE_LAYOUT_STORAGE_KEY = 'vic20-sdd.workspace-layout'
-export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 2 as const
+export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 3 as const
 
 export interface WorkspaceLayoutStorage {
   getItem(key: string): string | null
@@ -27,25 +27,10 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
     children: [
       {
         type: 'tabset',
-        id: 'project-tabset',
-        weight: 60,
+        id: 'document-tabset',
+        weight: 65,
         selected: 0,
         children: [
-          {
-            type: 'tab',
-            id: 'project-primary',
-            name: 'Project',
-            component: 'project',
-            enableClose: false,
-            enablePopout: true,
-          },
-          {
-            type: 'tab',
-            id: 'character-primary',
-            name: 'Character editor',
-            component: 'character',
-            enablePopout: true,
-          },
           {
             type: 'tab',
             id: 'screen-primary',
@@ -56,18 +41,48 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
         ],
       },
       {
-        type: 'tabset',
-        id: 'tools-tabset',
-        weight: 40,
-        selected: 0,
+        type: 'row',
+        id: 'tool-column',
+        weight: 35,
         children: [
           {
-            type: 'tab',
-            id: 'registers-primary',
-            name: 'VIC registers',
-            component: 'registers',
-            enableClose: false,
-            enablePopout: true,
+            type: 'tabset',
+            id: 'character-tool-tabset',
+            weight: 68,
+            selected: 0,
+            children: [
+              {
+                type: 'tab',
+                id: 'character-primary',
+                name: 'Character editor',
+                component: 'character',
+                enablePopout: true,
+              },
+            ],
+          },
+          {
+            type: 'tabset',
+            id: 'project-tool-tabset',
+            weight: 32,
+            selected: 0,
+            children: [
+              {
+                type: 'tab',
+                id: 'registers-primary',
+                name: 'VIC registers',
+                component: 'registers',
+                enableClose: false,
+                enablePopout: true,
+              },
+              {
+                type: 'tab',
+                id: 'project-primary',
+                name: 'Project',
+                component: 'project',
+                enableClose: false,
+                enablePopout: true,
+              },
+            ],
           },
         ],
       },

@@ -67,6 +67,16 @@ hardware-profile boundary.
   colour RAM, character bytes, and singleton registers.
 - Bounded each Canvas viewport independently from larger logical screen geometry.
 - Made complete cell painting one hardware-valid global undo transaction.
+- Reorganized the default workspace as a Visual Studio-style central Screen
+  document with independently resizable Character, Project, and register tools.
+- Preserved independent popout support so Screen and Character panes can occupy
+  separate monitors.
+- Added shared transient character, CHAR colour, MC, and pixel-source tools to
+  coordinate separate editor panes without polluting project files or history.
+- Added a visual 256-character palette backed by one pixel-buffer render.
+- Replaced primary numeric cell tools with colour swatches, Hires/MC buttons,
+  shared active-character feedback, and local Draw/Pick modes.
+- Moved large-screen viewport coordinates into a secondary disclosure.
 
 ## Verification
 
@@ -74,7 +84,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           43 tests pass
+npm.cmd test           46 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
@@ -90,5 +100,6 @@ pointer-stroke transactions, and render profiling remain next.
 The local Vite server returned HTTP 200 for both the main page and
 `popout.html`. Interactive in-app browser testing could not run because no
 browser backend was available in the current tool session. The next available
-browser pass must cover adding a second register panel, changing AUX in one
-panel, undoing in another, popping a tab out, and resetting the layout.
+browser pass must cover resizing the document/tool split, selecting a character
+in the Character tool, drawing it in the Screen document, undoing from another
+pane, and placing Screen and Character windows on separate monitors.

@@ -1,5 +1,10 @@
 import { WorkspaceShell } from './WorkspaceShell'
+import { EditorToolsProvider } from '../state/EditorToolsContext'
 
 export function App() {
-  return <WorkspaceShell />
+  return (
+    <EditorToolsProvider>
+      <WorkspaceShell />
+    </EditorToolsProvider>
+  )
 }

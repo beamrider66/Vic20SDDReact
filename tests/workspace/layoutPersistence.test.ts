@@ -68,7 +68,7 @@ describe('workspace layout persistence', () => {
         component: 'registers',
         enableClose: false,
       },
-      'tools-tabset',
+      'project-tool-tabset',
       DockLocation.CENTER,
       -1,
     ))
@@ -77,5 +77,18 @@ describe('workspace layout persistence', () => {
     const restored = loadWorkspaceModel(storage)
     expect(restored.getNodeById('registers-primary')).toBeDefined()
     expect(restored.getNodeById('registers-duplicate')).toBeUndefined()
+  })
+
+  it('starts with separate document and tool panes', () => {
+    const model = loadWorkspaceModel(new MemoryStorage())
+    const screen = model.getNodeById('screen-primary')
+    const character = model.getNodeById('character-primary')
+
+    expect(screen).toBeInstanceOf(TabNode)
+    expect(character).toBeInstanceOf(TabNode)
+    expect((screen as TabNode).getParent()?.getId()).toBe('document-tabset')
+    expect((character as TabNode).getParent()?.getId()).toBe(
+      'character-tool-tabset',
+    )
   })
 })

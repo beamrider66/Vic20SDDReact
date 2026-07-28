@@ -12,8 +12,12 @@ cost. Multicolour pixels are shown at their real double width.
 The grid interprets bitmap bytes through the active hardware profile. Pixel
 buttons store selectors only: changing Background, Border, or Auxiliary updates
 their displayed colours without rewriting character data. The standalone CHAR
-colour is explicitly a panel-local preview because the real value belongs to a
-screen colour-RAM cell.
+colour is explicitly a transient preview/tool value because the real value
+belongs to a screen colour-RAM cell.
+
+The Character tool window also renders its 256-character browser into one
+pixelated Canvas `ImageData` buffer. Clicking the palette changes the shared
+active character used by independently docked Screen Editors.
 
 ## Screen and bitmap surfaces
 

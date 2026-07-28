@@ -26,7 +26,12 @@ export function WorkspaceShell() {
 
   const addPanel = (type: WorkspacePanelType) => {
     const tab = createPanelTab(type)
-    const added = layoutRef.current?.addTabToActiveTabSet(tab)
+    const preferredTabset = model.getNodeById(
+      WORKSPACE_PANELS[type].preferredTabsetId,
+    )
+    const added = preferredTabset === undefined
+      ? layoutRef.current?.addTabToActiveTabSet(tab)
+      : layoutRef.current?.addTabToTabSet(preferredTabset.getId(), tab)
     if (added === undefined) {
       const target = model.getFirstTabSet()
       if (target !== undefined) {

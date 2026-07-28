@@ -1,59 +1,34 @@
-import { useState, type CSSProperties } from 'react'
-import {
-  characterPixelSource,
-  PIXEL_COLOUR_SOURCES,
-} from '../../domain/colour'
+import { useState } from 'react'
 import type {
   CharacterMode,
-  PixelColourSource,
 } from '../../domain/types'
 import { getHardwareProfile } from '../../hardware'
+import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
+import { useEditorTools } from '../../state/EditorToolsContext'
 import {
-  useProjectSession,
-  useProjectSessionSnapshot,
-} from '../../state/ProjectSessionContext'
+  CharacterPalette,
+  CharacterPixelGrid,
+  PixelSourcePicker,
+} from '../character'
 import { HistoryControls } from '../HistoryControls'
 import { VicRegisterControls } from '../VicRegisterControls'
 
-const SOURCE_LABELS: Readonly<Record<PixelColourSource, string>> = {
-  background: 'BG',
-  border: 'Border',
-  character: 'CHAR',
-  auxiliary: 'AUX',
-}
-
 export function CharacterPanel({ instanceId }: { readonly instanceId: string }) {
-  const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
-  const [characterIndex, setCharacterIndex] = useState(0)
-  const [mode, setMode] = useState<CharacterMode>('hires')
-  const [source, setSource] = useState<PixelColourSource>('character')
-  const [previewCharacterColour, setPreviewCharacterColour] = useState(1)
+  const tools = useEditorTools()
   const [zoom, setZoom] = useState(28)
-  const character = project.characters[characterIndex]
-  const palette = hardware.palette[project.target.videoStandard]
-  const columns = mode === 'hires' ? hardware.character.width : hardware.character.width / 2
-  const availableSources = mode === 'hires'
-    ? (['background', 'character'] as const)
-    : PIXEL_COLOUR_SOURCES
-
-  const sourceColour = (pixelSource: PixelColourSource): string => {
-    const colourIndex = pixelSource === 'character'
-      ? previewCharacterColour
-      : project.registers[pixelSource]
-    return palette[colourIndex] ?? '#000000'
-  }
+  const mode: CharacterMode = tools.multicolour ? 'multicolour' : 'hires'
 
   const changeMode = (nextMode: CharacterMode) => {
-    setMode(nextMode)
-    if (nextMode === 'hires' && source !== 'background' && source !== 'character') {
-      setSource('character')
+    tools.setMulticolour(nextMode === 'multicolour')
+    if (
+      nextMode === 'hires' &&
+      tools.pixelSource !== 'background' &&
+      tools.pixelSource !== 'character'
+    ) {
+      tools.setPixelSource('character')
     }
-  }
-
-  if (character === undefined) {
-    return <p>Character {characterIndex} is unavailable.</p>
   }
 
   return (
@@ -63,7 +38,7 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
           <p className="eyebrow">Instance-local view</p>
           <h2>Character editor</h2>
         </div>
-        <span className="revision">Character {characterIndex}</span>
+        <span className="revision">Character {tools.characterIndex}</span>
       </header>
 
       <div className="character-editor-toolbar">
@@ -73,11 +48,11 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
             type="number"
             min="0"
             max={hardware.character.count - 1}
-            value={characterIndex}
+            value={tools.characterIndex}
             onChange={(event) => {
               const value = Number(event.currentTarget.value)
               if (Number.isInteger(value) && value >= 0 && value < hardware.character.count) {
-                setCharacterIndex(value)
+                tools.setCharacterIndex(value)
               }
             }}
           />
@@ -95,8 +70,8 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         <label>
           <span>Preview CHAR</span>
           <select
-            value={previewCharacterColour}
-            onChange={(event) => setPreviewCharacterColour(Number(event.currentTarget.value))}
+            value={tools.characterColour}
+            onChange={(event) => tools.setCharacterColour(Number(event.currentTarget.value))}
           >
             {Array.from(
               { length: hardware.character.foregroundRange.maximum + 1 },
@@ -116,61 +91,21 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         </label>
       </div>
 
-      <div className="paint-sources" aria-label="Pixel colour source">
-        {availableSources.map((availableSource) => (
-          <button
-            type="button"
-            key={availableSource}
-            className={source === availableSource ? 'selected' : undefined}
-            aria-pressed={source === availableSource}
-            onClick={() => setSource(availableSource)}
-          >
-            <span style={{ backgroundColor: sourceColour(availableSource) }} />
-            {SOURCE_LABELS[availableSource]}
-          </button>
-        ))}
-      </div>
+      <CharacterPalette mode={mode} />
 
-      <div className="character-canvas-frame">
-        <div
-          className={`character-pixel-grid ${mode}`}
-          style={{
-            '--pixel-size': `${zoom}px`,
-            '--pixel-columns': columns,
-          } as CSSProperties}
-        >
-          {character.rows.flatMap((rowValue, row) =>
-            Array.from({ length: columns }, (_, column) => {
-              const pixelSource = characterPixelSource(
-                hardware,
-                rowValue,
-                column,
-                mode,
-              )
-              return (
-                <button
-                  type="button"
-                  key={`${row}-${column}`}
-                  aria-label={`Row ${row}, column ${column}: ${SOURCE_LABELS[pixelSource]}`}
-                  title={`${SOURCE_LABELS[pixelSource]} — paint ${SOURCE_LABELS[source]}`}
-                  style={{ backgroundColor: sourceColour(pixelSource) }}
-                  onClick={() => session.execute(
-                    `Paint character ${characterIndex}`,
-                    {
-                      type: 'character/paint-pixel',
-                      characterIndex,
-                      row,
-                      column,
-                      mode,
-                      source,
-                    },
-                  )}
-                />
-              )
-            }),
-          )}
-        </div>
-      </div>
+      <PixelSourcePicker
+        mode={mode}
+        selected={tools.pixelSource}
+        characterColour={tools.characterColour}
+        onChange={tools.setPixelSource}
+      />
+      <CharacterPixelGrid
+        characterIndex={tools.characterIndex}
+        mode={mode}
+        source={tools.pixelSource}
+        characterColour={tools.characterColour}
+        pixelSize={zoom}
+      />
 
       <p className="panel-hint">
         Character selection, mode, preview CHAR colour, paint source, and zoom
