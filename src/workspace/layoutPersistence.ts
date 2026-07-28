@@ -1,0 +1,102 @@
+import { Model, type IJsonModel } from 'flexlayout-react'
+
+export const WORKSPACE_LAYOUT_STORAGE_KEY = 'vic20-sdd.workspace-layout'
+export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 1 as const
+
+export interface WorkspaceLayoutStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+  removeItem(key: string): void
+}
+
+interface WorkspaceLayoutEnvelope {
+  readonly schemaVersion: typeof WORKSPACE_LAYOUT_SCHEMA_VERSION
+  readonly layout: IJsonModel
+}
+
+export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
+  global: {
+    tabEnableClose: true,
+    tabEnablePopout: true,
+    tabEnablePopoutIcon: true,
+    tabEnableRename: true,
+  },
+  borders: [],
+  layout: {
+    type: 'row',
+    children: [
+      {
+        type: 'tabset',
+        id: 'project-tabset',
+        weight: 60,
+        selected: 0,
+        children: [
+          {
+            type: 'tab',
+            id: 'project-primary',
+            name: 'Project',
+            component: 'project',
+            enableClose: false,
+            enablePopout: true,
+          },
+        ],
+      },
+      {
+        type: 'tabset',
+        id: 'tools-tabset',
+        weight: 40,
+        selected: 0,
+        children: [
+          {
+            type: 'tab',
+            id: 'registers-primary',
+            name: 'VIC registers',
+            component: 'registers',
+            enablePopout: true,
+          },
+        ],
+      },
+    ],
+  },
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function loadWorkspaceModel(storage: WorkspaceLayoutStorage): Model {
+  const stored = storage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY)
+  if (stored === null) {
+    return Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
+  }
+
+  try {
+    const envelope: unknown = JSON.parse(stored)
+    if (
+      !isRecord(envelope) ||
+      envelope.schemaVersion !== WORKSPACE_LAYOUT_SCHEMA_VERSION ||
+      !isRecord(envelope.layout)
+    ) {
+      return Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
+    }
+    return Model.fromJson(envelope.layout as unknown as IJsonModel)
+  } catch {
+    return Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
+  }
+}
+
+export function saveWorkspaceModel(
+  storage: WorkspaceLayoutStorage,
+  model: Model,
+): void {
+  const envelope: WorkspaceLayoutEnvelope = {
+    schemaVersion: WORKSPACE_LAYOUT_SCHEMA_VERSION,
+    layout: model.toJson(),
+  }
+  storage.setItem(WORKSPACE_LAYOUT_STORAGE_KEY, JSON.stringify(envelope))
+}
+
+export function resetWorkspaceModel(storage: WorkspaceLayoutStorage): Model {
+  storage.removeItem(WORKSPACE_LAYOUT_STORAGE_KEY)
+  return Model.fromJson(DEFAULT_WORKSPACE_LAYOUT)
+}

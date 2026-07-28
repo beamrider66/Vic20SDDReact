@@ -4,8 +4,9 @@ Last updated: 28 July 2026
 
 ## Current milestone
 
-Stage 0 and Stage 1 are complete. The next implementation milestone is the
-Stage 2 multi-window shell. An early domain-model amendment now supports larger
+Stage 0 and Stage 1 are complete. Stage 2 is in progress: its initial
+multi-window shell is implemented, while end-to-end popup testing and future
+editor-panel integration remain open. The domain model also supports larger
 logical screens and an explicit hardware-profile boundary.
 
 ## Completed
@@ -43,6 +44,14 @@ logical screens and an explicit hardware-profile boundary.
 - Added a `HardwareProfile` contract and the VIC-20 implementation for machine
   register, character, colour-cell, and pixel-selector rules.
 - Migrated native schema 1 projects to schema 2 with explicit `vic20` hardware.
+- Integrated FlexLayout with dockable, draggable, and external-window panels.
+- Kept one shared project session and global history above every panel instance.
+- Added multiple Project and VIC register panel instances through a typed
+  registry.
+- Made undo and redo available from both panel types, including popouts.
+- Versioned and persisted layout independently from native project data.
+- Added a same-origin popout host and a recoverable default-layout reset.
+- Recorded the portal-based multi-window architecture decision.
 
 ## Verification
 
@@ -50,19 +59,20 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           36 tests pass
+npm.cmd test           38 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
 
 ## Next stage gate
 
-Stage 2 will integrate FlexLayout, multiple panel instances, shared colour
-controls, popout windows, persistent layouts, and multi-window end-to-end tests.
+Stage 2 will next add automated multi-window interaction coverage and its first
+instance-local editor view state. Character and screen editing remain Stage 3.
 
 ## Verification note
 
-The local Vite server returned HTTP 200 during this milestone. Interactive
-in-app browser testing could not run because no browser backend was available in
-the current tool session; the first Stage 2 browser pass must include the
-register control and undo/redo smoke test.
+The local Vite server returned HTTP 200 for both the main page and
+`popout.html`. Interactive in-app browser testing could not run because no
+browser backend was available in the current tool session. The next available
+browser pass must cover adding a second register panel, changing AUX in one
+panel, undoing in another, popping a tab out, and resetting the layout.

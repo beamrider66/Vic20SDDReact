@@ -13,10 +13,11 @@ Implemented documents include:
   and recovery.
 - [Hardware profiles](HARDWARE_PROFILES.md) — machine-owned display rules and
   logical screen geometry.
+- [Multi-window workspace](MULTI_WINDOW.md) — panel instances, popouts, shared
+  state, and independent layout persistence.
 
 Expected later documents include:
 
-- `MULTI_WINDOW.md` — panel instances, popouts, shared state, and lifecycle.
 - `RENDERING.md` — Canvas render pipeline, caching, overlays, and profiling.
 
 These files will be added or expanded alongside the corresponding implementation

@@ -16,6 +16,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  overflow: hidden;
 }
 
 button,
@@ -24,23 +25,150 @@ select {
   font: inherit;
 }
 
-.app-shell {
+.workspace-shell {
   display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: 2rem;
+  height: 100vh;
+  grid-template-rows: auto minmax(0, 1fr);
   background:
     radial-gradient(circle at 20% 15%, rgb(74 91 138 / 35%), transparent 35rem),
     #12151c;
 }
 
-.status-card {
-  width: min(42rem, 100%);
-  padding: clamp(1.5rem, 4vw, 3rem);
-  border: 1px solid #3a4254;
-  border-radius: 1rem;
-  background: rgb(25 30 40 / 92%);
-  box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 35%);
+.workspace-toolbar {
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid #353d50;
+  background: rgb(18 21 28 / 96%);
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 25%);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brand-mark {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid #7589c6;
+  border-radius: 0.55rem;
+  color: #d7e0ff;
+  background: #33436d;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.brand div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.brand span:last-child {
+  color: #929db3;
+  font-size: 0.72rem;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+.panel-actions button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #596b9f;
+  border-radius: 0.4rem;
+  color: #eef1fb;
+  background: #35466f;
+  cursor: pointer;
+}
+
+.panel-actions button.secondary {
+  border-color: #465066;
+  background: #252b38;
+}
+
+.layout-host {
+  position: relative;
+  min-height: 0;
+}
+
+.workspace-panel {
+  min-height: 100%;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  color: #e7ebf3;
+  background: rgb(25 30 40 / 96%);
+  overflow: auto;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.panel-heading.compact {
+  align-items: center;
+}
+
+.panel-heading h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.validity,
+.revision {
+  flex: none;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  color: #b9c3da;
+  background: #2a3141;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.validity.valid {
+  color: #bbf7d0;
+  background: #173c2a;
+}
+
+.validity.invalid {
+  color: #fecaca;
+  background: #4a2025;
+}
+
+.instance-id {
+  max-width: 14rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instance-label {
+  color: #7f8ba4;
+  font-size: 0.72rem;
+}
+
+.register-panel > p {
+  color: #aeb7ca;
+  line-height: 1.5;
+}
+
+.unknown-panel {
+  padding: 1rem;
 }
 
 .eyebrow {
@@ -50,17 +178,6 @@ select {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(2rem, 6vw, 4rem);
-  line-height: 1;
-}
-
-.status-card > p:not(.eyebrow) {
-  color: #b7c0d3;
-  line-height: 1.6;
 }
 
 dl {
@@ -91,7 +208,7 @@ dd {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin: 1.5rem 0 0;
+  margin: 1rem 0 0;
   padding: 1rem;
   border: 1px solid #3a4254;
   border-radius: 0.65rem;
@@ -181,4 +298,45 @@ dd {
 .history-controls button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+.flexlayout__layout {
+  --color-background: #151922;
+  --color-1: #1d2330;
+  --color-2: #252c3b;
+  --color-3: #30394d;
+  --color-4: #9aa8c6;
+  --color-5: #d7deed;
+  --color-6: #7892d6;
+  --color-drag1: rgb(73 98 164 / 80%);
+  --color-drag2: rgb(152 179 255 / 85%);
+  font-family: inherit;
+}
+
+.flexlayout__tab {
+  padding: 0;
+  background: #191e28;
+}
+
+.flexlayout__tab_button--selected {
+  color: #f2f5fc;
+  background: #2c3547;
+}
+
+.flexlayout__floating_window_content {
+  min-width: 320px;
+  min-height: 100vh;
+  color: #e7ebf3;
+  background: #12151c;
+}
+
+@media (max-width: 740px) {
+  .workspace-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .panel-actions {
+    justify-content: start;
+  }
 }

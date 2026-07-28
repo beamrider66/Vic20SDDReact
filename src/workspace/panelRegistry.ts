@@ -1,0 +1,26 @@
+import type { IJsonTabNode } from 'flexlayout-react'
+
+export type WorkspacePanelType = 'project' | 'registers'
+
+interface PanelDefinition {
+  readonly title: string
+}
+
+export const WORKSPACE_PANELS: Readonly<Record<WorkspacePanelType, PanelDefinition>> = {
+  project: { title: 'Project' },
+  registers: { title: 'VIC registers' },
+}
+
+export function isWorkspacePanelType(value: string | undefined): value is WorkspacePanelType {
+  return value === 'project' || value === 'registers'
+}
+
+export function createPanelTab(type: WorkspacePanelType): IJsonTabNode {
+  return {
+    type: 'tab',
+    id: `${type}-${crypto.randomUUID()}`,
+    name: WORKSPACE_PANELS[type].title,
+    component: type,
+    enablePopout: true,
+  }
+}

@@ -1,0 +1,85 @@
+import { useCallback, useRef, useState } from 'react'
+import {
+  Layout,
+  Model,
+  type ILayoutApi,
+  type TabNode,
+} from 'flexlayout-react'
+import {
+  WORKSPACE_PANELS,
+  createPanelTab,
+  isWorkspacePanelType,
+  loadWorkspaceModel,
+  resetWorkspaceModel,
+  saveWorkspaceModel,
+  type WorkspacePanelType,
+} from '../workspace'
+import { ProjectPanel } from './panels/ProjectPanel'
+import { RegisterPanel } from './panels/RegisterPanel'
+
+export function WorkspaceShell() {
+  const layoutRef = useRef<ILayoutApi>(null)
+  const [model, setModel] = useState(() => loadWorkspaceModel(window.localStorage))
+
+  const addPanel = (type: WorkspacePanelType) => {
+    const tab = createPanelTab(type)
+    const added = layoutRef.current?.addTabToActiveTabSet(tab)
+    if (added === undefined) {
+      const target = model.getFirstTabSet()
+      if (target !== undefined) {
+        layoutRef.current?.addTabToTabSet(target.getId(), tab)
+      }
+    }
+  }
+
+  const factory = useCallback((node: TabNode) => {
+    const type = node.getComponent()
+    if (!isWorkspacePanelType(type)) {
+      return <div className="unknown-panel">Unknown panel type: {String(type)}</div>
+    }
+    if (type === 'project') {
+      return <ProjectPanel instanceId={node.getId()} />
+    }
+    return <RegisterPanel instanceId={node.getId()} />
+  }, [])
+
+  const resetLayout = () => {
+    setModel(resetWorkspaceModel(window.localStorage))
+  }
+
+  return (
+    <main className="workspace-shell">
+      <header className="workspace-toolbar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">V20</span>
+          <div>
+            <strong>Vic20SDD React</strong>
+            <span>Multi-window workspace</span>
+          </div>
+        </div>
+        <div className="panel-actions" aria-label="Add workspace panel">
+          {(Object.keys(WORKSPACE_PANELS) as WorkspacePanelType[]).map((type) => (
+            <button type="button" key={type} onClick={() => addPanel(type)}>
+              Add {WORKSPACE_PANELS[type].title}
+            </button>
+          ))}
+          <button type="button" className="secondary" onClick={resetLayout}>
+            Reset layout
+          </button>
+        </div>
+      </header>
+      <div className="layout-host">
+        <Layout
+          ref={layoutRef}
+          model={model}
+          factory={factory}
+          popoutURL="popout.html"
+          popoutWindowName="Vic20SDD"
+          onModelChange={(changedModel: Model) => {
+            saveWorkspaceModel(window.localStorage, changedModel)
+          }}
+        />
+      </div>
+    </main>
+  )
+}
