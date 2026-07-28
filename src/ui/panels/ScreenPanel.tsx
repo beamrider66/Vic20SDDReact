@@ -37,7 +37,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const [viewportRows, setViewportRows] = useState(
     Math.min(hardware.defaultScreen.rows, project.target.rows),
   )
-  const [zoom, setZoom] = useState(2)
+  const [zoom, setZoom] = useState(1)
   const [showGrid, setShowGrid] = useState(true)
   const [interactionMode, setInteractionMode] = useState<'draw' | 'pick'>('draw')
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
@@ -217,10 +217,10 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         <div
           className="screen-canvas-layer"
           style={{
-            '--screen-width': `${nativeWidth * zoom}px`,
-            '--screen-height': `${nativeHeight * zoom}px`,
-            '--cell-width': `${hardware.character.width * zoom}px`,
-            '--cell-height': `${project.target.characterHeight * zoom}px`,
+            '--screen-width': `${zoom * 100}%`,
+            '--screen-aspect-ratio': `${nativeWidth} / ${nativeHeight}`,
+            '--cell-width': `${100 / viewport.columns}%`,
+            '--cell-height': `${100 / viewport.rows}%`,
           } as CSSProperties}
         >
           <canvas

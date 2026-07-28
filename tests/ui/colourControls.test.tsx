@@ -58,5 +58,6 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-label="Zoom out"')
     expect(markup).toContain('aria-label="Zoom in"')
     expect(markup).not.toContain('type="range"')
+    expect(markup).toContain('--screen-width:100%')
   })
 })

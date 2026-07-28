@@ -97,6 +97,8 @@ hardware-profile boundary.
   toggle; removed zoom and redundant Screen/Character panel title rows.
 - Combined the Screen selector, stepper zoom, Grid, Draw/Pick, active character,
   Hires/MC, and colour-source controls into one responsive command row.
+- Made the rendered Screen fill its document pane at 1× while preserving aspect
+  ratio; higher zoom steps expand from the fitted width for scrolling.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification

@@ -584,8 +584,8 @@ select {
 
 .screen-canvas-frame canvas {
   display: block;
-  width: var(--screen-width);
-  height: var(--screen-height);
+  width: 100%;
+  height: 100%;
   max-width: none;
   border: 1px solid #606a7f;
   background: #000000;
@@ -601,7 +601,7 @@ select {
 .screen-canvas-layer {
   position: relative;
   width: var(--screen-width);
-  height: var(--screen-height);
+  aspect-ratio: var(--screen-aspect-ratio);
 }
 
 .screen-grid-overlay {
