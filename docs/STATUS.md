@@ -89,6 +89,8 @@ hardware-profile boundary.
   so the primary edit surface remains visible first.
 - Made the CHAR-colour swatch a direct shortcut for selecting CHAR as the pixel
   paint source while retaining the adjacent per-cell colour dropdown.
+- Folded the CHAR swatch, label, and dropdown into the same rounded source pill
+  used by BG, Border, and AUX.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification

@@ -299,8 +299,13 @@ select {
   box-shadow: 0 0 0 1px #8aa4ec inset;
 }
 
-.paint-sources button span,
-.paint-sources > div span {
+.paint-sources > div.selected {
+  border-color: #8aa4ec;
+  background: #35466f;
+  box-shadow: 0 0 0 1px #8aa4ec inset;
+}
+
+.paint-sources .source-colour-swatch {
   width: 1rem;
   height: 1rem;
   border: 1px solid rgb(255 255 255 / 30%);
@@ -313,11 +318,35 @@ select {
   cursor: not-allowed;
 }
 
-.character-source-colour {
-  display: grid;
-  gap: 0.15rem;
-  color: #9faac0;
-  font-size: 0.68rem;
+.paint-sources .character-source-choice {
+  gap: 0.2rem;
+  padding: 0.25rem 0.35rem 0.25rem 0.5rem;
+}
+
+.paint-sources .character-source-target {
+  display: flex;
+  min-height: auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  color: #dce2ef;
+  background: transparent;
+  box-shadow: none;
+}
+
+.paint-sources button.character-source-target {
+  cursor: pointer;
+}
+
+.paint-sources .character-source-choice select {
+  width: 3.25rem;
+  min-height: 1.65rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.3rem;
+  color: #e7ebf3;
+  background: #202635;
 }
 
 .character-canvas-frame {
@@ -677,15 +706,6 @@ dd {
   border-radius: 0.25rem;
 }
 
-.colour-source-swatch {
-  padding: 0;
-  cursor: pointer;
-}
-
-.colour-source-swatch[aria-pressed="true"] {
-  outline: 2px solid #8aa4ec;
-  outline-offset: 2px;
-}
 
 .history-controls {
   display: flex;

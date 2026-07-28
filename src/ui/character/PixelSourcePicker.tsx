@@ -38,10 +38,50 @@ export function PixelSourcePicker({
             mode === 'hires' && source !== 'background' && source !== 'character'
           const content = (
             <>
-              <span style={{ backgroundColor: sourceColour(source) }} />
+              <span
+                className="source-colour-swatch"
+                style={{ backgroundColor: sourceColour(source) }}
+              />
               {PIXEL_SOURCE_LABELS[source]}
             </>
           )
+          if (source === 'character') {
+            return (
+              <div
+                key={source}
+                className={`character-source-choice${
+                  selected === 'character' ? ' selected' : ''
+                }`}
+              >
+                {onChange === undefined ? (
+                  <span className="character-source-target">{content}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="character-source-target"
+                    aria-label="Paint with CHAR"
+                    aria-pressed={selected === 'character'}
+                    title="Select CHAR as the pixel paint source"
+                    onClick={() => onChange('character')}
+                  >
+                    {content}
+                  </button>
+                )}
+                <select
+                  aria-label="CHAR colour"
+                  value={characterColour}
+                  onChange={(event) =>
+                    onCharacterColourChange(Number(event.currentTarget.value))
+                  }
+                >
+                  {Array.from(
+                    { length: hardware.character.foregroundRange.maximum + 1 },
+                    (_, colour) => <option key={colour}>{colour}</option>,
+                  )}
+                </select>
+              </div>
+            )
+          }
           return onChange === undefined ? (
             <div
               key={source}
@@ -65,39 +105,6 @@ export function PixelSourcePicker({
           )
         })}
       </div>
-      <label className="character-source-colour">
-        <span>CHAR colour</span>
-        <span className="global-register-input">
-          {onChange === undefined ? (
-            <span
-              className="register-swatch"
-              style={{ backgroundColor: sourceColour('character') }}
-              aria-hidden="true"
-            />
-          ) : (
-            <button
-              type="button"
-              className="register-swatch colour-source-swatch"
-              style={{ backgroundColor: sourceColour('character') }}
-              aria-label="Paint with CHAR"
-              aria-pressed={selected === 'character'}
-              title="Select CHAR as the pixel paint source"
-              onClick={() => onChange('character')}
-            />
-          )}
-          <select
-            value={characterColour}
-            onChange={(event) =>
-              onCharacterColourChange(Number(event.currentTarget.value))
-            }
-          >
-            {Array.from(
-              { length: hardware.character.foregroundRange.maximum + 1 },
-              (_, colour) => <option key={colour}>{colour}</option>,
-            )}
-          </select>
-        </span>
-      </label>
     </div>
   )
 }
