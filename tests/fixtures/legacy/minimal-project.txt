@@ -1,0 +1,20 @@
+;settings
+;background-colour=3
+;border-colour=0
+;aux-colour=2
+;char-height=8
+;row-count=2
+;col-count=2
+
+;char data
+CharData:
+char0: .byte $81,$42,$24,$18,$18,$24,$42,$81
+
+;screen data0
+ScreenData0:
+.byte 0,1,2,3
+
+;colour data0
+ColourDataScreen0:
+.byte 1,10,3,12
+

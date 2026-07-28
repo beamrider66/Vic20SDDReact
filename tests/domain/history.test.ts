@@ -1,0 +1,138 @@
+import { describe, expect, it, vi } from 'vitest'
+import { InvalidProjectCommandError } from '../../src/domain/commands'
+import { ProjectHistory } from '../../src/domain/history'
+import { createDefaultProject } from '../../src/domain/project'
+
+describe('pervasive project history', () => {
+  it('undoes and redoes a shared auxiliary-register change', () => {
+    const history = new ProjectHistory(createDefaultProject())
+
+    history.execute('Set auxiliary colour', {
+      type: 'register/set-colour',
+      register: 'auxiliary',
+      value: 14,
+    })
+
+    expect(history.project.registers.auxiliary).toBe(14)
+    expect(history.status).toMatchObject({ canUndo: true, undoLabel: 'Set auxiliary colour' })
+    expect(history.undo()).toBe(true)
+    expect(history.project.registers.auxiliary).toBe(2)
+    expect(history.redo()).toBe(true)
+    expect(history.project.registers.auxiliary).toBe(14)
+  })
+
+  it('changes character, colour, and MC mode as one cell transaction', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({ columns: 1, rows: 1 }),
+    )
+
+    history.execute('Paint screen cell', {
+      type: 'screen/set-cell',
+      screenId: 'screen-0',
+      cellIndex: 0,
+      character: 7,
+      characterColour: 6,
+      multicolour: true,
+    })
+
+    expect(history.project.screens[0]!.characterRam[0]).toBe(7)
+    expect(history.project.screens[0]!.colourRam[0]).toBe(14)
+
+    history.undo()
+    expect(history.project.screens[0]!.characterRam[0]).toBe(32)
+    expect(history.project.screens[0]!.colourRam[0]).toBe(1)
+  })
+
+  it('stores the correct VIC selector bits for multicolour pixels', () => {
+    const history = new ProjectHistory(createDefaultProject())
+
+    history.execute('Paint AUX pixel', {
+      type: 'character/paint-pixel',
+      characterIndex: 0,
+      row: 0,
+      column: 1,
+      mode: 'multicolour',
+      source: 'auxiliary',
+    })
+
+    expect(history.project.characters[0]!.rows[0]).toBe(0b00110000)
+    history.undo()
+    expect(history.project.characters[0]!.rows[0]).toBe(0)
+  })
+
+  it('rejects non-hardware colour sources in hires mode without adding history', () => {
+    const history = new ProjectHistory(createDefaultProject())
+
+    expect(() =>
+      history.execute('Invalid hires paint', {
+        type: 'character/paint-pixel',
+        characterIndex: 0,
+        row: 0,
+        column: 0,
+        mode: 'hires',
+        source: 'auxiliary',
+      }),
+    ).toThrow(InvalidProjectCommandError)
+    expect(history.status.canUndo).toBe(false)
+  })
+
+  it('groups a multi-part operation into one atomic undo entry', () => {
+    const history = new ProjectHistory(createDefaultProject())
+
+    history.execute('Apply colour theme', {
+      type: 'project/batch',
+      commands: [
+        { type: 'register/set-colour', register: 'background', value: 6 },
+        { type: 'register/set-colour', register: 'border', value: 5 },
+        { type: 'register/set-colour', register: 'auxiliary', value: 10 },
+      ],
+    })
+
+    expect(history.project.registers).toMatchObject({
+      background: 6,
+      border: 5,
+      auxiliary: 10,
+    })
+    history.undo()
+    expect(history.project.registers).toMatchObject({
+      background: 1,
+      border: 3,
+      auxiliary: 2,
+    })
+    expect(history.status.canUndo).toBe(false)
+  })
+
+  it('notifies all observers after execute, undo, and redo', () => {
+    const history = new ProjectHistory(createDefaultProject())
+    const listener = vi.fn()
+    history.subscribe(listener)
+
+    history.execute('Rename project', { type: 'project/rename', name: 'Demo' })
+    history.undo()
+    history.redo()
+
+    expect(listener).toHaveBeenCalledTimes(3)
+  })
+
+  it('preserves the top-left screen region when an atomic resize is undone', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({ columns: 2, rows: 2 }),
+    )
+    history.execute('Set lower-right cell', {
+      type: 'screen/set-cell',
+      screenId: 'screen-0',
+      cellIndex: 3,
+      character: 9,
+    })
+    history.execute('Shrink screens', {
+      type: 'screen/resize-all',
+      columns: 1,
+      rows: 1,
+    })
+
+    expect(history.project.screens[0]!.characterRam).toEqual([32])
+    history.undo()
+    expect(history.project.screens[0]!.characterRam).toEqual([32, 32, 32, 9])
+  })
+})
+
