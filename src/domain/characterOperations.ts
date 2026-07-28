@@ -94,3 +94,34 @@ export function transformCharacterBitmap(
       )
   }
 }
+
+export function swapMulticolourSelectors(
+  rows: readonly number[],
+  firstSelector: number,
+  secondSelector: number,
+): number[] {
+  if (
+    !Number.isInteger(firstSelector) ||
+    !Number.isInteger(secondSelector) ||
+    firstSelector < 0 ||
+    firstSelector > 3 ||
+    secondSelector < 0 ||
+    secondSelector > 3
+  ) {
+    throw new RangeError('Multicolour selectors must be integers from 0 to 3')
+  }
+  return rows.map((rowValue) => {
+    let result = 0
+    for (let pair = 0; pair < 4; pair += 1) {
+      const shift = 6 - pair * 2
+      const selector = (rowValue >>> shift) & 0b11
+      const replacement = selector === firstSelector
+        ? secondSelector
+        : selector === secondSelector
+          ? firstSelector
+          : selector
+      result |= replacement << shift
+    }
+    return result
+  })
+}

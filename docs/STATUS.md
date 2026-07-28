@@ -103,6 +103,11 @@ hardware-profile boundary.
   selection, Ctrl/Cmd-click adds a row, and Shift-click fills the range while
   retaining a distinct focused character. Condensed rows and glyph previews
   expose substantially more of the 256-character list at once.
+- Ported the legacy bulk Character Rows operations into a space-saving context
+  menu on the List: Revert, Invert, Clear, Copy/Paste, Select All, Select Screen
+  Selection, pair swaps, smart reference-preserving variants, and all six MC
+  selector exchanges. Pair actions require exactly two selected rows and every
+  saved mutation is one global undo transaction.
 - Ported the legacy focused-character Clear, Copy, Paste, Invert, Revert, Flip,
   Rotate, Shift, and Show grid tools into a compact panel to the right of the
   bitmap. Every bitmap mutation is one global undo step; Copy and grid visibility
@@ -161,7 +166,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           80 tests pass
+npm.cmd test           87 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
@@ -169,8 +174,8 @@ npm audit              0 vulnerabilities reported during install
 ## Next stage gate
 
 Stage 2 will next add automated multi-window interaction coverage. Stage 3 now
-has initial character and screen editing slices; selection operations, bulk
-operations, screen-stroke transactions, and render profiling remain next.
+has initial character and screen editing slices; remaining selection operations,
+screen-stroke transactions, and render profiling remain next.
 
 ## Verification note
 

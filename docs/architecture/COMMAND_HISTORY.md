@@ -16,6 +16,8 @@ The implemented command family currently covers:
 - Paint a hires or multicolour character pixel.
 - Replace a complete character bitmap for clear, paste, invert, revert, flip,
   rotate, and shift operations.
+- Remap character references across every screen from one immutable mapping
+  snapshot, including reciprocal swaps without cascading replacements.
 - Resize every project screen while preserving the top-left intersection.
 - Switch between 8- and 16-row characters.
 - Add and remove screens.
@@ -57,8 +59,15 @@ The Character pixel grid collects distinct cells while a pointer is held,
 previews the pending source locally, and commits the collected paint commands as
 one batch when the pointer is released. Keyboard activation remains a one-pixel
 command. Whole-character operations calculate replacement bytes and commit them
-through one validated command, so each operation is one undo step. Screen
-pointer-stroke batching remains a later interaction slice.
+through one validated command, so each operation is one undo step.
+
+Bulk Character Rows operations build one batch from the selected slots. Smart
+Paste relocates references from copied source slots to their consecutive paste
+targets. Smart Pair Swap exchanges both bitmap slots and screen references,
+preserving rendered output; plain Swap Pair exchanges only the bitmap slots.
+MC selector swaps rewrite the selected raw character bytes without inventing
+non-hardware attributes. Screen pointer-stroke batching remains a later
+interaction slice.
 
 Subscribers are notified after execute, undo, and redo. The shared state adapter
 exposes this single history throughout the workspace; its current mutation

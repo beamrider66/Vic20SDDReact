@@ -22,6 +22,7 @@ export type ProjectCommand =
   | SetScreenCellCommand
   | PaintCharacterPixelCommand
   | ReplaceCharacterBitmapCommand
+  | RemapScreenCharactersCommand
   | ResizeProjectScreensCommand
   | SetCharacterHeightCommand
   | AddScreenCommand
@@ -67,6 +68,14 @@ export interface ReplaceCharacterBitmapCommand {
   readonly type: 'character/replace-bitmap'
   readonly characterIndex: number
   readonly rows: readonly number[]
+}
+
+export interface RemapScreenCharactersCommand {
+  readonly type: 'screen/remap-characters'
+  readonly mappings: readonly {
+    readonly source: number
+    readonly target: number
+  }[]
 }
 
 export interface ResizeProjectScreensCommand {
@@ -293,6 +302,37 @@ export function mutateProject(
         throw new InvalidProjectCommandError('Character does not exist')
       }
       character.rows = [...command.rows]
+      return
+    }
+
+    case 'screen/remap-characters': {
+      const hardware = getHardwareProfile(draft.target.hardware)
+      const mappings = new Map<number, number>()
+      command.mappings.forEach(({ source, target }) => {
+        requireIntegerRange(
+          source,
+          0,
+          hardware.character.count - 1,
+          'Source character index',
+        )
+        requireIntegerRange(
+          target,
+          0,
+          hardware.character.count - 1,
+          'Target character index',
+        )
+        if (mappings.has(source)) {
+          throw new InvalidProjectCommandError(
+            `Character ${source} has more than one relocation target`,
+          )
+        }
+        mappings.set(source, target)
+      })
+      for (const screen of draft.screens) {
+        screen.characterRam = screen.characterRam.map(
+          (character) => mappings.get(character) ?? character,
+        )
+      }
       return
     }
 

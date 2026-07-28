@@ -223,6 +223,16 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     }
   }, [mixedMulticolour])
 
+  useEffect(() => {
+    tools.setScreenSelectionCharacterIndices(
+      activeScreen === undefined
+        ? []
+        : selectedCellIndices.map(
+            (cellIndex) => activeScreen.characterRam[cellIndex] ?? 0,
+          ),
+    )
+  }, [activeScreen, selectedCellIndices, tools.setScreenSelectionCharacterIndices])
+
   const cellAtPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget
     const bounds = canvas.getBoundingClientRect()

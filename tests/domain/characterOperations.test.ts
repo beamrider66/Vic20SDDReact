@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { transformCharacterBitmap } from '../../src/domain/characterOperations'
+import {
+  swapMulticolourSelectors,
+  transformCharacterBitmap,
+} from '../../src/domain/characterOperations'
 
 describe('character bitmap operations', () => {
   it('ports wrapping shifts while respecting multicolour pixel width', () => {
@@ -61,5 +64,14 @@ describe('character bitmap operations', () => {
       'rotate-clockwise',
       'hires',
     )).toThrow('Rotation requires an 8×8 character')
+  })
+  it('swaps each occurrence of two multicolour selectors', () => {
+    expect(swapMulticolourSelectors(
+      [0b00011011, 0b11100100],
+      0,
+      3,
+    )).toEqual([0b11011000, 0b00100111])
+    expect(() => swapMulticolourSelectors([0], 0, 4))
+      .toThrow('Multicolour selectors must be integers from 0 to 3')
   })
 })

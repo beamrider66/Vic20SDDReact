@@ -990,6 +990,79 @@ select {
   line-height: 1;
 }
 
+.character-rows-context-menu {
+  position: fixed;
+  z-index: 10000;
+  width: min(20rem, calc(100vw - 1rem));
+  max-height: calc(100vh - 1rem);
+  padding: 0.55rem;
+  overflow: auto;
+  border: 1px solid #596784;
+  border-radius: 0.55rem;
+  color: #eef2ff;
+  background: #171c27;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 45%);
+}
+
+.character-context-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #dce5f7;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.character-context-heading:not(:first-child) {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #353e52;
+}
+
+.character-context-heading span {
+  color: #9da9c0;
+  font-size: 0.65rem;
+  font-weight: 400;
+}
+
+.character-context-grid {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.character-context-grid.three-column {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.character-context-grid.two-column {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.character-context-grid button {
+  min-width: 0;
+  padding: 0.3rem 0.35rem;
+  border: 1px solid #46516a;
+  border-radius: 0.3rem;
+  color: #e8edfa;
+  background: #252d3d;
+  font-size: 0.66rem;
+  line-height: 1.15;
+}
+
+.character-context-grid button:hover:not(:disabled),
+.character-context-grid button:focus-visible {
+  border-color: #8ca7eb;
+  background: #334467;
+}
+
+.character-context-grid button:disabled {
+  color: #68738a;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
 .character-palette-frame canvas {
   display: block;
   width: 320px;

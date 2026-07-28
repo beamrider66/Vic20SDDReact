@@ -1,0 +1,145 @@
+import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+
+export type CharacterRowsMenuAction =
+  | 'revert'
+  | 'invert'
+  | 'clear'
+  | 'copy'
+  | 'paste'
+  | 'swap-pair'
+  | 'select-all'
+  | 'select-screen-selection'
+  | 'smart-paste'
+  | 'smart-pair-swap'
+  | 'swap-bg-border'
+  | 'swap-bg-character'
+  | 'swap-bg-auxiliary'
+  | 'swap-border-character'
+  | 'swap-border-auxiliary'
+  | 'swap-character-auxiliary'
+
+export interface CharacterRowsContextMenuProps {
+  readonly ownerDocument: Document
+  readonly x: number
+  readonly y: number
+  readonly selectedCount: number
+  readonly canPaste: boolean
+  readonly canSelectScreenSelection: boolean
+  readonly onAction: (action: CharacterRowsMenuAction) => void
+  readonly onClose: () => void
+}
+
+export function CharacterRowsContextMenu({
+  ownerDocument,
+  x,
+  y,
+  selectedCount,
+  canPaste,
+  canSelectScreenSelection,
+  onAction,
+  onClose,
+}: CharacterRowsContextMenuProps) {
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    menuRef.current
+      ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+      ?.focus()
+    const closeOutside = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        onClose()
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    const ownerWindow = ownerDocument.defaultView
+    ownerDocument.addEventListener('pointerdown', closeOutside)
+    ownerDocument.addEventListener('keydown', closeOnEscape)
+    ownerWindow?.addEventListener('blur', onClose)
+    return () => {
+      ownerDocument.removeEventListener('pointerdown', closeOutside)
+      ownerDocument.removeEventListener('keydown', closeOnEscape)
+      ownerWindow?.removeEventListener('blur', onClose)
+    }
+  }, [onClose, ownerDocument])
+
+  const action = (menuAction: CharacterRowsMenuAction) => () => {
+    onAction(menuAction)
+    onClose()
+  }
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      className="character-rows-context-menu"
+      role="menu"
+      aria-label="Character row operations"
+      style={{ left: x, top: y }}
+      onContextMenu={(event) => event.preventDefault()}
+    >
+      <div className="character-context-heading">
+        Rows <span>{selectedCount} selected</span>
+      </div>
+      <div className="character-context-grid three-column" role="group">
+        <button role="menuitem" type="button" onClick={action('revert')}>Revert</button>
+        <button role="menuitem" type="button" onClick={action('invert')}>Invert</button>
+        <button role="menuitem" type="button" onClick={action('clear')}>Clear</button>
+        <button role="menuitem" type="button" onClick={action('copy')}>Copy</button>
+        <button role="menuitem" type="button" disabled={!canPaste} onClick={action('paste')}>Paste</button>
+        <button
+          role="menuitem"
+          type="button"
+          disabled={selectedCount !== 2}
+          title="Swap the bitmap data in exactly two selected character slots"
+          onClick={action('swap-pair')}
+        >
+          Swap Pair
+        </button>
+      </div>
+      <div className="character-context-grid two-column" role="group">
+        <button role="menuitem" type="button" onClick={action('select-all')}>Select All</button>
+        <button
+          role="menuitem"
+          type="button"
+          disabled={!canSelectScreenSelection}
+          onClick={action('select-screen-selection')}
+        >
+          Select Screen Selection
+        </button>
+        <button
+          role="menuitem"
+          type="button"
+          disabled={!canPaste}
+          title="Paste rows and relocate matching references on every Screen"
+          onClick={action('smart-paste')}
+        >
+          Smart Paste
+        </button>
+        <button
+          role="menuitem"
+          type="button"
+          disabled={selectedCount !== 2}
+          title="Swap two slots and their references on every Screen"
+          onClick={action('smart-pair-swap')}
+        >
+          Smart Pair Swap
+        </button>
+      </div>
+      <div className="character-context-heading">MC selector swap</div>
+      <div className="character-context-grid three-column" role="group">
+        <button role="menuitem" type="button" onClick={action('swap-bg-border')}>BG/BC</button>
+        <button role="menuitem" type="button" onClick={action('swap-bg-character')}>BG/CHAR</button>
+        <button role="menuitem" type="button" onClick={action('swap-bg-auxiliary')}>BG/AUX</button>
+        <button role="menuitem" type="button" onClick={action('swap-border-character')}>BC/CHAR</button>
+        <button role="menuitem" type="button" onClick={action('swap-border-auxiliary')}>BC/AUX</button>
+        <button role="menuitem" type="button" onClick={action('swap-character-auxiliary')}>CHAR/AUX</button>
+      </div>
+    </div>,
+    ownerDocument.body,
+  )
+}

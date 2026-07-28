@@ -145,6 +145,33 @@ describe('pervasive project history', () => {
     expect(history.status.canUndo).toBe(false)
   })
 
+  it('remaps screen character references from one snapshot and undoes atomically', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({ columns: 3, rows: 1 }),
+    )
+    history.execute('Prepare references', {
+      type: 'project/batch',
+      commands: [1, 2, 1].map((character, cellIndex) => ({
+        type: 'screen/set-cell' as const,
+        screenId: 'screen-0',
+        cellIndex,
+        character,
+      })),
+    })
+
+    history.execute('Swap references', {
+      type: 'screen/remap-characters',
+      mappings: [
+        { source: 1, target: 2 },
+        { source: 2, target: 1 },
+      ],
+    })
+
+    expect(history.project.screens[0]!.characterRam).toEqual([2, 1, 2])
+    history.undo()
+    expect(history.project.screens[0]!.characterRam).toEqual([1, 2, 1])
+  })
+
   it('notifies all observers after execute, undo, and redo', () => {
     const history = new ProjectHistory(createDefaultProject())
     const listener = vi.fn()

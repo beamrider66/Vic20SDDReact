@@ -15,10 +15,18 @@ import {
   CharacterList,
   CharacterOperationsPanel,
   CharacterPixelGrid,
+  CharacterRowsContextMenu,
+  copyCharacterRows,
+  createPasteCharacterRowsCommands,
+  createSimpleCharacterRowsCommands,
+  createSwapCharacterPairCommands,
+  createSwapMulticolourRowsCommands,
   originalCharacterRows,
   PixelSourcePicker,
   updateCharacterRowSelection,
   type CharacterRowSelectionModifiers,
+  type CharacterRowsClipboardEntry,
+  type CharacterRowsMenuAction,
 } from '../character'
 
 export function CharacterPanel({
@@ -45,6 +53,13 @@ export function CharacterPanel({
   const [showCharacterGrid, setShowCharacterGrid] = useState(true)
   const [selectedCharacterIndices, setSelectedCharacterIndices] =
     useState<ReadonlySet<number>>(() => new Set([tools.characterIndex]))
+  const [characterRowsClipboard, setCharacterRowsClipboard] =
+    useState<readonly CharacterRowsClipboardEntry[]>([])
+  const [rowsContextMenu, setRowsContextMenu] = useState<{
+    readonly ownerDocument: Document
+    readonly x: number
+    readonly y: number
+  }>()
   const characterSetTabsId = useId()
   const synchronized = canSyncToScreen && syncToScreen
   const characterIndex = synchronized
@@ -148,6 +163,119 @@ export function CharacterPanel({
       labels[operation],
       transformCharacterBitmap(characterRows, operation, mode),
     )
+  }
+
+  const executeRowsCommands = (
+    label: string,
+    commands: ReturnType<typeof createSimpleCharacterRowsCommands>,
+  ) => {
+    if (commands.length === 0) {
+      return
+    }
+    session.execute(label, { type: 'project/batch', commands })
+  }
+
+  const handleRowsMenuAction = (action: CharacterRowsMenuAction) => {
+    const selectedCount = selectedCharacterIndices.size
+    switch (action) {
+      case 'revert':
+      case 'invert':
+      case 'clear':
+        executeRowsCommands(
+          `${action === 'revert' ? 'Revert' : action === 'invert' ? 'Invert' : 'Clear'} ${selectedCount} character rows`,
+          createSimpleCharacterRowsCommands(
+            project,
+            selectedCharacterIndices,
+            action,
+          ),
+        )
+        return
+      case 'copy':
+        setCharacterRowsClipboard(
+          copyCharacterRows(project, selectedCharacterIndices),
+        )
+        return
+      case 'paste':
+      case 'smart-paste': {
+        const commands = createPasteCharacterRowsCommands(
+          project,
+          characterRowsClipboard,
+          characterIndex,
+          action === 'smart-paste',
+        )
+        const pastedCount = Math.min(
+          characterRowsClipboard.length,
+          project.characters.length - characterIndex,
+        )
+        executeRowsCommands(
+          `${action === 'smart-paste' ? 'Smart paste' : 'Paste'} ${pastedCount} character rows`,
+          commands,
+        )
+        return
+      }
+      case 'swap-pair':
+      case 'smart-pair-swap':
+        executeRowsCommands(
+          `${action === 'smart-pair-swap' ? 'Smart swap' : 'Swap'} character pair`,
+          createSwapCharacterPairCommands(
+            project,
+            selectedCharacterIndices,
+            action === 'smart-pair-swap',
+          ),
+        )
+        return
+      case 'select-all':
+        setSelectedCharacterIndices(
+          new Set(project.characters.map((_, index) => index)),
+        )
+        return
+      case 'select-screen-selection': {
+        const first = tools.screenSelectionCharacterIndices[0]
+        if (first === undefined) {
+          return
+        }
+        setSelectedCharacterIndices(
+          new Set(tools.screenSelectionCharacterIndices),
+        )
+        changeCharacterIndex(first)
+        return
+      }
+      default: {
+        const selectors: Readonly<Record<
+          Exclude<
+            CharacterRowsMenuAction,
+            | 'revert'
+            | 'invert'
+            | 'clear'
+            | 'copy'
+            | 'paste'
+            | 'swap-pair'
+            | 'select-all'
+            | 'select-screen-selection'
+            | 'smart-paste'
+            | 'smart-pair-swap'
+          >,
+          readonly [number, number]
+        >> = {
+          'swap-bg-border': [0, 1],
+          'swap-bg-character': [0, 2],
+          'swap-bg-auxiliary': [0, 3],
+          'swap-border-character': [1, 2],
+          'swap-border-auxiliary': [1, 3],
+          'swap-character-auxiliary': [2, 3],
+        }
+        const [firstSelector, secondSelector] = selectors[action]
+        executeRowsCommands(
+          `Swap MC selectors on ${selectedCount} character rows`,
+          createSwapMulticolourRowsCommands(
+            project,
+            selectedCharacterIndices,
+            firstSelector,
+            secondSelector,
+          ),
+        )
+      }
+    }
   }
 
   return (
@@ -280,6 +408,25 @@ export function CharacterPanel({
               focusedIndex={characterIndex}
               selectedIndices={selectedCharacterIndices}
               onSelect={selectCharacterRow}
+              onOpenContextMenu={(request) => {
+                if (!selectedCharacterIndices.has(request.characterIndex)) {
+                  selectOnlyCharacter(request.characterIndex)
+                } else {
+                  changeCharacterIndex(request.characterIndex)
+                }
+                const ownerWindow = request.ownerDocument.defaultView
+                setRowsContextMenu({
+                  ownerDocument: request.ownerDocument,
+                  x: Math.max(8, Math.min(
+                    request.x,
+                    (ownerWindow?.innerWidth ?? request.x + 330) - 330,
+                  )),
+                  y: Math.max(8, Math.min(
+                    request.y,
+                    (ownerWindow?.innerHeight ?? request.y + 420) - 420,
+                  )),
+                })
+              }}
             />
           </div>
         )}
@@ -292,6 +439,25 @@ export function CharacterPanel({
         The character-set browser remains available for single- and multi-cell
         selections. Bitmap bytes remain shared.
       </p>
+      {rowsContextMenu === undefined ? null : (
+        <CharacterRowsContextMenu
+          ownerDocument={rowsContextMenu.ownerDocument}
+          x={rowsContextMenu.x}
+          y={rowsContextMenu.y}
+          selectedCount={selectedCharacterIndices.size}
+          canPaste={
+            characterRowsClipboard.length > 0 &&
+            characterRowsClipboard.every(
+              (entry) => entry.rows.length === project.target.characterHeight,
+            )
+          }
+          canSelectScreenSelection={
+            tools.screenSelectionCharacterIndices.length > 0
+          }
+          onAction={handleRowsMenuAction}
+          onClose={() => setRowsContextMenu(undefined)}
+        />
+      )}
     </section>
   )
 }
