@@ -46,6 +46,7 @@ import {
 } from '../screen/selection'
 import {
   constrainScreenStrokeTarget,
+  screenStrokeCharacterForButton,
   screenStrokeCellsBetween,
   type ScreenStrokeAxis,
   type ScreenStrokePoint,
@@ -69,6 +70,7 @@ interface ScreenPaintStroke {
   readonly character: number
   readonly characterColour: number
   readonly multicolour: boolean
+  readonly erase: boolean
   readonly origin: ScreenStrokePoint
   readonly cells: Map<number, SetScreenCellCommand>
   lastCell?: ScreenStrokePoint
@@ -502,8 +504,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           screenId: stroke.screenId,
           cellIndex: paintedCell.index,
           character: stroke.character,
-          characterColour: stroke.characterColour,
-          multicolour: stroke.multicolour,
+          ...(stroke.erase
+            ? {}
+            : {
+                characterColour: stroke.characterColour,
+                multicolour: stroke.multicolour,
+              }),
         })
         changed = true
       }
@@ -515,8 +521,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           cellIndex,
           {
             character: stroke.character,
-            characterColour: stroke.characterColour,
-            multicolour: stroke.multicolour,
+            ...(stroke.erase
+              ? {}
+              : {
+                  characterColour: stroke.characterColour,
+                  multicolour: stroke.multicolour,
+                }),
           },
         ]),
       ))
@@ -532,7 +542,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     setPaintPreview(new Map())
     if (stroke.cells.size > 0) {
       session.execute(
-        `Paint ${stroke.screenName} stroke (${stroke.cells.size} cells)`,
+        `${stroke.erase ? 'Erase' : 'Paint'} ${stroke.screenName} stroke (${stroke.cells.size} cells)`,
         {
           type: 'project/batch',
           commands: [...stroke.cells.values()],
@@ -543,7 +553,8 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (event.button !== 0) {
+    const erase = interactionMode === 'draw' && event.button === 2
+    if (event.button !== 0 && !erase) {
       return
     }
     const cell = cellAtPointer(event)
@@ -593,9 +604,13 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       screenId: activeScreen.id,
       screenName: activeScreen.name,
       screenColumns: project.target.columns,
-      character: tools.characterIndex,
+      character: screenStrokeCharacterForButton(
+        event.button,
+        tools.characterIndex,
+      ),
       characterColour: tools.characterColour,
       multicolour: tools.multicolour,
+      erase,
       origin: { row: cell.row, column: cell.column },
       cells: new Map(),
       axis: undefined,
@@ -959,6 +974,11 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             style={interactionMode === 'draw' ? { cursor: drawCursor } : undefined}
             onKeyDown={handleClipboardShortcut}
             onPointerDown={handlePointerDown}
+            onContextMenu={(event) => {
+              if (interactionMode === 'draw') {
+                event.preventDefault()
+              }
+            }}
             onPointerMove={handlePointerMove}
             onPointerUp={finishPointerInteraction}
             onPointerCancel={cancelPointerInteraction}
@@ -995,8 +1015,9 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         the focus character read into synced Character tools. Drag a selected
         range to move it; hold Ctrl/Cmd or Option/Alt while dragging to copy it.
         Draw paints a continuous stroke with the character, CHAR colour, and MC
-        designation as one undoable hardware transaction. Hold Ctrl/Cmd to lock
-        the stroke horizontally or vertically from its starting cell.
+        designation as one undoable hardware transaction. Right-drag erases with
+        character 32. Hold Ctrl/Cmd to lock the stroke horizontally or vertically
+        from its starting cell.
       </p>
 
       <details className="viewport-disclosure">

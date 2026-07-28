@@ -115,16 +115,12 @@ hardware-profile boundary.
   columns.
 - Decoupled the lower Character-set browser from screen-cell CHAR colour and
   focused-editor mode. Grid and List use the live global BG/Border/AUX register
-  colours, a neutral-grey CHAR colour, and a transient per-row MC column. This
-  exposes the real shared register context without implying that CHAR colour is
-  stored in a character definition.
-- Made the List MC control selection-aware like the legacy Rows tools: toggling
-  MC on a selected row applies the same transient preview mode to every selected
-  row, while an unselected row changes independently.
-- Made Select Screen Selection derive each referenced character's preview mode
-  from the selected colour-RAM cells. Uniform Hires and MC uses appear unchecked
-  or checked, while mixed usage appears indeterminate. These preview choices are
-  local to the Character pane and never enter project data or history.
+  colours and a neutral-grey CHAR colour. Each List row groups Hires and MC
+  interpretations closely together for both the original ROM and modified
+  bitmap, avoiding a selector that could be mistaken for a saved attribute.
+- Made Select Screen Selection derive each referenced character's Hires/MC usage
+  from the selected colour-RAM cells for the compact Grid preview. These choices
+  are local to the Character pane and never enter project data or history.
 - Added legacy-style Character List row selection: plain click replaces the
   selection, Ctrl/Cmd-click adds a row, and Shift-click fills the range while
   retaining a distinct focused character. Condensed rows and glyph previews
@@ -153,6 +149,12 @@ hardware-profile boundary.
   Border, and AUX.
 - Added continuous pointer-drag painting to the focused character grid with
   immediate stroke preview and one global undo entry per drag.
+- Added secondary-button BG strokes to the focused Character bitmap. Right-drag
+  writes the background selector (`0` in Hires and `00` in MC) with immediate
+  preview and one global undo entry.
+- Added secondary-button erase strokes to Screen Draw mode. Right-drag writes
+  VIC space character 32 across the stroke while preserving each cell's existing
+  CHAR colour and MC designation, and commits as one global undo entry.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
   toggle; removed zoom and redundant Screen/Character panel title rows.
 - Collapsed Sync, character index, Multicolour, and the four pixel-source choices
@@ -211,7 +213,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           117 tests pass
+npm.cmd test           118 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

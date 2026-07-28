@@ -9,6 +9,15 @@ export interface ScreenStrokeCell extends ScreenStrokePoint {
 
 export type ScreenStrokeAxis = 'horizontal' | 'vertical'
 
+export const SCREEN_ERASE_CHARACTER = 32
+
+export function screenStrokeCharacterForButton(
+  button: number,
+  selectedCharacter: number,
+): number {
+  return button === 2 ? SCREEN_ERASE_CHARACTER : selectedCharacter
+}
+
 export function constrainScreenStrokeTarget(
   origin: ScreenStrokePoint,
   target: ScreenStrokePoint,

@@ -4,7 +4,6 @@ import {
   characterDiffersFromRom,
   formatPetsciiForScreenCode,
   originalCharacterRows,
-  setCharacterPreviewModeForSelection,
   summarizeScreenSelectionPreviewModes,
   summarizeCharacterUsage,
   updateCharacterRowSelection,
@@ -64,41 +63,5 @@ describe('character list model', () => {
     expect(modes.get(2)).toBe('multicolour')
     expect(modes.get(3)).toBe('mixed')
     expect(modes.has(4)).toBe(false)
-  })
-
-  it('applies an MC preview toggle to all selected rows from a selected row', () => {
-    const selected = new Set([2, 3, 4])
-    const enabled = setCharacterPreviewModeForSelection(
-      new Map([[9, 'multicolour']]),
-      3,
-      selected,
-      true,
-    )
-
-    expect([...enabled.entries()]).toEqual([
-      [9, 'multicolour'],
-      [2, 'multicolour'],
-      [3, 'multicolour'],
-      [4, 'multicolour'],
-    ])
-
-    const disabled = setCharacterPreviewModeForSelection(
-      enabled,
-      4,
-      selected,
-      false,
-    )
-    expect([...disabled.entries()]).toEqual([[9, 'multicolour']])
-
-    const unselected = setCharacterPreviewModeForSelection(
-      disabled,
-      7,
-      selected,
-      true,
-    )
-    expect([...unselected.entries()]).toEqual([
-      [9, 'multicolour'],
-      [7, 'multicolour'],
-    ])
   })
 })

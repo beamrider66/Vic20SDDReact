@@ -91,24 +91,3 @@ export function summarizeScreenSelectionPreviewModes(
 
   return modes
 }
-
-export function setCharacterPreviewModeForSelection(
-  current: ReadonlyMap<number, CharacterPreviewMode>,
-  clickedIndex: number,
-  selectedIndices: ReadonlySet<number>,
-  multicolour: boolean,
-): ReadonlyMap<number, CharacterPreviewMode> {
-  const next = new Map(current)
-  const targets = selectedIndices.has(clickedIndex)
-    ? selectedIndices
-    : new Set([clickedIndex])
-
-  targets.forEach((characterIndex) => {
-    if (multicolour) {
-      next.set(characterIndex, 'multicolour')
-    } else {
-      next.delete(characterIndex)
-    }
-  })
-  return next
-}

@@ -6,3 +6,10 @@ export const PIXEL_SOURCE_LABELS: Readonly<Record<PixelColourSource, string>> = 
   character: 'CHAR',
   auxiliary: 'AUX',
 }
+
+export function characterStrokeSourceForButton(
+  button: number,
+  selectedSource: PixelColourSource,
+): PixelColourSource {
+  return button === 2 ? 'background' : selectedSource
+}

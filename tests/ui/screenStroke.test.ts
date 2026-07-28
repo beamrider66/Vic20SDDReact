@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   constrainScreenStrokeTarget,
+  SCREEN_ERASE_CHARACTER,
+  screenStrokeCharacterForButton,
   screenStrokeCellsBetween,
 } from '../../src/ui/screen/stroke'
 
 describe('screen drawing strokes', () => {
+  it('uses character 32 for the secondary-button erase stroke', () => {
+    expect(SCREEN_ERASE_CHARACTER).toBe(32)
+    expect(screenStrokeCharacterForButton(0, 65)).toBe(65)
+    expect(screenStrokeCharacterForButton(2, 65)).toBe(32)
+  })
+
   it('fills every horizontal cell skipped by pointer movement', () => {
     expect(screenStrokeCellsBetween(
       { row: 2, column: 1 },

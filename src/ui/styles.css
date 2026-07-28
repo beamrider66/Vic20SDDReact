@@ -1065,8 +1065,6 @@ select {
   outline-offset: -2px;
 }
 
-.character-list-table td:nth-child(5),
-.character-list-table th:nth-child(5),
 .character-list-table td:last-child,
 .character-list-table th:last-child {
   text-align: center;
@@ -1079,15 +1077,27 @@ select {
   padding-left: 0.2rem;
 }
 
-.character-list-table td:last-child input {
-  width: 0.85rem;
-  height: 0.85rem;
-  margin: 0;
+.character-list-table td.modified {
+  position: relative;
+}
+
+.character-list-table thead small {
+  margin-left: 0.2rem;
+  color: #8995ac;
+  font-size: 0.58rem;
+  font-weight: 500;
+}
+
+.character-preview-pair {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1.15rem);
+  align-items: center;
+  gap: 0.12rem;
   vertical-align: middle;
 }
 
-.character-list-table td.modified {
-  position: relative;
+.character-preview-pair > span {
+  display: block;
 }
 
 .character-list-glyph {

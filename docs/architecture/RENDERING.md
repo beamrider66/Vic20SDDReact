@@ -32,22 +32,22 @@ independent.
 The focused bitmap is flanked by its colour/mode tools on the left and bitmap
 operations on the right. Its fine grid is a transient view overlay. At narrow
 tool-pane widths the operations group moves below the bitmap rather than forcing
-a horizontal control scrollbar.
+a horizontal control scrollbar. Primary-button strokes use the selected source;
+secondary-button strokes always write the BG selector, so Hires bits are cleared
+and MC pairs become `00` without changing the selected tool.
 
 The lower browser offers the Canvas grid and a semantic scrolling list as tabs.
 The list compares current bytes with the built-in ROM and renders compact SVG
-previews for Original and Modified columns. Its Count column is derived from
-real character-RAM references across all project screens; it stores no ambient
-per-character attributes. Its MC column is a local preview interpretation, not
-project data. Selecting the current Screen selection derives checked, unchecked,
-or mixed preview modes from the actual selected colour-RAM cells. Toggling MC on
-a selected row applies the preview interpretation to the whole row selection;
-an unselected row changes alone. Its condensed table supports one focused row plus
-legacy-style additive and continuous multi-row selection used by bulk Rows
-operations. Those commands are exposed from a compact Operations dropdown in
-the Character set header. Its menu is rendered as a portal into the panel's
-owning document, so it consumes almost no permanent tool-pane space and also
-works in popout windows.
+previews for both Original and Modified bytes, with a tight Hires/MC pair in
+each column. Both interpretations are always visible; neither is presented as a
+stored character attribute. Its Count column is derived from real character-RAM references across
+all project screens. Selecting the current Screen selection can still derive the
+compact Canvas Grid's preview modes from actual colour-RAM cells. The condensed
+table supports one focused row plus legacy-style additive and continuous
+multi-row selection used by bulk Rows operations. Those commands are exposed
+from a compact Operations dropdown in the Character set header. Its menu is
+rendered as a portal into the panel's owning document, so it consumes almost no
+permanent tool-pane space and also works in popout windows.
 
 ## Screen and bitmap surfaces
 

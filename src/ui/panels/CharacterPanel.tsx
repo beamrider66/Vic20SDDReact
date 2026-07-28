@@ -23,7 +23,6 @@ import {
   createSwapMulticolourRowsCommands,
   originalCharacterRows,
   PixelSourcePicker,
-  setCharacterPreviewModeForSelection,
   summarizeScreenSelectionPreviewModes,
   updateCharacterRowSelection,
   type CharacterPreviewMode,
@@ -141,20 +140,6 @@ export function CharacterPanel({
     ) {
       setPixelSource('character')
     }
-  }
-
-  const changeCharacterPreviewMode = (
-    previewCharacterIndex: number,
-    nextMulticolour: boolean,
-  ) => {
-    setCharacterPreviewModes((current) =>
-      setCharacterPreviewModeForSelection(
-        current,
-        previewCharacterIndex,
-        selectedCharacterIndices,
-        nextMulticolour,
-      ),
-    )
   }
 
   const changeSync = (checked: boolean) => {
@@ -462,9 +447,7 @@ export function CharacterPanel({
             <CharacterList
               focusedIndex={characterIndex}
               selectedIndices={selectedCharacterIndices}
-              previewModes={characterPreviewModes}
               onSelect={selectCharacterRow}
-              onMulticolourPreviewChange={changeCharacterPreviewMode}
             />
           </div>
         )}
@@ -476,8 +459,9 @@ export function CharacterPanel({
           : 'This additional Character editor keeps an independent character and mode; its CHAR swatch is grey because character colour belongs to screen cells. '}
         The character-set browser remains available for single- and multi-cell
         selections. Its global-register colours, neutral CHAR colour, and
-        per-row MC choices are previews; bitmap bytes and operations remain
-        shared project data.
+        side-by-side Hires/MC interpretations are previews; bitmap bytes and
+        operations remain shared project data. Right-drag the bitmap to paint
+        BG pixels.
       </p>
       {rowsOperationsMenu === undefined ? null : (
         <CharacterRowsOperationsMenu

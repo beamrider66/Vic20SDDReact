@@ -13,7 +13,10 @@ import {
   useProjectSession,
   useProjectSessionSnapshot,
 } from '../../state/ProjectSessionContext'
-import { PIXEL_SOURCE_LABELS } from './characterTools'
+import {
+  characterStrokeSourceForButton,
+  PIXEL_SOURCE_LABELS,
+} from './characterTools'
 
 export interface CharacterPixelGridProps {
   readonly characterIndex: number
@@ -30,6 +33,7 @@ interface ActiveCharacterStroke {
   readonly characterIndex: number
   readonly mode: CharacterMode
   readonly source: PixelColourSource
+  readonly erase: boolean
   readonly pixels: Map<string, PaintCharacterPixelCommand>
   lastPixel?: { readonly row: number; readonly column: number }
 }
@@ -132,7 +136,7 @@ export function CharacterPixelGrid({
     strokeRef.current = undefined
     setStrokePixels(new Set())
     if (stroke.pixels.size > 0) {
-      session.execute(`Paint character ${stroke.characterIndex} stroke`, {
+      session.execute(`${stroke.erase ? 'Set BG on' : 'Paint'} character ${stroke.characterIndex} stroke`, {
         type: 'project/batch',
         commands: [...stroke.pixels.values()],
       })
@@ -140,7 +144,8 @@ export function CharacterPixelGrid({
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) {
+    const erase = event.button === 2
+    if (event.button !== 0 && !erase) {
       return
     }
     const pixel = pixelAtPointer(event)
@@ -153,7 +158,8 @@ export function CharacterPixelGrid({
       pointerId: event.pointerId,
       characterIndex,
       mode,
-      source,
+      source: characterStrokeSourceForButton(event.button, source),
+      erase,
       pixels: new Map(),
     }
     extendStrokeTo(pixel.row, pixel.column)
@@ -168,6 +174,7 @@ export function CharacterPixelGrid({
           '--pixel-columns': columns,
         } as CSSProperties}
         onPointerDown={handlePointerDown}
+        onContextMenu={(event) => event.preventDefault()}
         onPointerMove={(event) => {
           if (strokeRef.current?.pointerId !== event.pointerId) {
             return
