@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseLegacyProject } from '../../src/io/legacy/parseLegacyProject'
+import { serializeLegacyProject } from '../../src/io/legacy/serializeLegacyProject'
+import { createBlankScreen, createDefaultProject } from '../../src/domain/project'
 
 const fixturePath = fileURLToPath(
   new URL('../fixtures/legacy/minimal-project.txt', import.meta.url),
@@ -70,5 +72,55 @@ describe('legacy project characterization', () => {
     expect(() => parseLegacyProject(';char data\n.byte %102')).toThrow(
       'Invalid byte',
     )
+  })
+
+  it.each(['decimal', 'hex-dollar', 'hex-c', 'binary'] as const)(
+    'round-trips hardware data using %s output',
+    (radix) => {
+      const project = createDefaultProject({
+        name: 'Round trip',
+        columns: 2,
+        rows: 2,
+        characterHeight: 8,
+      })
+      project.registers = {
+        background: 15,
+        border: 7,
+        auxiliary: 12,
+        inverted: false,
+      }
+      project.characters[2]!.rows = [0, 1, 2, 3, 128, 192, 254, 255]
+      project.screens[0]!.characterRam = [2, 2, 32, 255]
+      project.screens[0]!.colourRam = [1, 10, 7, 15]
+      const secondScreen = createBlankScreen('second', 'Second', 2, 2)
+      secondScreen.characterRam = [4, 5, 6, 7]
+      secondScreen.colourRam = [8, 9, 10, 11]
+      project.screens.push(secondScreen)
+
+      const text = serializeLegacyProject(project, { radix, rle: true })
+      const imported = parseLegacyProject(text).project
+
+      expect(imported.registers).toEqual(project.registers)
+      expect(imported.target).toEqual(project.target)
+      expect(imported.characters).toEqual(project.characters)
+      expect(imported.screens.map((screen) => screen.characterRam)).toEqual(
+        project.screens.map((screen) => screen.characterRam),
+      )
+      expect(imported.screens.map((screen) => screen.colourRam)).toEqual(
+        project.screens.map((screen) => screen.colourRam),
+      )
+    },
+  )
+
+  it('uses the compact legacy literal and repeated-value RLE forms', () => {
+    const project = createDefaultProject({ columns: 4, rows: 1 })
+    project.screens[0]!.characterRam = [7, 7, 7, 1]
+
+    const text = serializeLegacyProject(project, { radix: 'decimal', rle: true })
+
+    expect(text).toContain('.byte  3,7,129')
+    expect(parseLegacyProject(text).project.screens[0]!.characterRam).toEqual([
+      7, 7, 7, 1,
+    ])
   })
 })

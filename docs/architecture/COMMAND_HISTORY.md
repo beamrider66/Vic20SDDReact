@@ -31,6 +31,11 @@ The complete next snapshot is hardware-validated before it is published. An
 invalid command throws and creates no history entry. A no-op creates no history
 entry. A successful new command clears the redo branch.
 
+History is bounded by both entry count and an estimated patch-memory budget.
+The defaults retain up to 500 entries and approximately 8 MiB of forward and
+inverse patch data. The latest meaningful transaction is retained even if it
+alone exceeds the configured estimate.
+
 A batch command is applied to one draft and produces one patch pair, so fills,
 pastes, conversions, and strokes can each become a single user-visible undo
 step even if they touch many arrays and registers.
@@ -43,4 +48,3 @@ adapter will expose this single history to all docked and popped-out panels.
 Zoom, hover, window placement, temporary selection, and merely choosing a tool
 do not alter the saved project and therefore do not enter document history.
 The document changes made with a tool always do.
-

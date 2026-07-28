@@ -15,6 +15,12 @@ export interface HistoryEntry {
   readonly label: string
   readonly patches: readonly Patch[]
   readonly inversePatches: readonly Patch[]
+  readonly estimatedBytes: number
+}
+
+export interface ProjectHistoryOptions {
+  readonly maxEntries?: number
+  readonly maxEstimatedBytes?: number
 }
 
 export interface HistoryStatus {
@@ -31,9 +37,23 @@ export class ProjectHistory {
   readonly #undoStack: HistoryEntry[] = []
   readonly #redoStack: HistoryEntry[] = []
   readonly #listeners = new Set<ProjectListener>()
+  readonly #maxEntries: number
+  readonly #maxEstimatedBytes: number
+  #estimatedBytes = 0
 
-  constructor(initialProject: ProjectState) {
+  constructor(initialProject: ProjectState, options: ProjectHistoryOptions = {}) {
     assertValidProject(initialProject)
+    this.#maxEntries = options.maxEntries ?? 500
+    this.#maxEstimatedBytes = options.maxEstimatedBytes ?? 8 * 1024 * 1024
+    if (!Number.isInteger(this.#maxEntries) || this.#maxEntries < 1) {
+      throw new RangeError('History maxEntries must be a positive integer')
+    }
+    if (
+      !Number.isFinite(this.#maxEstimatedBytes) ||
+      this.#maxEstimatedBytes < 1
+    ) {
+      throw new RangeError('History maxEstimatedBytes must be positive')
+    }
     this.#project = freeze(structuredClone(initialProject), true)
   }
 
@@ -64,8 +84,11 @@ export class ProjectHistory {
     }
 
     this.#project = nextProject
-    this.#undoStack.push({ label, patches, inversePatches })
-    this.#redoStack.length = 0
+    this.#clearRedo()
+    const estimatedBytes = JSON.stringify([patches, inversePatches]).length * 2
+    this.#undoStack.push({ label, patches, inversePatches, estimatedBytes })
+    this.#estimatedBytes += estimatedBytes
+    this.#trimHistory()
     this.#emit()
     return true
   }
@@ -105,6 +128,26 @@ export class ProjectHistory {
     const status = this.status
     for (const listener of this.#listeners) {
       listener(this.#project, status)
+    }
+  }
+
+  #clearRedo(): void {
+    for (const entry of this.#redoStack) {
+      this.#estimatedBytes -= entry.estimatedBytes
+    }
+    this.#redoStack.length = 0
+  }
+
+  #trimHistory(): void {
+    while (
+      this.#undoStack.length > 1 &&
+      (this.#undoStack.length > this.#maxEntries ||
+        this.#estimatedBytes > this.#maxEstimatedBytes)
+    ) {
+      const removed = this.#undoStack.shift()
+      if (removed !== undefined) {
+        this.#estimatedBytes -= removed.estimatedBytes
+      }
     }
   }
 }

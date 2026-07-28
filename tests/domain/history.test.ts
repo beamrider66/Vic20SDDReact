@@ -134,5 +134,40 @@ describe('pervasive project history', () => {
     history.undo()
     expect(history.project.screens[0]!.characterRam).toEqual([32, 32, 32, 9])
   })
-})
 
+  it('bounds retained history without discarding the latest command', () => {
+    const history = new ProjectHistory(createDefaultProject(), { maxEntries: 2 })
+
+    for (const value of [3, 4, 5]) {
+      history.execute(`Set auxiliary ${value}`, {
+        type: 'register/set-colour',
+        register: 'auxiliary',
+        value,
+      })
+    }
+
+    expect(history.undo()).toBe(true)
+    expect(history.project.registers.auxiliary).toBe(4)
+    expect(history.undo()).toBe(true)
+    expect(history.project.registers.auxiliary).toBe(3)
+    expect(history.undo()).toBe(false)
+  })
+
+  it('clears the redo branch and its memory when a new command follows undo', () => {
+    const history = new ProjectHistory(createDefaultProject())
+    history.execute('First', {
+      type: 'register/set-colour',
+      register: 'background',
+      value: 2,
+    })
+    history.undo()
+    history.execute('Replacement', {
+      type: 'register/set-colour',
+      register: 'background',
+      value: 4,
+    })
+
+    expect(history.status.canRedo).toBe(false)
+    expect(history.redo()).toBe(false)
+  })
+})

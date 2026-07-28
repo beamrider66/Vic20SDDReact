@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './ui/App'
+import { ProjectSessionProvider } from './state/ProjectSessionContext'
 import './ui/styles.css'
 
 const rootElement = document.getElementById('root')
@@ -11,7 +12,8 @@ if (rootElement === null) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <ProjectSessionProvider>
+      <App />
+    </ProjectSessionProvider>
   </StrictMode>,
 )
-

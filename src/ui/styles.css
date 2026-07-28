@@ -87,3 +87,48 @@ dd {
   font-weight: 700;
 }
 
+.register-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding: 1rem;
+  border: 1px solid #3a4254;
+  border-radius: 0.65rem;
+}
+
+.register-controls label {
+  display: grid;
+  min-width: 8rem;
+  flex: 1;
+  gap: 0.35rem;
+  color: #b7c0d3;
+  font-size: 0.8rem;
+}
+
+.register-controls select,
+.history-controls button {
+  min-height: 2.25rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.4rem;
+  color: #e7ebf3;
+  background: #202635;
+}
+
+.history-controls {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.history-controls button {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.history-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+

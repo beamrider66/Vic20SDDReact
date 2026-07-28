@@ -1,8 +1,13 @@
-import { createDefaultProject } from '../domain/project'
 import { validateProject } from '../domain/validation'
+import {
+  useProjectSession,
+  useProjectSessionSnapshot,
+} from '../state/ProjectSessionContext'
+import { VicRegisterControls } from './VicRegisterControls'
 
 export function App() {
-  const project = createDefaultProject()
+  const session = useProjectSession()
+  const { project, history } = useProjectSessionSnapshot()
   const validation = validateProject(project)
 
   return (
@@ -30,8 +35,16 @@ export function App() {
             <dd>{validation.valid ? 'Valid' : 'Invalid'}</dd>
           </div>
         </dl>
+        <VicRegisterControls />
+        <div className="history-controls" aria-label="Project history">
+          <button type="button" disabled={!history.canUndo} onClick={() => session.undo()}>
+            Undo{history.undoLabel === undefined ? '' : `: ${history.undoLabel}`}
+          </button>
+          <button type="button" disabled={!history.canRedo} onClick={() => session.redo()}>
+            Redo{history.redoLabel === undefined ? '' : `: ${history.redoLabel}`}
+          </button>
+        </div>
       </section>
     </main>
   )
 }
-

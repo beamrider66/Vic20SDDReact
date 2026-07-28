@@ -8,11 +8,24 @@ the global jQuery application with typed domain logic, React editor panels, a
 shared project store, pervasive undo/redo, and rendering constrained by real
 VIC-20 hardware capabilities.
 
-## Project status
+## Local development
 
-The project is currently in the planning and behavioural-baseline stage. Tile
-and tile-map functionality is intentionally deferred until the character,
-screen, bitmap, shared-window, and hardware-validation foundations are proven.
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
+
+Verification commands:
+
+```powershell
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+The typed domain, persistence, shared React session, and pervasive-history
+foundations are implemented. Tile and tile-map functionality remains deferred
+until the character, screen, bitmap, and shared-window editors are proven.
 
 ## Documentation
 

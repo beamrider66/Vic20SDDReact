@@ -5,7 +5,7 @@ import {
   VIC_MAX_SCREENS,
   VIC_STANDARD_COLUMNS,
   VIC_STANDARD_ROWS,
-  type ProjectState,
+  type ProjectSnapshot,
 } from './types'
 
 export interface ValidationIssue {
@@ -45,7 +45,7 @@ function addRangeIssue(
   }
 }
 
-export function validateProject(project: ProjectState): ValidationResult {
+export function validateProject(project: ProjectSnapshot): ValidationResult {
   const issues: ValidationIssue[] = []
 
   if (project.formatVersion !== PROJECT_FORMAT_VERSION) {
@@ -172,7 +172,7 @@ export function validateProject(project: ProjectState): ValidationResult {
   return { valid: issues.length === 0, issues }
 }
 
-export function assertValidProject(project: ProjectState): void {
+export function assertValidProject(project: ProjectSnapshot): void {
   const result = validateProject(project)
   if (!result.valid) {
     throw new HardwareValidationError(result.issues)

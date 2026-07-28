@@ -4,8 +4,8 @@ Last updated: 28 July 2026
 
 ## Current milestone
 
-Stage 0 is complete enough to support implementation. The first Stage 1 domain
-foundation is implemented and verified.
+Stage 0 and Stage 1 are complete. The next implementation milestone is the
+Stage 2 multi-window shell.
 
 ## Completed
 
@@ -25,6 +25,15 @@ foundation is implemented and verified.
 - Exposed snapshots as deeply read-only and runtime-frozen.
 - Implemented the initial legacy settings, character, screen, colour, and RLE
   parser.
+- Implemented legacy export for decimal, two hexadecimal syntaxes, binary, RLE,
+  and multiple screens.
+- Added semantic legacy import/export round-trip coverage.
+- Implemented the versioned native JSON project schema and migration boundary.
+- Implemented IndexedDB and in-memory project repositories.
+- Implemented debounced autosave, recovery, flush, disposal, and error handling.
+- Bounded global history by entry count and estimated patch memory.
+- Implemented the React external-store session shared by all future panels.
+- Added working shared BG, Border, and AUX controls with global undo/redo.
 - Made tile and ambient-character sections explicit deferred-import warnings.
 - Recorded the command-gated state architecture decision.
 
@@ -34,25 +43,19 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           14 tests pass
+npm.cmd test           31 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
 
-## Remaining in Stage 1
-
-- Expand legacy fixtures to cover all retained real-world radix, screen, and
-  multi-screen variations.
-- Implement the compatible legacy exporter and round-trip tests.
-- Define the native JSON project schema and migrations.
-- Add IndexedDB autosave and recovery.
-- Add the application-store adapter that publishes one history snapshot to
-  React.
-- Add bounded-history policy and memory-budget tests.
-
 ## Next stage gate
 
-Stage 2 begins after the remaining persistence and format work is verified. It
-will integrate FlexLayout, multiple panel instances, shared colour controls,
-popout windows, and multi-window end-to-end tests.
+Stage 2 will integrate FlexLayout, multiple panel instances, shared colour
+controls, popout windows, persistent layouts, and multi-window end-to-end tests.
 
+## Verification note
+
+The local Vite server returned HTTP 200 during this milestone. Interactive
+in-app browser testing could not run because no browser backend was available in
+the current tool session; the first Stage 2 browser pass must include the
+register control and undo/redo smoke test.
