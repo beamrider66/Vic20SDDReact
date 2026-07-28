@@ -836,7 +836,8 @@ select {
 .screen-select-control select,
 .zoom-stepper button,
 .screen-toggle-control,
-.screen-char-colour-control {
+.screen-char-colour-control,
+.screen-select-all-button {
   min-height: 2rem;
   border: 1px solid #4a5670;
   border-radius: 0.35rem;
@@ -921,6 +922,23 @@ select {
   font-size: 0.72rem;
   text-align: center;
   white-space: nowrap;
+}
+
+.screen-select-all-button {
+  padding: 0.3rem 0.6rem;
+  color: #cbd3e4;
+  background: #252c39;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.screen-select-all-button:hover,
+.screen-select-all-button:focus-visible {
+  border-color: #89a4ee;
+  color: #ffffff;
+  background: #35466f;
+  outline: none;
 }
 
 .screen-clipboard-controls {

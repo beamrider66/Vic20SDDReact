@@ -331,6 +331,7 @@ otherwise.
 - **Ctrl/Cmd+X** — Cut the Screen selection.
 - **Ctrl/Cmd+C** — Copy the Screen selection.
 - **Ctrl/Cmd+V** — Paste at the Screen selection.
+- **Escape** — Clear the current Screen selection.
 - **Delete** — Clear the Screen selection.
 - **Backspace** — Clear the preceding typing cell.
 - **Arrow keys** — Move the Screen cursor.

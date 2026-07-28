@@ -1,4 +1,5 @@
 import type { IJsonTabNode } from 'flexlayout-react'
+import { createWorkspaceId } from './workspaceId'
 
 export type WorkspacePanelType = 'project' | 'character' | 'screen' | 'bitmap'
 
@@ -51,7 +52,7 @@ export function createPanelTab(
 ): IJsonTabNode {
   return {
     type: 'tab',
-    id: `${type}-${crypto.randomUUID()}`,
+    id: createWorkspaceId(type),
     name,
     component: type,
     enableClose: WORKSPACE_PANELS[type].allowMultiple,

@@ -71,6 +71,10 @@ import {
 } from '../screen/stroke'
 import { createScreenDrawCursor } from '../screen/cursor'
 import {
+  sameScreenCellFocus,
+  type ScreenCellFocusIdentity,
+} from '../screen/focus'
+import {
   createClearSelectionCommands,
   createFillSelectionCommands,
 } from '../screen/fill'
@@ -85,6 +89,7 @@ import {
   nextScreenTypingLine,
   previousScreenTypingCursor,
   screenSelectionAtCursor,
+  screenTypingCursorForCharacter,
   singleCellTypingCursor,
   vic20ScreenCodeForKeyboardKey,
   type ScreenTypingCursor,
@@ -97,6 +102,7 @@ interface ScreenSelectionDrag {
   readonly grabbedColumn: number
   destination: ScreenSelection
   copy: boolean
+  moved: boolean
 }
 
 interface ScreenPaintStroke {
@@ -137,6 +143,9 @@ export function ScreenPanel({
   const selectionDragRef = useRef<ScreenSelectionDrag | undefined>(undefined)
   const paintStrokeRef = useRef<ScreenPaintStroke | undefined>(undefined)
   const typingColourRef = useRef<number | undefined>(undefined)
+  const syncedScreenCellRef = useRef<ScreenCellFocusIdentity | undefined>(
+    undefined,
+  )
   const session = useProjectSession()
   const { documentEpoch, project } = useProjectSessionSnapshot()
   const tools = useEditorTools()
@@ -321,7 +330,21 @@ export function ScreenPanel({
   ])
 
   useEffect(() => {
-    setSelection(undefined)
+    const initialCursor = activeScreen === undefined
+      ? undefined
+      : screenTypingCursorForCharacter(
+          activeScreen.characterRam,
+          project.target.columns,
+          160,
+        )
+    setSelection(
+      initialCursor === undefined
+        ? undefined
+        : screenSelectionAtCursor(initialCursor),
+    )
+    if (initialCursor !== undefined) {
+      canvasRef.current?.focus({ preventScroll: true })
+    }
     selectionPointerRef.current = undefined
     selectionDragRef.current = undefined
     setSelectionDragPreview(undefined)
@@ -405,13 +428,25 @@ export function ScreenPanel({
 
   useEffect(() => {
     if (selection === undefined || activeScreen === undefined) {
+      syncedScreenCellRef.current = undefined
       tools.setScreenCellFocused(false)
       return
     }
     const cellIndex =
       selection.anchorRow * project.target.columns + selection.anchorColumn
+    const nextFocus: ScreenCellFocusIdentity = {
+      documentEpoch,
+      screenId: activeScreen.id,
+      cellIndex,
+      character: activeScreen.characterRam[cellIndex] ?? 0,
+      colourCell: activeScreen.colourRam[cellIndex] ?? 0,
+    }
+    if (sameScreenCellFocus(syncedScreenCellRef.current, nextFocus)) {
+      return
+    }
+    syncedScreenCellRef.current = nextFocus
     syncToolsToCell(cellIndex, activeScreen)
-  }, [activeScreen, project.target.columns, selection])
+  }, [activeScreen, documentEpoch, project.target.columns, selection])
 
   const applyColourToSelection = (characterColour: number) => {
     tools.setCharacterColour(characterColour)
@@ -665,9 +700,52 @@ export function ScreenPanel({
     })
   }
 
+  const selectAllScreenCells = useCallback(() => {
+    setInteractionMode('select')
+    setSelection({
+      anchorRow: 0,
+      anchorColumn: 0,
+      focusRow: project.target.rows - 1,
+      focusColumn: project.target.columns - 1,
+    })
+    canvasRef.current?.focus({ preventScroll: true })
+  }, [project.target.columns, project.target.rows])
+
+  useEffect(() => {
+    const ownerDocument = canvasRef.current?.ownerDocument
+    if (ownerDocument === undefined) {
+      return
+    }
+    const handleDocumentSelectAll = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        (!event.ctrlKey && !event.metaKey) ||
+        event.altKey ||
+        event.key.toLowerCase() !== 'a'
+      ) {
+        return
+      }
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) {
+        return
+      }
+      event.preventDefault()
+      selectAllScreenCells()
+    }
+    ownerDocument.addEventListener('keydown', handleDocumentSelectAll)
+    return () => {
+      ownerDocument.removeEventListener('keydown', handleDocumentSelectAll)
+    }
+  }, [selectAllScreenCells])
+
   const handleScreenKeyDown = (
     event: ReactKeyboardEvent<HTMLCanvasElement>,
   ) => {
+    if (event.key === 'Escape' && selection !== undefined) {
+      event.preventDefault()
+      setSelection(undefined)
+      return
+    }
     if (event.key === 'Delete' && selection !== undefined) {
       event.preventDefault()
       if (!event.repeat) {
@@ -678,15 +756,8 @@ export function ScreenPanel({
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
       switch (event.key.toLowerCase()) {
         case 'a':
-          if (interactionMode === 'select') {
-            event.preventDefault()
-            setSelection({
-              anchorRow: 0,
-              anchorColumn: 0,
-              focusRow: project.target.rows - 1,
-              focusColumn: project.target.columns - 1,
-            })
-          }
+          event.preventDefault()
+          selectAllScreenCells()
           return
         case 'c':
           event.preventDefault()
@@ -880,12 +951,10 @@ export function ScreenPanel({
           grabbedColumn: cell.column,
           destination: selection,
           copy: isCopyDragModifier(event),
+          moved: false,
         }
         selectionDragRef.current = drag
-        setSelectionDragPreview({
-          selection: drag.destination,
-          copy: drag.copy,
-        })
+        setSelectionDragPreview(undefined)
         return
       }
       selectionDragRef.current = undefined
@@ -951,6 +1020,14 @@ export function ScreenPanel({
     if (cell !== undefined) {
       const drag = selectionDragRef.current
       if (drag !== undefined) {
+        if (
+          !drag.moved &&
+          cell.row === drag.grabbedRow &&
+          cell.column === drag.grabbedColumn
+        ) {
+          return
+        }
+        drag.moved = true
         drag.destination = dragScreenSelectionToPointer(
           drag.source,
           drag.grabbedRow,
@@ -984,37 +1061,51 @@ export function ScreenPanel({
     const drag = selectionDragRef.current
     if (drag !== undefined && activeScreen !== undefined) {
       const cell = cellAtPointer(event)
-      const destination = cell === undefined
-        ? drag.destination
-        : dragScreenSelectionToPointer(
-            drag.source,
-            drag.grabbedRow,
-            drag.grabbedColumn,
-            cell.row,
-            cell.column,
-            project.target.columns,
-            project.target.rows,
-          )
-      const copy = isCopyDragModifier(event)
-      const commands = createDropSelectionCommands(
-        hardware,
-        activeScreen,
-        activeScreen.id,
-        project.target.columns,
-        project.target.rows,
-        drag.source,
-        destination,
-        copy,
-        project.backgroundCharacter,
-      )
-      if (commands.length > 0) {
-        const bounds = normalizeScreenSelection(drag.source)
-        const cellCount = bounds.rowCount * bounds.columnCount
-        session.execute(
-          `${copy ? 'Copy' : 'Move'} ${cellCount} screen cells`,
-          { type: 'project/batch', commands },
+      if (
+        !drag.moved &&
+        cell?.row === drag.grabbedRow &&
+        cell.column === drag.grabbedColumn
+      ) {
+        setSelection(screenSelectionAtCursor({
+          row: drag.grabbedRow,
+          column: drag.grabbedColumn,
+        }))
+        syncToolsToCell(
+          drag.grabbedRow * project.target.columns + drag.grabbedColumn,
         )
-        setSelection(destination)
+      } else {
+        const destination = cell === undefined
+          ? drag.destination
+          : dragScreenSelectionToPointer(
+              drag.source,
+              drag.grabbedRow,
+              drag.grabbedColumn,
+              cell.row,
+              cell.column,
+              project.target.columns,
+              project.target.rows,
+            )
+        const copy = isCopyDragModifier(event)
+        const commands = createDropSelectionCommands(
+          hardware,
+          activeScreen,
+          activeScreen.id,
+          project.target.columns,
+          project.target.rows,
+          drag.source,
+          destination,
+          copy,
+          project.backgroundCharacter,
+        )
+        if (commands.length > 0) {
+          const bounds = normalizeScreenSelection(drag.source)
+          const cellCount = bounds.rowCount * bounds.columnCount
+          session.execute(
+            `${copy ? 'Copy' : 'Move'} ${cellCount} screen cells`,
+            { type: 'project/batch', commands },
+          )
+          setSelection(destination)
+        }
       }
     }
     selectionPointerRef.current = undefined
@@ -1141,6 +1232,15 @@ export function ScreenPanel({
               ? 'No selection'
               : describeScreenSelection(selection, focusedScreenCharacter)}
           </output>
+          <button
+            className="screen-select-all-button"
+            type="button"
+            aria-label="Select entire screen"
+            title="Select every cell on the active screen (Ctrl/Cmd+A)"
+            onClick={selectAllScreenCells}
+          >
+            Select All
+          </button>
         </div>
         <div className="screen-toolbar-row">
           <div

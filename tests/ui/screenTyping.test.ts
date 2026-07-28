@@ -4,11 +4,21 @@ import {
   nextScreenTypingCursor,
   nextScreenTypingLine,
   previousScreenTypingCursor,
+  screenTypingCursorForCharacter,
   singleCellTypingCursor,
   vic20ScreenCodeForKeyboardKey,
 } from '../../src/ui/screen/typing'
 
 describe('screen keyboard typing', () => {
+  it('locates the initial cursor character on the screen', () => {
+    expect(screenTypingCursorForCharacter(
+      [32, 32, 32, 32, 160, 32],
+      3,
+      160,
+    )).toEqual({ row: 1, column: 1 })
+    expect(screenTypingCursorForCharacter([32, 32], 2, 160)).toBeUndefined()
+  })
+
   it('uses the legacy uppercase/graphics keyboard map', () => {
     expect(vic20ScreenCodeForKeyboardKey('@')).toBe(0)
     expect(vic20ScreenCodeForKeyboardKey('A')).toBe(1)

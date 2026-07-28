@@ -199,6 +199,11 @@ describe('VIC colour controls', () => {
     expect(markup.indexOf('>Select<')).toBeLessThan(markup.indexOf('>Cut<'))
     expect(markup.indexOf('>Draw<')).toBeLessThan(markup.indexOf('>Cut<'))
     expect(markup).toContain('No selection')
+    expect(markup).toContain('aria-label="Select entire screen"')
+    expect(markup).toContain('class="screen-select-all-button"')
+    expect(markup.indexOf('No selection')).toBeLessThan(
+      markup.indexOf('aria-label="Select entire screen"'),
+    )
     expect(markup).not.toContain('Paint character')
     expect(markup).toContain('aria-label="Screen tools and selection actions"')
     expect(markup).toContain('aria-label="Paste selection"')

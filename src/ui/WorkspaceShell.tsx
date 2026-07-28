@@ -14,6 +14,7 @@ import {
   ADDABLE_WORKSPACE_PANEL_TYPES,
   WORKSPACE_PANELS,
   createPanelTab,
+  createWorkspaceId,
   isPointOutsideBrowserWindow,
   isWorkspacePanelType,
   loadWorkspaceModel,
@@ -65,7 +66,7 @@ export function WorkspaceShell() {
       return
     }
 
-    const tabsetId = `tearout-${crypto.randomUUID()}`
+    const tabsetId = createWorkspaceId('tearout')
     tearOutTab(model, tabId, event, tabsetId)
   }
 

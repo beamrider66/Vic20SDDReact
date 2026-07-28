@@ -5,6 +5,23 @@ export interface ScreenTypingCursor {
   readonly column: number
 }
 
+export function screenTypingCursorForCharacter(
+  characters: readonly number[],
+  columns: number,
+  character: number,
+): ScreenTypingCursor | undefined {
+  if (columns < 1) {
+    return undefined
+  }
+  const cellIndex = characters.indexOf(character)
+  return cellIndex < 0
+    ? undefined
+    : {
+        row: Math.floor(cellIndex / columns),
+        column: cellIndex % columns,
+      }
+}
+
 export function vic20ScreenCodeForKeyboardKey(
   key: string,
 ): number | undefined {
