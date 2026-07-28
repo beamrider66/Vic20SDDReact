@@ -64,9 +64,11 @@ the animation frame belonging to the panel's current window.
 
 The current first slice redraws the bounded viewport when its project snapshot
 changes. It writes one native `ImageData` buffer rather than issuing a draw call
-for every VIC pixel, then commits that buffer to Canvas once per frame. Later
-screen work will add dirty-cell glyph caching and pointer-stroke batching before
-performance is measured against representative legacy projects.
+for every VIC pixel, then commits that buffer to Canvas once per frame. Screen
+pointer strokes pass a local cell-override map into that same renderer for
+immediate feedback without publishing partial project mutations. Later screen
+work will add dirty-cell glyph caching before performance is measured against
+representative legacy projects.
 
 Screen selection is a panel-local inclusive rectangle rendered as a separate
 responsive DOM overlay above the canvas and fine grid. It is not baked into the

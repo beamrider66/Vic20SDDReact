@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { decodeColourCell } from '../../domain/colour'
+import type { SetScreenCellCommand } from '../../domain/commands'
 import { getHardwarePalette, getHardwareProfile } from '../../hardware'
 import {
   clampScreenViewport,
@@ -15,6 +16,7 @@ import {
   MAX_SCREEN_VIEWPORT_COLUMNS,
   MAX_SCREEN_VIEWPORT_ROWS,
   screenCellAtCanvasPoint,
+  type ScreenCellOverride,
   type ScreenViewMode,
 } from '../../rendering'
 import {
@@ -42,6 +44,12 @@ import {
   summarizeScreenSelectionColours,
   type ScreenSelection,
 } from '../screen/selection'
+import {
+  constrainScreenStrokeTarget,
+  screenStrokeCellsBetween,
+  type ScreenStrokeAxis,
+  type ScreenStrokePoint,
+} from '../screen/stroke'
 
 interface ScreenSelectionDrag {
   readonly pointerId: number
@@ -50,6 +58,21 @@ interface ScreenSelectionDrag {
   readonly grabbedColumn: number
   destination: ScreenSelection
   copy: boolean
+}
+
+interface ScreenPaintStroke {
+  readonly pointerId: number
+  readonly screenId: string
+  readonly screenName: string
+  readonly screenColumns: number
+  readonly character: number
+  readonly characterColour: number
+  readonly multicolour: boolean
+  readonly origin: ScreenStrokePoint
+  readonly cells: Map<number, SetScreenCellCommand>
+  lastCell?: ScreenStrokePoint
+  axis: ScreenStrokeAxis | undefined
+  constrained: boolean
 }
 
 function isCopyDragModifier(event: {
@@ -65,6 +88,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const multicolourCheckboxRef = useRef<HTMLInputElement>(null)
   const selectionPointerRef = useRef<number | undefined>(undefined)
   const selectionDragRef = useRef<ScreenSelectionDrag | undefined>(undefined)
+  const paintStrokeRef = useRef<ScreenPaintStroke | undefined>(undefined)
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
   const tools = useEditorTools()
@@ -88,6 +112,9 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     readonly selection: ScreenSelection
     readonly copy: boolean
   }>()
+  const [paintPreview, setPaintPreview] = useState<
+    ReadonlyMap<number, ScreenCellOverride>
+  >(() => new Map())
   const [clipboard, setClipboard] = useState<ScreenClipboard | undefined>(undefined)
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
@@ -190,7 +217,14 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       return
     }
     const draw = () => {
-      drawScreenViewport(context, project, activeScreenIndex, viewport, viewMode)
+      drawScreenViewport(
+        context,
+        project,
+        activeScreenIndex,
+        viewport,
+        viewMode,
+        paintPreview,
+      )
     }
     const ownerWindow = canvas.ownerDocument.defaultView
     if (ownerWindow === null) {
@@ -203,6 +237,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     activeScreen,
     activeScreenIndex,
     project,
+    paintPreview,
     viewMode,
     viewport.column,
     viewport.columns,
@@ -215,6 +250,8 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     selectionPointerRef.current = undefined
     selectionDragRef.current = undefined
     setSelectionDragPreview(undefined)
+    paintStrokeRef.current = undefined
+    setPaintPreview(new Map())
   }, [activeScreenIndex, project.target.columns, project.target.rows])
 
   useEffect(() => {
@@ -393,6 +430,85 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     }
   }
 
+  const changeInteractionMode = (mode: 'select' | 'draw') => {
+    setInteractionMode(mode)
+    if (mode === 'draw') {
+      setSelection(undefined)
+      selectionPointerRef.current = undefined
+      selectionDragRef.current = undefined
+      setSelectionDragPreview(undefined)
+    }
+  }
+
+  const extendPaintStroke = (
+    cell: ScreenStrokePoint,
+    constrain: boolean,
+  ) => {
+    const stroke = paintStrokeRef.current
+    if (stroke === undefined) {
+      return
+    }
+    const previousConstrained = stroke.constrained
+    const constrained = constrain
+      ? constrainScreenStrokeTarget(stroke.origin, cell, stroke.axis)
+      : { target: cell, axis: undefined }
+    stroke.axis = constrained.axis
+    stroke.constrained = constrain
+    const start = constrain && !previousConstrained
+      ? stroke.origin
+      : stroke.lastCell ?? constrained.target
+    let changed = false
+    for (const paintedCell of screenStrokeCellsBetween(
+      start,
+      constrained.target,
+      stroke.screenColumns,
+    )) {
+      if (!stroke.cells.has(paintedCell.index)) {
+        stroke.cells.set(paintedCell.index, {
+          type: 'screen/set-cell',
+          screenId: stroke.screenId,
+          cellIndex: paintedCell.index,
+          character: stroke.character,
+          characterColour: stroke.characterColour,
+          multicolour: stroke.multicolour,
+        })
+        changed = true
+      }
+    }
+    stroke.lastCell = constrained.target
+    if (changed) {
+      setPaintPreview(new Map(
+        [...stroke.cells.keys()].map((cellIndex) => [
+          cellIndex,
+          {
+            character: stroke.character,
+            characterColour: stroke.characterColour,
+            multicolour: stroke.multicolour,
+          },
+        ]),
+      ))
+    }
+  }
+
+  const finishPaintStroke = (pointerId: number) => {
+    const stroke = paintStrokeRef.current
+    if (stroke === undefined || stroke.pointerId !== pointerId) {
+      return false
+    }
+    paintStrokeRef.current = undefined
+    setPaintPreview(new Map())
+    if (stroke.cells.size > 0) {
+      session.execute(
+        `Paint ${stroke.screenName} stroke (${stroke.cells.size} cells)`,
+        {
+          type: 'project/batch',
+          commands: [...stroke.cells.values()],
+        },
+      )
+    }
+    return true
+  }
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0) {
       return
@@ -436,17 +552,42 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
       syncToolsToCell(cell.index)
       return
     }
-    session.execute(`Paint ${activeScreen.name} cell`, {
-      type: 'screen/set-cell',
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setSelection(undefined)
+    paintStrokeRef.current = {
+      pointerId: event.pointerId,
       screenId: activeScreen.id,
-      cellIndex: cell.index,
+      screenName: activeScreen.name,
+      screenColumns: project.target.columns,
       character: tools.characterIndex,
       characterColour: tools.characterColour,
       multicolour: tools.multicolour,
-    })
+      origin: { row: cell.row, column: cell.column },
+      cells: new Map(),
+      axis: undefined,
+      constrained: event.ctrlKey || event.metaKey,
+    }
+    extendPaintStroke(
+      { row: cell.row, column: cell.column },
+      event.ctrlKey || event.metaKey,
+    )
   }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (
+      interactionMode === 'draw' &&
+      paintStrokeRef.current?.pointerId === event.pointerId
+    ) {
+      const cell = cellAtPointer(event)
+      if (cell !== undefined) {
+        extendPaintStroke(
+          { row: cell.row, column: cell.column },
+          event.ctrlKey || event.metaKey,
+        )
+      }
+      return
+    }
     if (
       interactionMode !== 'select' ||
       selectionPointerRef.current !== event.pointerId
@@ -539,6 +680,25 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     setSelectionDragPreview(undefined)
   }
 
+  const finishPointerInteraction = (
+    event: ReactPointerEvent<HTMLCanvasElement>,
+  ) => {
+    if (!finishPaintStroke(event.pointerId)) {
+      finishSelection(event)
+    }
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  const cancelPointerInteraction = (
+    event: ReactPointerEvent<HTMLCanvasElement>,
+  ) => {
+    if (!finishPaintStroke(event.pointerId)) {
+      cancelSelection(event)
+    }
+  }
+
   if (activeScreen === undefined) {
     return <p>No screen is available.</p>
   }
@@ -609,7 +769,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               type="button"
               className={interactionMode === 'select' ? 'selected' : undefined}
               aria-pressed={interactionMode === 'select'}
-              onClick={() => setInteractionMode('select')}
+              onClick={() => changeInteractionMode('select')}
             >
               Select
             </button>
@@ -617,7 +777,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               type="button"
               className={interactionMode === 'draw' ? 'selected' : undefined}
               aria-pressed={interactionMode === 'draw'}
-              onClick={() => setInteractionMode('draw')}
+              onClick={() => changeInteractionMode('draw')}
             >
               Draw
             </button>
@@ -766,9 +926,9 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             onKeyDown={handleClipboardShortcut}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
-            onPointerUp={finishSelection}
-            onPointerCancel={cancelSelection}
-            onLostPointerCapture={cancelSelection}
+            onPointerUp={finishPointerInteraction}
+            onPointerCancel={cancelPointerInteraction}
+            onLostPointerCapture={cancelPointerInteraction}
           />
           {showGrid ? <div className="screen-grid-overlay" aria-hidden="true" /> : null}
           {selectionStyle === undefined ? null : (
@@ -800,8 +960,9 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         Select highlights an inclusive cell range. Its thicker anchor cell is
         the focus character read into synced Character tools. Drag a selected
         range to move it; hold Ctrl/Cmd or Option/Alt while dragging to copy it.
-        Draw sets the character, CHAR colour, and MC designation as one undoable
-        hardware transaction.
+        Draw paints a continuous stroke with the character, CHAR colour, and MC
+        designation as one undoable hardware transaction. Hold Ctrl/Cmd to lock
+        the stroke horizontally or vertically from its starting cell.
       </p>
 
       <details className="viewport-disclosure">

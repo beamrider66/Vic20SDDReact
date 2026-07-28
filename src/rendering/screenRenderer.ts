@@ -31,6 +31,12 @@ export interface ScreenCellLocation {
 
 export type ScreenViewMode = 'normal' | 'colour-map' | 'mc-state'
 
+export interface ScreenCellOverride {
+  readonly character?: number
+  readonly characterColour?: number
+  readonly multicolour?: boolean
+}
+
 export const MAX_SCREEN_VIEWPORT_COLUMNS = 128
 export const MAX_SCREEN_VIEWPORT_ROWS = 128
 export const MAX_SCREEN_VIEWPORT_CELLS = 4_096
@@ -148,6 +154,7 @@ export function drawScreenViewport(
   screenIndex: number,
   requestedViewport: ScreenViewport,
   viewMode: ScreenViewMode = 'normal',
+  cellOverrides?: ReadonlyMap<number, ScreenCellOverride>,
 ): ScreenViewport {
   const hardware = getHardwareProfile(project.target.hardware)
   const viewport = clampScreenViewport(
@@ -174,9 +181,19 @@ export function drawScreenViewport(
       const screenColumn = viewport.column + viewColumn
       const screenRow = viewport.row + viewRow
       const cellIndex = screenRow * project.target.columns + screenColumn
-      const characterIndex = screen.characterRam[cellIndex] ?? 0
+      const override = cellOverrides?.get(cellIndex)
+      const characterIndex = override?.character ??
+        screen.characterRam[cellIndex] ?? 0
       const character = project.characters[characterIndex]
-      const colourCell = decodeColourCell(hardware, screen.colourRam[cellIndex] ?? 0)
+      const storedColourCell = decodeColourCell(
+        hardware,
+        screen.colourRam[cellIndex] ?? 0,
+      )
+      const colourCell = {
+        characterColour: override?.characterColour ??
+          storedColourCell.characterColour,
+        multicolour: override?.multicolour ?? storedColourCell.multicolour,
+      }
       const cellX = viewColumn * width
       const cellY = viewRow * height
 

@@ -111,6 +111,32 @@ describe('screen viewport renderer', () => {
     expect(pixelAt(image, 1, 0)).toEqual([231, 146, 147, 255])
   })
 
+  it('previews a painted cell without changing the project', () => {
+    const project = createDefaultProject({ columns: 1, rows: 1 })
+    project.characters[0]!.rows[0] = 0
+    project.characters[1]!.rows[0] = 0b10000000
+    project.screens[0]!.characterRam[0] = 0
+    project.screens[0]!.colourRam[0] = 1
+    const recorder = createContextRecorder()
+
+    drawScreenViewport(
+      recorder.context,
+      project,
+      0,
+      { column: 0, row: 0, columns: 1, rows: 1 },
+      'normal',
+      new Map([[0, {
+        character: 1,
+        characterColour: 6,
+        multicolour: false,
+      }]]),
+    )
+
+    expect(pixelAt(recorder.rendered()!, 0, 0)).toEqual([26, 52, 255, 255])
+    expect(project.screens[0]!.characterRam[0]).toBe(0)
+    expect(project.screens[0]!.colourRam[0]).toBe(1)
+  })
+
   it('renders the legacy colour map as solid cell foreground colours', () => {
     const project = createDefaultProject({ columns: 1, rows: 1 })
     project.characters[0]!.rows.fill(0)

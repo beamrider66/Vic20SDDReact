@@ -61,13 +61,17 @@ one batch when the pointer is released. Keyboard activation remains a one-pixel
 command. Whole-character operations calculate replacement bytes and commit them
 through one validated command, so each operation is one undo step.
 
+The Screen canvas follows the same transaction rule. It collects distinct cells,
+interpolates gaps between pointer events, previews the selected character, CHAR
+colour, and MC value locally, then commits one batch on release. Ctrl/Cmd fixes
+the stroke to the horizontal or vertical axis established by its first movement.
+
 Bulk Character Rows operations build one batch from the selected slots. Smart
 Paste relocates references from copied source slots to their consecutive paste
 targets. Smart Pair Swap exchanges both bitmap slots and screen references,
 preserving rendered output; plain Swap Pair exchanges only the bitmap slots.
 MC selector swaps rewrite the selected raw character bytes without inventing
-non-hardware attributes. Screen pointer-stroke batching remains a later
-interaction slice.
+non-hardware attributes.
 
 Subscribers are notified after execute, undo, and redo. The shared state adapter
 exposes this single history throughout the workspace; its current mutation
