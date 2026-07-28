@@ -9,6 +9,7 @@ export interface PixelSourcePickerProps {
   readonly mode: CharacterMode
   readonly selected?: PixelColourSource
   readonly characterColour: number | undefined
+  readonly characterColourTitle?: string
   readonly onChange?: (source: PixelColourSource) => void
 }
 
@@ -16,6 +17,7 @@ export function PixelSourcePicker({
   mode,
   selected,
   characterColour,
+  characterColourTitle,
   onChange,
 }: PixelSourcePickerProps) {
   const { project } = useProjectSessionSnapshot()
@@ -34,9 +36,9 @@ export function PixelSourcePicker({
                 className="source-colour-swatch"
                 style={{ backgroundColor: sourceColours[source] }}
                 title={source === 'character'
-                  ? characterColour === undefined
+                  ? characterColourTitle ?? (characterColour === undefined
                     ? 'No screen cell synced; CHAR colour is not part of character bitmap data'
-                    : `Synced screen cell CHAR colour: ${hardware.colourNames[characterColour] ?? characterColour}`
+                    : `Synced screen cell CHAR colour: ${hardware.colourNames[characterColour] ?? characterColour}`)
                   : undefined}
               />
               {PIXEL_SOURCE_LABELS[source]}

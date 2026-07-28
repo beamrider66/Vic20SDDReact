@@ -1,6 +1,6 @@
 import type { IJsonTabNode } from 'flexlayout-react'
 
-export type WorkspacePanelType = 'project' | 'character' | 'screen'
+export type WorkspacePanelType = 'project' | 'character' | 'screen' | 'bitmap'
 
 interface PanelDefinition {
   readonly title: string
@@ -24,6 +24,11 @@ export const WORKSPACE_PANELS: Readonly<Record<WorkspacePanelType, PanelDefiniti
     allowMultiple: false,
     preferredTabsetId: 'document-tabset',
   },
+  bitmap: {
+    title: 'Bitmap editor',
+    allowMultiple: true,
+    preferredTabsetId: 'document-tabset',
+  },
 }
 
 export const ADDABLE_WORKSPACE_PANEL_TYPES: readonly WorkspacePanelType[] = [
@@ -34,17 +39,23 @@ export function isWorkspacePanelType(value: string | undefined): value is Worksp
   return (
     value === 'project' ||
     value === 'character' ||
-    value === 'screen'
+    value === 'screen' ||
+    value === 'bitmap'
   )
 }
 
-export function createPanelTab(type: WorkspacePanelType): IJsonTabNode {
+export function createPanelTab(
+  type: WorkspacePanelType,
+  config?: unknown,
+  name = WORKSPACE_PANELS[type].title,
+): IJsonTabNode {
   return {
     type: 'tab',
     id: `${type}-${crypto.randomUUID()}`,
-    name: WORKSPACE_PANELS[type].title,
+    name,
     component: type,
     enableClose: WORKSPACE_PANELS[type].allowMultiple,
     enablePopout: true,
+    ...(config === undefined ? {} : { config }),
   }
 }

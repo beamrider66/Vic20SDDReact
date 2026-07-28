@@ -43,6 +43,15 @@ import {
   type ScreenAffects,
 } from '../screen/affects'
 import { ScreenAffectsMenu } from '../screen/ScreenAffectsMenu'
+import { ScreenSpritesMenu } from '../screen/ScreenSpritesMenu'
+import {
+  createSpriteLayoutCommands,
+  type SpriteLayoutDirection,
+} from '../screen/sprites'
+import {
+  createBitmapEditorConfig,
+  type BitmapEditorConfig,
+} from '../bitmap/bitmapSelection'
 import {
   describeScreenSelection,
   dragScreenSelectionToPointer,
@@ -102,7 +111,13 @@ function isCopyDragModifier(event: {
   return event.altKey || event.ctrlKey || event.metaKey
 }
 
-export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
+export function ScreenPanel({
+  instanceId,
+  onEditSelectionAsBitmap,
+}: {
+  readonly instanceId: string
+  readonly onEditSelectionAsBitmap?: (config: BitmapEditorConfig) => void
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const multicolourCheckboxRef = useRef<HTMLInputElement>(null)
   const selectionPointerRef = useRef<number | undefined>(undefined)
@@ -141,7 +156,13 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     readonly x: number
     readonly y: number
   }>()
+  const [spritesMenu, setSpritesMenu] = useState<{
+    readonly ownerDocument: Document
+    readonly x: number
+    readonly y: number
+  }>()
   const closeAffectsMenu = useCallback(() => setAffectsMenu(undefined), [])
+  const closeSpritesMenu = useCallback(() => setSpritesMenu(undefined), [])
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
   const focusedScreenCharacter = selection === undefined || activeScreen === undefined
@@ -294,6 +315,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     setPaintPreview(new Map())
     setClipboard(undefined)
     setAffectsMenu(undefined)
+    setSpritesMenu(undefined)
   }, [
     activeScreenIndex,
     documentEpoch,
@@ -426,6 +448,57 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         type: 'project/batch',
         commands,
       },
+    )
+  }
+
+  const layoutSpriteSelection = (direction: SpriteLayoutDirection) => {
+    if (selection === undefined || activeScreen === undefined) {
+      return
+    }
+    const startCharacter = tools.characterIndex
+    const commands = createSpriteLayoutCommands(
+      activeScreen.id,
+      project.target.columns,
+      selection,
+      startCharacter,
+      hardware.character.count,
+      tools.characterColour,
+      tools.multicolour,
+      affects,
+      direction,
+    )
+    session.execute(
+      `Layout ${commands.length} sprite cells by ${direction}`,
+      { type: 'project/batch', commands },
+    )
+    const commandsByCell = new Map(
+      commands.map((command) => [command.cellIndex, command]),
+    )
+    tools.revealScreenSelectionInCharacterEditor(
+      selectedCellIndices.map((cellIndex) => {
+        const command = commandsByCell.get(cellIndex)
+        return {
+          characterIndex: command?.character ??
+            activeScreen.characterRam[cellIndex] ?? 0,
+          multicolour: command?.multicolour ?? decodeColourCell(
+            hardware,
+            activeScreen.colourRam[cellIndex] ?? 0,
+          ).multicolour,
+        }
+      }),
+    )
+  }
+
+  const editSelectionAsBitmap = () => {
+    if (
+      selection === undefined ||
+      activeScreen === undefined ||
+      onEditSelectionAsBitmap === undefined
+    ) {
+      return
+    }
+    onEditSelectionAsBitmap(
+      createBitmapEditorConfig(activeScreen.id, normalizeScreenSelection(selection)),
     )
   }
 
@@ -1021,6 +1094,29 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               )}
             </select>
           </label>
+          <button
+            className="screen-sprites-trigger"
+            type="button"
+            disabled={selection === undefined}
+            aria-haspopup="menu"
+            aria-expanded={spritesMenu !== undefined}
+            title="Lay out or edit the selected cells as a sprite bitmap"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              if (spritesMenu !== undefined) {
+                setSpritesMenu(undefined)
+                return
+              }
+              const bounds = event.currentTarget.getBoundingClientRect()
+              setSpritesMenu({
+                ownerDocument: event.currentTarget.ownerDocument,
+                x: bounds.left,
+                y: bounds.bottom + 4,
+              })
+            }}
+          >
+            Sprites
+          </button>
         </div>
       </div>
 
@@ -1157,6 +1253,17 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             setAffects((current) => toggleScreenAffect(current, affect))
           }
           onClose={closeAffectsMenu}
+        />
+      )}
+      {spritesMenu === undefined ? null : (
+        <ScreenSpritesMenu
+          ownerDocument={spritesMenu.ownerDocument}
+          x={spritesMenu.x}
+          y={spritesMenu.y}
+          startCharacter={tools.characterIndex}
+          onLayout={layoutSpriteSelection}
+          onEditAsBitmap={editSelectionAsBitmap}
+          onClose={closeSpritesMenu}
         />
       )}
     </section>

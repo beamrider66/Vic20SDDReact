@@ -122,5 +122,19 @@ describe('workspace layout persistence', () => {
     expect((character as TabNode).isEnableClose()).toBe(false)
     expect(ADDABLE_WORKSPACE_PANEL_TYPES).toContain('character')
     expect(createPanelTab('character').enableClose).toBe(true)
+    const bitmap = createPanelTab(
+      'bitmap',
+      { screenId: 'screen-0', firstRow: 0, lastRow: 1, firstColumn: 0, lastColumn: 1 },
+      'Bitmap 2×2',
+    )
+    expect(bitmap.enableClose).toBe(true)
+    expect(bitmap.enablePopout).toBe(true)
+    expect(bitmap.config).toEqual({
+      screenId: 'screen-0',
+      firstRow: 0,
+      lastRow: 1,
+      firstColumn: 0,
+      lastColumn: 1,
+    })
   })
 })

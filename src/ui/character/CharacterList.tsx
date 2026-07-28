@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { characterPixelSource } from '../../domain/colour'
 import type {
   CharacterMode,
@@ -119,9 +119,16 @@ export function CharacterList({
     () => characterPreviewSourceColours(project, undefined),
     [project],
   )
+  const frameRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    frameRef.current
+      ?.querySelector<HTMLElement>(`[data-character-index="${focusedIndex}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [focusedIndex])
 
   return (
-    <div className="character-list-frame">
+    <div ref={frameRef} className="character-list-frame">
       <table
         className="character-list-table"
         role="grid"
@@ -149,6 +156,7 @@ export function CharacterList({
             return (
               <tr
                 key={characterIndex}
+                data-character-index={characterIndex}
                 className={`${selected ? 'selected' : ''}${focused ? ' focused' : ''}`.trim() || undefined}
                 aria-selected={selected}
                 tabIndex={focused ? 0 : -1}

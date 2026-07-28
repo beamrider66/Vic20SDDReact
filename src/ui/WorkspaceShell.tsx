@@ -26,6 +26,8 @@ import {
 import { ProjectPanel } from './panels/ProjectPanel'
 import { CharacterPanel } from './panels/CharacterPanel'
 import { ScreenPanel } from './panels/ScreenPanel'
+import { BitmapPanel } from './panels/BitmapPanel'
+import type { BitmapEditorConfig } from './bitmap/bitmapSelection'
 import { GlobalRegisterRuler } from './GlobalRegisterRuler'
 import { HistoryControls } from './HistoryControls'
 import { ProjectMenu } from './ProjectMenu'
@@ -82,6 +84,24 @@ export function WorkspaceShell() {
     }
   }
 
+  const openBitmapEditor = useCallback((config: BitmapEditorConfig) => {
+    const columns = config.lastColumn - config.firstColumn + 1
+    const rows = config.lastRow - config.firstRow + 1
+    const tab = createPanelTab('bitmap', config, `Bitmap ${columns}×${rows}`)
+    const preferredTabset = model.getNodeById(
+      WORKSPACE_PANELS.bitmap.preferredTabsetId,
+    )
+    const added = preferredTabset === undefined
+      ? layoutRef.current?.addTabToActiveTabSet(tab)
+      : layoutRef.current?.addTabToTabSet(preferredTabset.getId(), tab)
+    if (added === undefined) {
+      const target = model.getFirstTabSet()
+      if (target !== undefined) {
+        layoutRef.current?.addTabToTabSet(target.getId(), tab)
+      }
+    }
+  }, [model])
+
   const factory = useCallback((node: TabNode) => {
     const type = node.getComponent()
     if (!isWorkspacePanelType(type)) {
@@ -98,8 +118,16 @@ export function WorkspaceShell() {
         />
       )
     }
-    return <ScreenPanel instanceId={node.getId()} />
-  }, [])
+    if (type === 'bitmap') {
+      return <BitmapPanel config={node.getConfig()} />
+    }
+    return (
+      <ScreenPanel
+        instanceId={node.getId()}
+        onEditSelectionAsBitmap={openBitmapEditor}
+      />
+    )
+  }, [openBitmapEditor])
 
   const resetLayout = () => {
     setModel(resetWorkspaceModel(window.localStorage))

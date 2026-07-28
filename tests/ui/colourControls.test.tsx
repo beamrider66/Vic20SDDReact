@@ -8,6 +8,7 @@ import { PixelSourcePicker } from '../../src/ui/character/PixelSourcePicker'
 import { ScreenPanel } from '../../src/ui/panels/ScreenPanel'
 import { CharacterPanel } from '../../src/ui/panels/CharacterPanel'
 import { ProjectPanel } from '../../src/ui/panels/ProjectPanel'
+import { BitmapPanel } from '../../src/ui/panels/BitmapPanel'
 
 function renderWithProject(content: React.ReactNode): string {
   return renderToStaticMarkup(
@@ -80,6 +81,25 @@ describe('VIC colour controls', () => {
 
     expect(markup).toContain('style="background-color:#7f8797"')
     expect(markup).toContain('No screen cell synced')
+  })
+
+  it('gives the live screen bitmap its own hardware source chooser', () => {
+    const markup = renderWithProject(
+      <BitmapPanel config={{
+        screenId: 'screen-0',
+        firstRow: 0,
+        lastRow: 1,
+        firstColumn: 0,
+        lastColumn: 2,
+      }} />,
+    )
+
+    expect(markup).toContain('3×2 characters')
+    expect(markup).toContain('aria-label="Pixel colour source"')
+    expect(markup).toContain('CHAR colour comes from each observed screen cell')
+    expect(markup).toContain('>Character grid<')
+    expect(markup).toContain('>Pixel grid<')
+    expect(markup).toContain('Each tile follows its screen cell&#x27;s CHAR colour and MC state')
   })
 
   it('keeps Character attributes and pixel sources in one command row', () => {
@@ -179,6 +199,10 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-label="Screen cell multicolour"')
     expect(markup.indexOf('aria-label="Screen cell multicolour"')).toBeLessThan(
       markup.indexOf('aria-label="Screen cell CHAR colour"'),
+    )
+    expect(markup).toContain('>Sprites<')
+    expect(markup.indexOf('aria-label="Screen cell CHAR colour"')).toBeLessThan(
+      markup.indexOf('>Sprites<'),
     )
     expect(markup).not.toContain('aria-label="Pixel colour source"')
     expect(markup).not.toContain('>Hires<')

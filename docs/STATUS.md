@@ -8,6 +8,7 @@ Stage 0 and Stage 1 are complete. Stage 2's multi-window shell is integrated
 with the first Stage 3 Character and Screen editors; automated popup testing
 remains open. The domain model supports larger logical screens and an explicit
 hardware-profile boundary.
+The first Stage 4 bitmap slice is now integrated.
 
 ## Completed
 
@@ -209,6 +210,21 @@ hardware-profile boundary.
   cell cursor.
 - Split the Screen command surface into two compact rows to keep clipboard and
   cell-attribute controls visible without a long single-row scroll.
+- Added a `Sprites` dropdown immediately after Screen CHAR colour. Its legacy
+  Layout Rows and Layout Cols operations assign sequential character numbers
+  from the displayed active character, wrap at the hardware character count,
+  preserve the current Affects choices for colour/MC, and commit as one global
+  undo transaction. Running either layout also navigates the primary Character
+  editor to the starting character, opens its List view, scrolls the focused row
+  into view, and applies the existing Select Screen Selection behavior to the
+  newly laid-out range, including its observed Hires/MC preview states.
+- Added closable, dockable, and pop-out Bitmap editor tabs bound live to a
+  selected Screen range. Each tile continually reads that cell's character,
+  CHAR colour, and MC state from shared project state. The editor has its own
+  BG/Border/CHAR/AUX pixel-source chooser, separate pixel/character grids,
+  continuous left-drag painting, right-drag BG, immediate preview, and one
+  global undo transaction per stroke. Reused character references deliberately
+  remain linked.
 - Moved Select and Draw immediately before Cut on the second Screen toolbar row
   and gave them the same individual rounded-button styling as the actions.
 - Ported the legacy Screen diagnostic views: Normal output, a solid per-cell

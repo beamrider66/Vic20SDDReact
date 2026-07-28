@@ -73,6 +73,7 @@ export function CharacterPanel({
   const mode = multicolour ? 'multicolour' : 'hires'
   const characterRows = project.characters[characterIndex]?.rows ?? []
   const previousCharacterIndexRef = useRef(characterIndex)
+  const handledScreenSelectionRevealRef = useRef(0)
   const multicolourPreviewIndices = useMemo(
     () => new Set(
       [...characterPreviewModes]
@@ -101,6 +102,7 @@ export function CharacterPanel({
     setCharacterClipboard(undefined)
     setCharacterRowsClipboard([])
     setRowsOperationsMenu(undefined)
+    handledScreenSelectionRevealRef.current = 0
   }, [documentEpoch])
 
   const changeCharacterIndex = (value: number) => {
@@ -111,6 +113,42 @@ export function CharacterPanel({
       setLocalCharacterIndex(value)
     }
   }
+
+  const showScreenSelection = (
+    switchToList: boolean,
+    cells = tools.screenSelectionCells,
+  ) => {
+    const first = cells[0]?.characterIndex
+    if (first === undefined) {
+      return
+    }
+    if (switchToList) {
+      setCharacterSetView('list')
+    }
+    setSelectedCharacterIndices(
+      new Set(cells.map((cell) => cell.characterIndex)),
+    )
+    setCharacterPreviewModes(
+      summarizeScreenSelectionPreviewModes(cells),
+    )
+    changeCharacterIndex(first)
+  }
+
+  useEffect(() => {
+    const request = tools.screenSelectionReveal
+    if (
+      !canSyncToScreen ||
+      request === undefined ||
+      handledScreenSelectionRevealRef.current === request.requestId
+    ) {
+      return
+    }
+    handledScreenSelectionRevealRef.current = request.requestId
+    showScreenSelection(true, request.cells)
+  }, [
+    canSyncToScreen,
+    tools.screenSelectionReveal?.requestId,
+  ])
 
   const selectOnlyCharacter = (value: number) => {
     setSelectedCharacterIndices(new Set([value]))
@@ -244,17 +282,7 @@ export function CharacterPanel({
         )
         return
       case 'select-screen-selection': {
-        const first = tools.screenSelectionCells[0]?.characterIndex
-        if (first === undefined) {
-          return
-        }
-        setSelectedCharacterIndices(
-          new Set(tools.screenSelectionCells.map((cell) => cell.characterIndex)),
-        )
-        setCharacterPreviewModes(
-          summarizeScreenSelectionPreviewModes(tools.screenSelectionCells),
-        )
-        changeCharacterIndex(first)
+        showScreenSelection(false)
         return
       }
       default: {

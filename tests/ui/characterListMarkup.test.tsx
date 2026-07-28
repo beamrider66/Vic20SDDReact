@@ -26,6 +26,7 @@ describe('character list presentation', () => {
     expect(markup).toContain('fill="#b61f21"')
     expect(markup).toContain('fill="#7f8797"')
     expect(markup).toContain('fill="#4df0ff"')
+    expect(markup).toContain('data-character-index="1" class="selected focused"')
     expect(markup).not.toContain('type="checkbox"')
   })
 })

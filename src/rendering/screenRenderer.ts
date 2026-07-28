@@ -171,6 +171,7 @@ export function drawScreenViewport(
   requestedViewport: ScreenViewport,
   viewMode: ScreenViewMode = 'normal',
   cellOverrides?: ReadonlyMap<number, ScreenCellOverride>,
+  characterRowOverrides?: ReadonlyMap<number, readonly number[]>,
 ): ScreenViewport {
   const hardware = getHardwareProfile(project.target.hardware)
   const viewport = clampScreenViewport(
@@ -258,7 +259,8 @@ export function drawScreenViewport(
       const pixelColumns = mode === 'multicolour' ? width / 2 : width
       const pixelWidth = mode === 'multicolour' ? 2 : 1
       for (let characterRow = 0; characterRow < height; characterRow += 1) {
-        const rowValue = character.rows[characterRow] ?? 0
+        const rowValue = characterRowOverrides?.get(characterIndex)?.[characterRow] ??
+          character.rows[characterRow] ?? 0
         for (let pixelColumn = 0; pixelColumn < pixelColumns; pixelColumn += 1) {
           const source = characterPixelSource(
             hardware,
