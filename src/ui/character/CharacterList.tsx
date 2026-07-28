@@ -27,12 +27,6 @@ export interface CharacterListProps {
     index: number,
     modifiers: CharacterRowSelectionModifiers,
   ) => void
-  readonly onOpenContextMenu: (request: {
-    readonly characterIndex: number
-    readonly ownerDocument: Document
-    readonly x: number
-    readonly y: number
-  }) => void
 }
 
 function CharacterGlyph({
@@ -85,7 +79,6 @@ export function CharacterList({
   focusedIndex,
   selectedIndices,
   onSelect,
-  onOpenContextMenu,
 }: CharacterListProps) {
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
@@ -125,19 +118,8 @@ export function CharacterList({
                 key={characterIndex}
                 className={`${selected ? 'selected' : ''}${focused ? ' focused' : ''}`.trim() || undefined}
                 aria-selected={selected}
-                aria-haspopup="menu"
                 tabIndex={focused ? 0 : -1}
                 onClick={(event) => onSelect(characterIndex, event)}
-                onContextMenu={(event) => {
-                  event.preventDefault()
-                  const bounds = event.currentTarget.getBoundingClientRect()
-                  onOpenContextMenu({
-                    characterIndex,
-                    ownerDocument: event.currentTarget.ownerDocument,
-                    x: event.clientX || bounds.left + bounds.width / 2,
-                    y: event.clientY || bounds.top + bounds.height,
-                  })
-                }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault()

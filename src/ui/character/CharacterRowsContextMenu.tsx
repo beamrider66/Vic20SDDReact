@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 export type CharacterRowsMenuAction =
@@ -19,7 +19,7 @@ export type CharacterRowsMenuAction =
   | 'swap-border-auxiliary'
   | 'swap-character-auxiliary'
 
-export interface CharacterRowsContextMenuProps {
+export interface CharacterRowsOperationsMenuProps {
   readonly ownerDocument: Document
   readonly x: number
   readonly y: number
@@ -30,7 +30,7 @@ export interface CharacterRowsContextMenuProps {
   readonly onClose: () => void
 }
 
-export function CharacterRowsContextMenu({
+export function CharacterRowsOperationsMenu({
   ownerDocument,
   x,
   y,
@@ -39,8 +39,27 @@ export function CharacterRowsContextMenu({
   canSelectScreenSelection,
   onAction,
   onClose,
-}: CharacterRowsContextMenuProps) {
+}: CharacterRowsOperationsMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState({ x, y })
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    const ownerWindow = ownerDocument.defaultView
+    if (menu === null || ownerWindow === null) {
+      return
+    }
+    const bounds = menu.getBoundingClientRect()
+    const nextPosition = {
+      x: Math.max(8, Math.min(x, ownerWindow.innerWidth - bounds.width - 8)),
+      y: Math.max(8, Math.min(y, ownerWindow.innerHeight - bounds.height - 8)),
+    }
+    setPosition((current) =>
+      current.x === nextPosition.x && current.y === nextPosition.y
+        ? current
+        : nextPosition,
+    )
+  }, [ownerDocument, x, y])
 
   useEffect(() => {
     menuRef.current
@@ -76,11 +95,10 @@ export function CharacterRowsContextMenu({
   return createPortal(
     <div
       ref={menuRef}
-      className="character-rows-context-menu"
+      className="character-rows-operations-menu"
       role="menu"
       aria-label="Character row operations"
-      style={{ left: x, top: y }}
-      onContextMenu={(event) => event.preventDefault()}
+      style={{ left: position.x, top: position.y }}
     >
       <div className="character-context-heading">
         Rows <span>{selectedCount} selected</span>

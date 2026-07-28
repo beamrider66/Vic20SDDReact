@@ -15,7 +15,7 @@ import {
   CharacterList,
   CharacterOperationsPanel,
   CharacterPixelGrid,
-  CharacterRowsContextMenu,
+  CharacterRowsOperationsMenu,
   copyCharacterRows,
   createPasteCharacterRowsCommands,
   createSimpleCharacterRowsCommands,
@@ -55,7 +55,7 @@ export function CharacterPanel({
     useState<ReadonlySet<number>>(() => new Set([tools.characterIndex]))
   const [characterRowsClipboard, setCharacterRowsClipboard] =
     useState<readonly CharacterRowsClipboardEntry[]>([])
-  const [rowsContextMenu, setRowsContextMenu] = useState<{
+  const [rowsOperationsMenu, setRowsOperationsMenu] = useState<{
     readonly ownerDocument: Document
     readonly x: number
     readonly y: number
@@ -360,27 +360,53 @@ export function CharacterPanel({
       </div>
 
       <div className="character-set-browser">
-        <div className="character-set-tabs" role="tablist" aria-label="Character set view">
+        <div className="character-set-tabs">
           <strong>Character set</strong>
+          <div className="character-view-tabs" role="tablist" aria-label="Character set view">
+            <button
+              type="button"
+              id={`${characterSetTabsId}-grid-tab`}
+              role="tab"
+              aria-selected={characterSetView === 'grid'}
+              aria-controls={`${characterSetTabsId}-grid-panel`}
+              onClick={() => setCharacterSetView('grid')}
+            >
+              Grid
+            </button>
+            <button
+              type="button"
+              id={`${characterSetTabsId}-list-tab`}
+              role="tab"
+              aria-selected={characterSetView === 'list'}
+              aria-controls={`${characterSetTabsId}-list-panel`}
+              onClick={() => setCharacterSetView('list')}
+            >
+              List
+            </button>
+          </div>
           <button
+            className="character-operations-trigger"
             type="button"
-            id={`${characterSetTabsId}-grid-tab`}
-            role="tab"
-            aria-selected={characterSetView === 'grid'}
-            aria-controls={`${characterSetTabsId}-grid-panel`}
-            onClick={() => setCharacterSetView('grid')}
+            aria-haspopup="menu"
+            aria-expanded={rowsOperationsMenu !== undefined}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              if (rowsOperationsMenu !== undefined) {
+                setRowsOperationsMenu(undefined)
+                return
+              }
+              const button = event.currentTarget
+              const bounds = button.getBoundingClientRect()
+              const ownerDocument = button.ownerDocument
+              const menuWidth = 320
+              setRowsOperationsMenu({
+                ownerDocument,
+                x: bounds.right - menuWidth,
+                y: bounds.bottom + 4,
+              })
+            }}
           >
-            Grid
-          </button>
-          <button
-            type="button"
-            id={`${characterSetTabsId}-list-tab`}
-            role="tab"
-            aria-selected={characterSetView === 'list'}
-            aria-controls={`${characterSetTabsId}-list-panel`}
-            onClick={() => setCharacterSetView('list')}
-          >
-            List
+            Operations <span aria-hidden="true">▾</span>
           </button>
         </div>
         {characterSetView === 'grid' ? (
@@ -408,25 +434,6 @@ export function CharacterPanel({
               focusedIndex={characterIndex}
               selectedIndices={selectedCharacterIndices}
               onSelect={selectCharacterRow}
-              onOpenContextMenu={(request) => {
-                if (!selectedCharacterIndices.has(request.characterIndex)) {
-                  selectOnlyCharacter(request.characterIndex)
-                } else {
-                  changeCharacterIndex(request.characterIndex)
-                }
-                const ownerWindow = request.ownerDocument.defaultView
-                setRowsContextMenu({
-                  ownerDocument: request.ownerDocument,
-                  x: Math.max(8, Math.min(
-                    request.x,
-                    (ownerWindow?.innerWidth ?? request.x + 330) - 330,
-                  )),
-                  y: Math.max(8, Math.min(
-                    request.y,
-                    (ownerWindow?.innerHeight ?? request.y + 420) - 420,
-                  )),
-                })
-              }}
             />
           </div>
         )}
@@ -439,11 +446,11 @@ export function CharacterPanel({
         The character-set browser remains available for single- and multi-cell
         selections. Bitmap bytes remain shared.
       </p>
-      {rowsContextMenu === undefined ? null : (
-        <CharacterRowsContextMenu
-          ownerDocument={rowsContextMenu.ownerDocument}
-          x={rowsContextMenu.x}
-          y={rowsContextMenu.y}
+      {rowsOperationsMenu === undefined ? null : (
+        <CharacterRowsOperationsMenu
+          ownerDocument={rowsOperationsMenu.ownerDocument}
+          x={rowsOperationsMenu.x}
+          y={rowsOperationsMenu.y}
           selectedCount={selectedCharacterIndices.size}
           canPaste={
             characterRowsClipboard.length > 0 &&
@@ -455,7 +462,7 @@ export function CharacterPanel({
             tools.screenSelectionCharacterIndices.length > 0
           }
           onAction={handleRowsMenuAction}
-          onClose={() => setRowsContextMenu(undefined)}
+          onClose={() => setRowsOperationsMenu(undefined)}
         />
       )}
     </section>

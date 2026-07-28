@@ -36,9 +36,10 @@ previews for Original and Modified columns. Its Count column is derived from
 real character-RAM references across all project screens; it stores no ambient
 per-character attributes. Its condensed table supports one focused row plus
 legacy-style additive and continuous multi-row selection used by bulk Rows
-operations. Those commands are exposed from a compact right-click menu rendered
-as a portal into the panel's owning document, so it consumes no permanent
-tool-pane space and also works in popout windows.
+operations. Those commands are exposed from a compact Operations dropdown in
+the Character set header. Its menu is rendered as a portal into the panel's
+owning document, so it consumes almost no permanent tool-pane space and also
+works in popout windows.
 
 ## Screen and bitmap surfaces
 

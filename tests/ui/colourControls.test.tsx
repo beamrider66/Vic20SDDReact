@@ -76,6 +76,9 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('role="tab" aria-selected="true"')
     expect(markup).toContain('>Grid<')
     expect(markup).toContain('>List<')
+    expect(markup).toContain('aria-haspopup="menu"')
+    expect(markup).toContain('class="character-operations-trigger"')
+    expect(markup).toContain('>Operations <span')
     expect(markup).toContain('aria-label="Character bitmap operations"')
     for (const operation of [
       'Clear', 'Copy', 'Paste', 'Invert', 'Revert',

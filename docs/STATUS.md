@@ -103,8 +103,9 @@ hardware-profile boundary.
   selection, Ctrl/Cmd-click adds a row, and Shift-click fills the range while
   retaining a distinct focused character. Condensed rows and glyph previews
   expose substantially more of the 256-character list at once.
-- Ported the legacy bulk Character Rows operations into a space-saving context
-  menu on the List: Revert, Invert, Clear, Copy/Paste, Select All, Select Screen
+- Ported the legacy bulk Character Rows operations into a space-saving
+  Operations dropdown beside the Character set views: Revert, Invert, Clear,
+  Copy/Paste, Select All, Select Screen
   Selection, pair swaps, smart reference-preserving variants, and all six MC
   selector exchanges. Pair actions require exactly two selected rows and every
   saved mutation is one global undo transaction.
