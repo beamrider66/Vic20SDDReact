@@ -57,22 +57,20 @@ hardware-profile boundary.
 - Ported the legacy PAL and NTSC display palettes into the VIC-20 profile.
 - Documented why small character grids use semantic DOM controls while large
   screen and bitmap surfaces will use incremental Canvas 2D.
-- Enforced the VIC register panel as a non-closeable singleton while retaining
-  docking and external-window popout.
-- Recorded that final work-focused editors embed compact views of the singleton
-  registers; the standalone register panel is a temporary reference tool.
-- Added a multi-instance Canvas 2D screen editor with local viewport, zoom,
+- Replaced the temporary standalone/embedded register controls with one compact
+  global ruler beside the workspace panel actions.
+- Enforced the Canvas 2D Screen editor as a non-closeable singleton with local viewport, zoom,
   selected screen, character, CHAR colour, and MC cell designation.
 - Rendered hires and multicolour screen cells from the active hardware profile,
   colour RAM, character bytes, and singleton registers.
 - Bounded each Canvas viewport independently from larger logical screen geometry.
 - Made complete cell painting one hardware-valid global undo transaction.
 - Reorganized the default workspace as a Visual Studio-style central Screen
-  document with independently resizable Character, Project, and register tools.
+  document with independently resizable Character and Project tools.
 - Preserved independent popout support so Screen and Character panes can occupy
   separate monitors.
-- Added shared transient character, CHAR colour, MC, and pixel-source tools to
-  coordinate separate editor panes without polluting project files or history.
+- Added shared transient Screen character, CHAR colour, and MC selection without
+  polluting project files or history; pixel source remains Character-pane local.
 - Added a visual 256-character palette backed by one pixel-buffer render.
 - Replaced primary numeric cell tools with colour swatches, Hires/MC buttons,
   shared active-character feedback, and local Draw/Pick modes.
@@ -83,6 +81,11 @@ hardware-profile boundary.
   starter screen while preserving blank initialization for legacy import.
 - Made the profile-owned initial CHAR preview colour contrast with the initial
   Background register and warn when a user deliberately makes them equal.
+- Added per-Character-pane Sync to screen behavior and independent selection
+  when disabled.
+- Replaced repeated colour controls with a compact four-source chooser: global
+  values are read-only there and only per-cell CHAR has a dropdown.
+- Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification
 
@@ -90,7 +93,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           50 tests pass
+npm.cmd test           52 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

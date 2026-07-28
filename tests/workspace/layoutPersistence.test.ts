@@ -29,14 +29,14 @@ describe('workspace layout persistence', () => {
   it('saves panel layout independently and restores it', () => {
     const storage = new MemoryStorage()
     const model = loadWorkspaceModel(storage)
-    model.doAction(Actions.renameTab('registers-primary', 'Colours on monitor two'))
+    model.doAction(Actions.renameTab('character-primary', 'Characters on monitor two'))
 
     saveWorkspaceModel(storage, model)
     const restored = loadWorkspaceModel(storage)
-    const restoredNode = restored.getNodeById('registers-primary')
+    const restoredNode = restored.getNodeById('character-primary')
 
     expect(restoredNode).toBeInstanceOf(TabNode)
-    expect((restoredNode as TabNode).getName()).toBe('Colours on monitor two')
+    expect((restoredNode as TabNode).getName()).toBe('Characters on monitor two')
   })
 
   it('falls back safely for corrupt layout data and can reset it', () => {
@@ -46,37 +46,37 @@ describe('workspace layout persistence', () => {
     expect(loadWorkspaceModel(storage).getNodeById('project-primary')).toBeDefined()
     const reset = resetWorkspaceModel(storage)
     expect(storage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY)).toBeNull()
-    expect(reset.getNodeById('registers-primary')).toBeDefined()
+    expect(reset.getNodeById('registers-primary')).toBeUndefined()
     expect(reset.getNodeById('character-primary')).toBeDefined()
     expect(reset.getNodeById('screen-primary')).toBeDefined()
   })
 
-  it('enforces the VIC register panel as a non-closeable singleton', () => {
+  it('enforces the Screen document as a non-closeable singleton', () => {
     const storage = new MemoryStorage()
     const model = loadWorkspaceModel(storage)
-    const registerNode = model.getNodeById('registers-primary')
+    const screenNode = model.getNodeById('screen-primary')
 
-    expect(registerNode).toBeInstanceOf(TabNode)
-    expect((registerNode as TabNode).isEnableClose()).toBe(false)
-    expect(ADDABLE_WORKSPACE_PANEL_TYPES).not.toContain('registers')
+    expect(screenNode).toBeInstanceOf(TabNode)
+    expect((screenNode as TabNode).isEnableClose()).toBe(false)
+    expect(ADDABLE_WORKSPACE_PANEL_TYPES).not.toContain('screen')
 
     model.doAction(Actions.addTab(
       {
         type: 'tab',
-        id: 'registers-duplicate',
-        name: 'Duplicate registers',
-        component: 'registers',
+        id: 'screen-duplicate',
+        name: 'Duplicate screen',
+        component: 'screen',
         enableClose: false,
       },
-      'project-tool-tabset',
+      'document-tabset',
       DockLocation.CENTER,
       -1,
     ))
     saveWorkspaceModel(storage, model)
 
     const restored = loadWorkspaceModel(storage)
-    expect(restored.getNodeById('registers-primary')).toBeDefined()
-    expect(restored.getNodeById('registers-duplicate')).toBeUndefined()
+    expect(restored.getNodeById('screen-primary')).toBeDefined()
+    expect(restored.getNodeById('screen-duplicate')).toBeUndefined()
   })
 
   it('starts with separate document and tool panes', () => {

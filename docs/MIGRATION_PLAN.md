@@ -12,8 +12,9 @@ meet its acceptance criteria before the next major feature area is ported.
 
 The completed application must:
 
-1. Allow multiple docked or popped-out editor panels, including multiple
-   instances of the same panel, across different monitors.
+1. Allow docked or popped-out editor panels across different monitors, with one
+   authoritative Screen document and multiple independent tool views where
+   they improve the workflow.
 2. Give all panels immediate access to one shared project state.
 3. Provide pervasive, chronological undo/redo for every meaningful project
    mutation, regardless of which panel initiated it.
@@ -87,8 +88,8 @@ Each panel instance owns transient view state such as:
 - Panel focus and window placement.
 
 Panel-local state is keyed by a stable panel instance identifier, allowing two
-character editors or two screen editors to show different views of the same
-project.
+character editors to show different views of the same project. The Screen
+document is deliberately a singleton.
 
 Tool and paint selections that should follow the user between editors may be
 shared as workspace state, but remain distinct from saved VIC project data.
@@ -105,8 +106,9 @@ choosing which colour source a pixel references.
 - Border colour: `0..7`.
 
 Changing one of these registers updates every open preview and every pixel that
-references that register. Relevant editor windows will each show the same
-compact colour controls, all backed by the same shared values.
+references that register. They are editable only from the compact global ruler
+beside the workspace panel actions. Work panes display their current swatches
+without duplicating the mutation controls.
 
 ### 5.2 Per-cell colour RAM
 
@@ -256,8 +258,10 @@ Exit criteria:
 Tasks:
 
 - Integrate FlexLayout with instance-safe React panels.
-- Enable popout panels and multiple instances of each registered panel type.
-- Add shared colour-register controls to relevant panels.
+- Enable popout panels and multiple instances for tool types that benefit from
+  independent views; keep the Screen document singular.
+- Add one global colour-register ruler and read-only colour references in work
+  panes.
 - Keep panel-local state independent while sharing project state.
 - Persist layout independently from project data.
 - Add multi-window end-to-end tests.

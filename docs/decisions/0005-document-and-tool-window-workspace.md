@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted; amended by ADR 0006
 
 ## Context
 
@@ -29,7 +29,8 @@ inside individual panel instances.
   monitors.
 - The two panes coordinate without duplicating saved project state.
 - Tool choices do not clutter native files or hardware undo history.
-- Multiple document views can show different screens and viewports.
+- The initial design permitted multiple document views; ADR 0006 later made the
+  Screen document singular after workflow evaluation.
 - The default layout is optimized for the common workflow without becoming a
   fixed layout.
 

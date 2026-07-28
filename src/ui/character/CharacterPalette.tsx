@@ -6,12 +6,22 @@ import {
   characterPaletteSize,
   drawCharacterPalette,
 } from '../../rendering'
-import { useEditorTools } from '../../state/EditorToolsContext'
 import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
 
-export function CharacterPalette({ mode }: { readonly mode: CharacterMode }) {
+export interface CharacterPaletteProps {
+  readonly mode: CharacterMode
+  readonly characterColour: number
+  readonly selectedIndex: number
+  readonly onSelect: (index: number) => void
+}
+
+export function CharacterPalette({
+  mode,
+  characterColour,
+  selectedIndex,
+  onSelect,
+}: CharacterPaletteProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const tools = useEditorTools()
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const size = characterPaletteSize(
@@ -28,8 +38,8 @@ export function CharacterPalette({ mode }: { readonly mode: CharacterMode }) {
     }
     const draw = () => drawCharacterPalette(context, project, {
       mode,
-      characterColour: tools.characterColour,
-      selectedIndex: tools.characterIndex,
+      characterColour,
+      selectedIndex,
     })
     const ownerWindow = canvas.ownerDocument.defaultView
     if (ownerWindow === null) {
@@ -38,7 +48,7 @@ export function CharacterPalette({ mode }: { readonly mode: CharacterMode }) {
     }
     const frame = ownerWindow.requestAnimationFrame(draw)
     return () => ownerWindow.cancelAnimationFrame(frame)
-  }, [mode, project, tools.characterColour, tools.characterIndex])
+  }, [characterColour, mode, project, selectedIndex])
 
   return (
     <div className="character-palette-frame">
@@ -47,22 +57,22 @@ export function CharacterPalette({ mode }: { readonly mode: CharacterMode }) {
         width={size.width}
         height={size.height}
         tabIndex={0}
-        aria-label={`Character palette; selected character ${tools.characterIndex}`}
+        aria-label={`Character palette; selected character ${selectedIndex}`}
         onKeyDown={(event) => {
           const offsets: Partial<Record<string, number>> = {
             ArrowLeft: -1,
             ArrowRight: 1,
             ArrowUp: -16,
             ArrowDown: 16,
-            Home: -tools.characterIndex,
-            End: project.characters.length - 1 - tools.characterIndex,
+            Home: -selectedIndex,
+            End: project.characters.length - 1 - selectedIndex,
           }
           const offset = offsets[event.key]
           if (offset !== undefined) {
             event.preventDefault()
-            tools.setCharacterIndex(Math.max(
+            onSelect(Math.max(
               0,
-              Math.min(project.characters.length - 1, tools.characterIndex + offset),
+              Math.min(project.characters.length - 1, selectedIndex + offset),
             ))
           }
         }}
@@ -78,7 +88,7 @@ export function CharacterPalette({ mode }: { readonly mode: CharacterMode }) {
             project.target.characterHeight,
           )
           if (index !== undefined) {
-            tools.setCharacterIndex(index)
+            onSelect(index)
           }
         }}
       />

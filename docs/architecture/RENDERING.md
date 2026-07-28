@@ -16,8 +16,9 @@ colour is explicitly a transient preview/tool value because the real value
 belongs to a screen colour-RAM cell.
 
 The Character tool window also renders its 256-character browser into one
-pixelated Canvas `ImageData` buffer. Clicking the palette changes the shared
-active character used by independently docked Screen Editors.
+pixelated Canvas `ImageData` buffer. A Character pane with Sync to screen enabled
+follows and can change the singleton Screen document's active character; an
+unsynced pane keeps its own palette selection.
 
 ## Screen and bitmap surfaces
 
@@ -27,7 +28,7 @@ panel composition, not individual screen pixels. Hires cells use their colour-RA
 foreground; multicolour cells decode the profile's two-bit pixel selectors and
 render double-width pixels.
 
-Logical document geometry is separate from canvas allocation. Every screen panel
+Logical document geometry is separate from canvas allocation. The Screen panel
 owns a local origin and viewport size, currently bounded to 4,096 visible cells,
 128 columns, and 128 rows. A million-cell logical screen therefore does not
 allocate or redraw a million-cell canvas. Viewport redraws are coalesced through

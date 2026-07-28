@@ -1,7 +1,7 @@
 import { Model, TabNode, type IJsonModel } from 'flexlayout-react'
 
 export const WORKSPACE_LAYOUT_STORAGE_KEY = 'vic20-sdd.workspace-layout'
-export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 3 as const
+export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 4 as const
 
 export interface WorkspaceLayoutStorage {
   getItem(key: string): string | null
@@ -36,6 +36,7 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
             id: 'screen-primary',
             name: 'Screen editor',
             component: 'screen',
+            enableClose: false,
             enablePopout: true,
           },
         ],
@@ -68,14 +69,6 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
             children: [
               {
                 type: 'tab',
-                id: 'registers-primary',
-                name: 'VIC registers',
-                component: 'registers',
-                enableClose: false,
-                enablePopout: true,
-              },
-              {
-                type: 'tab',
                 id: 'project-primary',
                 name: 'Project',
                 component: 'project',
@@ -95,15 +88,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function hasValidSingletonPanels(model: Model): boolean {
-  let registerPanels = 0
-  let registerPanelCanClose = false
+  let screenPanels = 0
+  let screenPanelCanClose = false
   model.visitNodes((node) => {
-    if (node instanceof TabNode && node.getComponent() === 'registers') {
-      registerPanels += 1
-      registerPanelCanClose ||= node.isEnableClose()
+    if (node instanceof TabNode && node.getComponent() === 'screen') {
+      screenPanels += 1
+      screenPanelCanClose ||= node.isEnableClose()
     }
   })
-  return registerPanels === 1 && !registerPanelCanClose
+  return screenPanels === 1 && !screenPanelCanClose
 }
 
 export function loadWorkspaceModel(storage: WorkspaceLayoutStorage): Model {

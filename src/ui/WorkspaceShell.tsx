@@ -16,9 +16,9 @@ import {
   type WorkspacePanelType,
 } from '../workspace'
 import { ProjectPanel } from './panels/ProjectPanel'
-import { RegisterPanel } from './panels/RegisterPanel'
 import { CharacterPanel } from './panels/CharacterPanel'
 import { ScreenPanel } from './panels/ScreenPanel'
+import { GlobalRegisterRuler } from './GlobalRegisterRuler'
 
 export function WorkspaceShell() {
   const layoutRef = useRef<ILayoutApi>(null)
@@ -48,9 +48,6 @@ export function WorkspaceShell() {
     if (type === 'project') {
       return <ProjectPanel instanceId={node.getId()} />
     }
-    if (type === 'registers') {
-      return <RegisterPanel instanceId={node.getId()} />
-    }
     if (type === 'character') {
       return <CharacterPanel instanceId={node.getId()} />
     }
@@ -71,6 +68,7 @@ export function WorkspaceShell() {
             <span>Multi-window workspace</span>
           </div>
         </div>
+        <GlobalRegisterRuler />
         <div className="panel-actions" aria-label="Add workspace panel">
           {ADDABLE_WORKSPACE_PANEL_TYPES.map((type) => (
             <button type="button" key={type} onClick={() => addPanel(type)}>

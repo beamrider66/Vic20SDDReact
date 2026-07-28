@@ -19,8 +19,8 @@ import {
   useProjectSessionSnapshot,
 } from '../../state/ProjectSessionContext'
 import { HistoryControls } from '../HistoryControls'
-import { VicRegisterControls } from '../VicRegisterControls'
 import { useEditorTools } from '../../state/EditorToolsContext'
+import { PixelSourcePicker } from '../character'
 
 export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -207,28 +207,13 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             MC
           </button>
         </div>
-        <div className="cell-colour-swatches" aria-label="Cell CHAR colour">
-          {Array.from(
-            { length: hardware.character.foregroundRange.maximum + 1 },
-            (_, colour) => (
-              <button
-                type="button"
-                key={colour}
-                className={tools.characterColour === colour ? 'selected' : undefined}
-                aria-label={`CHAR colour ${colour}`}
-                aria-pressed={tools.characterColour === colour}
-                title={`CHAR colour ${colour}`}
-                style={{
-                  backgroundColor: hardware.palette[project.target.videoStandard][colour],
-                }}
-                onClick={() => tools.setCharacterColour(colour)}
-              />
-            ),
-          )}
-        </div>
       </div>
 
-      <VicRegisterControls />
+      <PixelSourcePicker
+        mode={tools.multicolour ? 'multicolour' : 'hires'}
+        characterColour={tools.characterColour}
+        onCharacterColourChange={tools.setCharacterColour}
+      />
 
       <div className="screen-canvas-frame">
         <div

@@ -1,6 +1,6 @@
 import type { IJsonTabNode } from 'flexlayout-react'
 
-export type WorkspacePanelType = 'project' | 'registers' | 'character' | 'screen'
+export type WorkspacePanelType = 'project' | 'character' | 'screen'
 
 interface PanelDefinition {
   readonly title: string
@@ -14,11 +14,6 @@ export const WORKSPACE_PANELS: Readonly<Record<WorkspacePanelType, PanelDefiniti
     allowMultiple: true,
     preferredTabsetId: 'project-tool-tabset',
   },
-  registers: {
-    title: 'VIC registers',
-    allowMultiple: false,
-    preferredTabsetId: 'project-tool-tabset',
-  },
   character: {
     title: 'Character editor',
     allowMultiple: true,
@@ -26,7 +21,7 @@ export const WORKSPACE_PANELS: Readonly<Record<WorkspacePanelType, PanelDefiniti
   },
   screen: {
     title: 'Screen editor',
-    allowMultiple: true,
+    allowMultiple: false,
     preferredTabsetId: 'document-tabset',
   },
 }
@@ -34,13 +29,11 @@ export const WORKSPACE_PANELS: Readonly<Record<WorkspacePanelType, PanelDefiniti
 export const ADDABLE_WORKSPACE_PANEL_TYPES: readonly WorkspacePanelType[] = [
   'project',
   'character',
-  'screen',
 ]
 
 export function isWorkspacePanelType(value: string | undefined): value is WorkspacePanelType {
   return (
     value === 'project' ||
-    value === 'registers' ||
     value === 'character' ||
     value === 'screen'
   )

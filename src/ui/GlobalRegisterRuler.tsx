@@ -1,11 +1,11 @@
 import type { GlobalColourRegister } from '../domain/types'
+import { getHardwareProfile } from '../hardware'
 import {
   useProjectSession,
   useProjectSessionSnapshot,
 } from '../state/ProjectSessionContext'
-import { getHardwareProfile } from '../hardware'
 
-function RegisterSelect({
+function GlobalRegisterControl({
   register,
   label,
   maximum,
@@ -21,18 +21,22 @@ function RegisterSelect({
   const colour = hardware.palette[project.target.videoStandard][value] ?? '#000000'
 
   return (
-    <label>
+    <label title={`${label} register`}>
       <span>{label}</span>
-      <div className="register-select-row">
-        <span className="register-swatch" style={{ backgroundColor: colour }} />
+      <span className="global-register-input">
+        <span
+          className="register-swatch"
+          style={{ backgroundColor: colour }}
+          aria-hidden="true"
+        />
         <select
+          aria-label={`${label} register colour`}
           value={value}
           onChange={(event) => {
-            const nextValue = Number(event.currentTarget.value)
             session.execute(`Set ${label} colour`, {
               type: 'register/set-colour',
               register,
-              value: nextValue,
+              value: Number(event.currentTarget.value),
             })
           }}
         >
@@ -42,26 +46,26 @@ function RegisterSelect({
             </option>
           ))}
         </select>
-      </div>
+      </span>
     </label>
   )
 }
 
-export function VicRegisterControls() {
+export function GlobalRegisterRuler() {
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
 
   return (
-    <fieldset className="register-controls">
-      <legend>Shared {hardware.displayName} registers</legend>
+    <div className="global-register-ruler" aria-label="Global VIC colour registers">
+      <strong>Global colours</strong>
       {hardware.colourRegisters.map((register) => (
-        <RegisterSelect
+        <GlobalRegisterControl
           key={register.id}
           register={register.id}
           label={register.label}
           maximum={register.range.maximum}
         />
       ))}
-    </fieldset>
+    </div>
   )
 }
