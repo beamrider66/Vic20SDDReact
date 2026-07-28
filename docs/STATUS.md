@@ -4,10 +4,10 @@ Last updated: 28 July 2026
 
 ## Current milestone
 
-Stage 0 and Stage 1 are complete. Stage 2 is in progress: its initial
-multi-window shell is implemented, while end-to-end popup testing and future
-editor-panel integration remain open. The domain model also supports larger
-logical screens and an explicit hardware-profile boundary.
+Stage 0 and Stage 1 are complete. Stage 2's multi-window shell is integrated
+with the first Stage 3 Character and Screen editors; automated popup testing
+remains open. The domain model supports larger logical screens and an explicit
+hardware-profile boundary.
 
 ## Completed
 
@@ -46,9 +46,8 @@ logical screens and an explicit hardware-profile boundary.
 - Migrated native schema 1 projects to schema 2 with explicit `vic20` hardware.
 - Integrated FlexLayout with dockable, draggable, and external-window panels.
 - Kept one shared project session and global history above every panel instance.
-- Added multiple Project and VIC register panel instances through a typed
-  registry.
-- Made undo and redo available from both panel types, including popouts.
+- Added multiple Project and editor panel instances through a typed registry.
+- Made undo and redo available from work panels, including popouts.
 - Versioned and persisted layout independently from native project data.
 - Added a same-origin popout host and a recoverable default-layout reset.
 - Recorded the portal-based multi-window architecture decision.
@@ -62,6 +61,12 @@ logical screens and an explicit hardware-profile boundary.
   docking and external-window popout.
 - Recorded that final work-focused editors embed compact views of the singleton
   registers; the standalone register panel is a temporary reference tool.
+- Added a multi-instance Canvas 2D screen editor with local viewport, zoom,
+  selected screen, character, CHAR colour, and MC cell designation.
+- Rendered hires and multicolour screen cells from the active hardware profile,
+  colour RAM, character bytes, and singleton registers.
+- Bounded each Canvas viewport independently from larger logical screen geometry.
+- Made complete cell painting one hardware-valid global undo transaction.
 
 ## Verification
 
@@ -69,15 +74,16 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           39 tests pass
+npm.cmd test           43 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
 
 ## Next stage gate
 
-Stage 2 will next add automated multi-window interaction coverage. The first
-Stage 3 character-editing slice is underway; screen editing remains next.
+Stage 2 will next add automated multi-window interaction coverage. Stage 3 now
+has initial character and screen editing slices; selection, bulk operations,
+pointer-stroke transactions, and render profiling remain next.
 
 ## Verification note
 

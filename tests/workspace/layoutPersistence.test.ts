@@ -48,6 +48,7 @@ describe('workspace layout persistence', () => {
     expect(storage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY)).toBeNull()
     expect(reset.getNodeById('registers-primary')).toBeDefined()
     expect(reset.getNodeById('character-primary')).toBeDefined()
+    expect(reset.getNodeById('screen-primary')).toBeDefined()
   })
 
   it('enforces the VIC register panel as a non-closeable singleton', () => {

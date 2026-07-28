@@ -46,6 +46,13 @@ export const DEFAULT_WORKSPACE_LAYOUT: IJsonModel = {
             component: 'character',
             enablePopout: true,
           },
+          {
+            type: 'tab',
+            id: 'screen-primary',
+            name: 'Screen editor',
+            component: 'screen',
+            enablePopout: true,
+          },
         ],
       },
       {

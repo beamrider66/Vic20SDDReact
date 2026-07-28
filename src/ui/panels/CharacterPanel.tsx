@@ -1,4 +1,8 @@
 import { useState, type CSSProperties } from 'react'
+import {
+  characterPixelSource,
+  PIXEL_COLOUR_SOURCES,
+} from '../../domain/colour'
 import type {
   CharacterMode,
   PixelColourSource,
@@ -18,26 +22,6 @@ const SOURCE_LABELS: Readonly<Record<PixelColourSource, string>> = {
   auxiliary: 'AUX',
 }
 
-const ALL_SOURCES: readonly PixelColourSource[] = [
-  'background',
-  'border',
-  'character',
-  'auxiliary',
-]
-
-function pixelSourceAt(
-  rowValue: number,
-  column: number,
-  mode: CharacterMode,
-  selectors: Readonly<Record<PixelColourSource, number>>,
-): PixelColourSource {
-  if (mode === 'hires') {
-    return (rowValue & (1 << (7 - column))) === 0 ? 'background' : 'character'
-  }
-  const value = (rowValue >> (6 - column * 2)) & 0b11
-  return ALL_SOURCES.find((source) => selectors[source] === value) ?? 'background'
-}
-
 export function CharacterPanel({ instanceId }: { readonly instanceId: string }) {
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
@@ -52,7 +36,7 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
   const columns = mode === 'hires' ? hardware.character.width : hardware.character.width / 2
   const availableSources = mode === 'hires'
     ? (['background', 'character'] as const)
-    : ALL_SOURCES
+    : PIXEL_COLOUR_SOURCES
 
   const sourceColour = (pixelSource: PixelColourSource): string => {
     const colourIndex = pixelSource === 'character'
@@ -157,11 +141,11 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         >
           {character.rows.flatMap((rowValue, row) =>
             Array.from({ length: columns }, (_, column) => {
-              const pixelSource = pixelSourceAt(
+              const pixelSource = characterPixelSource(
+                hardware,
                 rowValue,
                 column,
                 mode,
-                hardware.multicolourPixelSelectors,
               )
               return (
                 <button

@@ -1,6 +1,6 @@
 # Rendering strategy
 
-Status: initial character editor implemented
+Status: initial character and screen editors implemented
 
 ## Current renderer
 
@@ -17,10 +17,23 @@ screen colour-RAM cell.
 
 ## Screen and bitmap surfaces
 
-Large screen and bitmap editors will use Canvas 2D at native logical resolution,
-scaled with pixelated rendering. Those surfaces have many more cells and need
-dirty-region redraws, cached glyphs, and pointer-stroke batching. React will own
-controls and panel composition, not individual screen pixels.
+The initial screen editor uses Canvas 2D at the viewport's native VIC pixel
+resolution and scales it with pixelated CSS rendering. React owns controls and
+panel composition, not individual screen pixels. Hires cells use their colour-RAM
+foreground; multicolour cells decode the profile's two-bit pixel selectors and
+render double-width pixels.
+
+Logical document geometry is separate from canvas allocation. Every screen panel
+owns a local origin and viewport size, currently bounded to 4,096 visible cells,
+128 columns, and 128 rows. A million-cell logical screen therefore does not
+allocate or redraw a million-cell canvas. Viewport redraws are coalesced through
+the animation frame belonging to the panel's current window.
+
+The current first slice redraws the bounded viewport when its project snapshot
+changes. It writes one native `ImageData` buffer rather than issuing a draw call
+for every VIC pixel, then commits that buffer to Canvas once per frame. Later
+screen work will add dirty-cell glyph caching and pointer-stroke batching before
+performance is measured against representative legacy projects.
 
 WebAssembly, WebGL, workers, and OffscreenCanvas remain profile-driven options.
 They will be introduced only if repeatable representative workloads miss the

@@ -43,7 +43,7 @@ instance. Moving a tab to an external window preserves its React state.
 Workspace layout is versioned and stored under its own local-storage key. It is
 not part of the VIC project file and is never added to project undo/redo. The
 stored model includes tab instances, docking, and popout geometry. Invalid or
-unreadable layout data falls back to the default two-panel workspace.
+unreadable layout data falls back to the default workspace.
 
 On startup, browsers may block automatic restoration of external windows because
 it is not initiated by a user gesture. In that case FlexLayout degrades those
@@ -54,17 +54,20 @@ positions directly onto a secondary display.
 ## Current shell
 
 - Project panels expose target status, undoable logical resizing, undo, and redo.
-- Register panels expose shared Background, Border, and Auxiliary values plus
-  undo and redo.
-- The toolbar can create multiple Project and Character Editor instances.
+- The register tool panel exposes shared Background, Border, and Auxiliary values
+  plus undo and redo.
+- The toolbar can create multiple Project, Character Editor, and Screen Editor
+  instances.
 - The single VIC register panel is non-closeable, dockable, and pop-out capable.
 - Character editor panels keep character selection, interpretation mode, paint
   source, preview foreground, and zoom local to each instance while sharing
   character bytes and VIC registers.
+- Screen editor panels keep screen selection, viewport, zoom, and cell-paint
+  settings local while sharing character RAM, colour RAM, and VIC registers.
 - Tabs can be dragged, renamed, closed where allowed, or popped into a browser
   window using the tabset popout button.
 - Reset Layout removes only workspace placement data; it does not alter the
   project or its history.
 
-Screen, bitmap, and tile panels will join the same registry in their respective
-migration stages.
+Bitmap and tile panels will join the same registry in their respective migration
+stages.

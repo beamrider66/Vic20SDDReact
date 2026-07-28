@@ -1,5 +1,12 @@
 import type { HardwareProfile, PixelColourSource } from '../hardware/types'
-import type { ColourCell } from './types'
+import type { CharacterMode, ColourCell } from './types'
+
+export const PIXEL_COLOUR_SOURCES: readonly PixelColourSource[] = [
+  'background',
+  'border',
+  'character',
+  'auxiliary',
+]
 
 export function encodeColourCell(
   hardware: HardwareProfile,
@@ -39,4 +46,31 @@ export function pixelSourceValue(
   source: PixelColourSource,
 ): number {
   return hardware.multicolourPixelSelectors[source]
+}
+
+export function pixelSourceFromValue(
+  hardware: HardwareProfile,
+  value: number,
+): PixelColourSource {
+  const source = PIXEL_COLOUR_SOURCES.find(
+    (candidate) => hardware.multicolourPixelSelectors[candidate] === value,
+  )
+  if (source === undefined) {
+    throw new RangeError(`Pixel selector ${value} is not defined by ${hardware.displayName}`)
+  }
+  return source
+}
+
+export function characterPixelSource(
+  hardware: HardwareProfile,
+  rowValue: number,
+  column: number,
+  mode: CharacterMode,
+): PixelColourSource {
+  if (mode === 'hires') {
+    const mask = 1 << (hardware.character.width - 1 - column)
+    return (rowValue & mask) === 0 ? 'background' : 'character'
+  }
+  const shift = hardware.character.width - 2 - column * 2
+  return pixelSourceFromValue(hardware, (rowValue >> shift) & 0b11)
 }
