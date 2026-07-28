@@ -72,7 +72,8 @@ the animation frame belonging to the panel's current window.
 
 Screen zoom is local view state. At 1× the visible screen fits the document
 width; 0.5× and 0.25× provide overview scales, while 2× through 5× expand from
-that fitted width and use the document scroller.
+that fitted width and use the document scroller. A compact `1×` button beside
+the zoom stepper returns directly to the fitted 1× scale.
 
 The current first slice redraws the bounded viewport when its project snapshot
 changes. It writes one native `ImageData` buffer rather than issuing a draw call

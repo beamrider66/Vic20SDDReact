@@ -849,6 +849,16 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             >
               +
             </button>
+            <button
+              className="zoom-reset"
+              type="button"
+              aria-label="Reset zoom to 1×"
+              title="Reset to fitted 1× size"
+              disabled={zoom === 1}
+              onClick={() => setZoom(1)}
+            >
+              1×
+            </button>
             <output>{zoom}×</output>
           </div>
           <label className="screen-toggle-control">

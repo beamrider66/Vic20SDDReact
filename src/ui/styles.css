@@ -749,6 +749,10 @@ select {
   cursor: pointer;
 }
 
+.zoom-stepper button.zoom-reset {
+  width: 2.6rem;
+}
+
 .zoom-stepper button:disabled {
   opacity: 0.4;
   cursor: default;

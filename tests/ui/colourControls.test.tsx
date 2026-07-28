@@ -148,7 +148,11 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('aria-label="Active screen"')
     expect(markup).toContain('aria-label="Zoom out"')
     expect(markup).toContain('aria-label="Zoom in"')
+    expect(markup).toContain('aria-label="Reset zoom to 1×"')
     expect(markup.indexOf('aria-label="Zoom in"')).toBeLessThan(
+      markup.indexOf('aria-label="Reset zoom to 1×"'),
+    )
+    expect(markup.indexOf('aria-label="Reset zoom to 1×"')).toBeLessThan(
       markup.indexOf('<output>1×</output>'),
     )
     expect(markup).toContain('aria-label="Show screen grid"')
