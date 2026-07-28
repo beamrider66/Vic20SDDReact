@@ -104,6 +104,9 @@ hardware-profile boundary.
 - Ported the legacy inclusive Screen rectangle selection: click or drag in any
   direction, highlight the selected cells, report row/column bounds and size,
   and synchronize the anchor cell with Character tools.
+- Kept the initially clicked cell as the focused character during rectangle
+  selection, marked it with a thicker outline, and retained the full Character
+  palette for both single- and multi-cell selections.
 - Recorded the single-Screen and global-register-ruler decision.
 
 ## Verification

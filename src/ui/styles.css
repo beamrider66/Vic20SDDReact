@@ -635,6 +635,16 @@ select {
   box-shadow: 0 0 0 1px rgb(8 18 34 / 65%) inset;
 }
 
+.screen-selection-focus-cell {
+  position: absolute;
+  pointer-events: none;
+  border: 3px solid #ffd166;
+  background: rgb(255 209 102 / 8%);
+  box-shadow:
+    0 0 0 1px rgb(16 19 27 / 90%),
+    0 0 0 1px rgb(16 19 27 / 75%) inset;
+}
+
 .screen-canvas-frame canvas:focus-visible {
   outline: 2px solid #9bb2f3;
   outline-offset: 2px;

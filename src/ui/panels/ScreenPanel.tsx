@@ -96,6 +96,22 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
             viewport.rows) * 100
         }%`,
       }
+  const focusCellStyle = selection === undefined ||
+    selection.anchorRow < viewport.row ||
+    selection.anchorRow >= viewport.row + viewport.rows ||
+    selection.anchorColumn < viewport.column ||
+    selection.anchorColumn >= viewport.column + viewport.columns
+    ? undefined
+    : {
+        left: `${
+          ((selection.anchorColumn - viewport.column) / viewport.columns) * 100
+        }%`,
+        top: `${
+          ((selection.anchorRow - viewport.row) / viewport.rows) * 100
+        }%`,
+        width: `${100 / viewport.columns}%`,
+        height: `${100 / viewport.rows}%`,
+      }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -348,12 +364,20 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
               aria-hidden="true"
             />
           )}
+          {focusCellStyle === undefined ? null : (
+            <div
+              className="screen-selection-focus-cell"
+              style={focusCellStyle}
+              aria-hidden="true"
+            />
+          )}
         </div>
       </div>
       <p className="panel-hint">
-        Select highlights an inclusive cell range and reads its anchor cell into
-        synced Character tools. Draw sets the character, CHAR colour, and MC
-        designation as one undoable hardware transaction.
+        Select highlights an inclusive cell range. Its thicker anchor cell is
+        the focus character read into synced Character tools. Draw sets the
+        character, CHAR colour, and MC designation as one undoable hardware
+        transaction.
       </p>
 
       <details className="viewport-disclosure">

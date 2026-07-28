@@ -138,9 +138,10 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
       />
 
       <p className="panel-hint">
-        With sync enabled, Pick in the Screen document selects the character,
-        CHAR colour, and mode here. Disable sync to inspect another character
-        independently. Bitmap bytes remain shared.
+        With sync enabled, the focused anchor cell in the Screen document selects
+        the character, CHAR colour, and mode here. The character-set palette
+        remains available for single- and multi-cell selections. Disable sync to
+        inspect another character independently. Bitmap bytes remain shared.
       </p>
       <HistoryControls />
     </section>
