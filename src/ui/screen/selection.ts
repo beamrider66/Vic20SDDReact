@@ -1,3 +1,6 @@
+import { decodeColourCell } from '../../domain/colour'
+import type { HardwareProfile } from '../../hardware'
+
 export interface ScreenSelection {
   readonly anchorRow: number
   readonly anchorColumn: number
@@ -12,6 +15,13 @@ export interface NormalizedScreenSelection {
   readonly lastColumn: number
   readonly rowCount: number
   readonly columnCount: number
+}
+
+export const MIXED_SELECTION_VALUE = 'mixed' as const
+
+export interface ScreenSelectionColourSummary {
+  readonly characterColour: number | typeof MIXED_SELECTION_VALUE
+  readonly multicolour: boolean | typeof MIXED_SELECTION_VALUE
 }
 
 export function normalizeScreenSelection(
@@ -40,4 +50,55 @@ export function describeScreenSelection(selection: ScreenSelection): string {
     ? `C ${bounds.firstColumn}`
     : `C ${bounds.firstColumn}–${bounds.lastColumn}`
   return `${rows} · ${columns} · ${bounds.columnCount}×${bounds.rowCount}`
+}
+
+export function screenSelectionCellIndices(
+  selection: ScreenSelection,
+  screenColumns: number,
+): readonly number[] {
+  const bounds = normalizeScreenSelection(selection)
+  const indices: number[] = []
+  for (let row = bounds.firstRow; row <= bounds.lastRow; row += 1) {
+    for (
+      let column = bounds.firstColumn;
+      column <= bounds.lastColumn;
+      column += 1
+    ) {
+      indices.push(row * screenColumns + column)
+    }
+  }
+  return indices
+}
+
+export function summarizeScreenSelectionColours(
+  hardware: HardwareProfile,
+  colourRam: readonly number[],
+  cellIndices: readonly number[],
+): ScreenSelectionColourSummary | undefined {
+  const firstIndex = cellIndices[0]
+  if (firstIndex === undefined) {
+    return undefined
+  }
+  const first = decodeColourCell(hardware, colourRam[firstIndex] ?? 0)
+  let characterColour: ScreenSelectionColourSummary['characterColour'] =
+    first.characterColour
+  let multicolour: ScreenSelectionColourSummary['multicolour'] = first.multicolour
+
+  for (const cellIndex of cellIndices.slice(1)) {
+    const current = decodeColourCell(hardware, colourRam[cellIndex] ?? 0)
+    if (current.characterColour !== first.characterColour) {
+      characterColour = MIXED_SELECTION_VALUE
+    }
+    if (current.multicolour !== first.multicolour) {
+      multicolour = MIXED_SELECTION_VALUE
+    }
+    if (
+      characterColour === MIXED_SELECTION_VALUE &&
+      multicolour === MIXED_SELECTION_VALUE
+    ) {
+      break
+    }
+  }
+
+  return { characterColour, multicolour }
 }

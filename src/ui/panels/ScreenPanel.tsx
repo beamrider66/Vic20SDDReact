@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -22,12 +23,16 @@ import { HistoryControls } from '../HistoryControls'
 import { useEditorTools } from '../../state/EditorToolsContext'
 import {
   describeScreenSelection,
+  MIXED_SELECTION_VALUE,
   normalizeScreenSelection,
+  screenSelectionCellIndices,
+  summarizeScreenSelectionColours,
   type ScreenSelection,
 } from '../screen/selection'
 
 export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const multicolourCheckboxRef = useRef<HTMLInputElement>(null)
   const selectionPointerRef = useRef<number | undefined>(undefined)
   const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
@@ -111,6 +116,28 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         width: `${100 / viewport.columns}%`,
         height: `${100 / viewport.rows}%`,
       }
+  const selectedCellIndices = useMemo(
+    () => selection === undefined
+      ? []
+      : screenSelectionCellIndices(selection, project.target.columns),
+    [project.target.columns, selection],
+  )
+  const selectedColours = useMemo(
+    () => activeScreen === undefined || selectedCellIndices.length === 0
+      ? undefined
+      : summarizeScreenSelectionColours(
+          hardware,
+          activeScreen.colourRam,
+          selectedCellIndices,
+        ),
+    [activeScreen, hardware, selectedCellIndices],
+  )
+  const displayedCharacterColour = selectedColours?.characterColour ??
+    tools.characterColour
+  const displayedMulticolour = selectedColours?.multicolour ?? tools.multicolour
+  const mixedCharacterColour =
+    displayedCharacterColour === MIXED_SELECTION_VALUE
+  const mixedMulticolour = displayedMulticolour === MIXED_SELECTION_VALUE
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -146,6 +173,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     selectionPointerRef.current = undefined
   }, [activeScreenIndex, project.target.columns, project.target.rows])
 
+  useEffect(() => {
+    if (multicolourCheckboxRef.current !== null) {
+      multicolourCheckboxRef.current.indeterminate = mixedMulticolour
+    }
+  }, [mixedMulticolour])
+
   const cellAtPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget
     const bounds = canvas.getBoundingClientRect()
@@ -172,6 +205,38 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     tools.setCharacterIndex(activeScreen.characterRam[cellIndex] ?? 0)
     tools.setCharacterColour(colourCell.characterColour)
     tools.setMulticolour(colourCell.multicolour)
+  }
+
+  const applyColourToSelection = (characterColour: number) => {
+    tools.setCharacterColour(characterColour)
+    if (selectedCellIndices.length === 0 || activeScreen === undefined) {
+      return
+    }
+    session.execute(`Set CHAR colour on ${selectedCellIndices.length} cells`, {
+      type: 'project/batch',
+      commands: selectedCellIndices.map((cellIndex) => ({
+        type: 'screen/set-cell' as const,
+        screenId: activeScreen.id,
+        cellIndex,
+        characterColour,
+      })),
+    })
+  }
+
+  const applyMulticolourToSelection = (multicolour: boolean) => {
+    tools.setMulticolour(multicolour)
+    if (selectedCellIndices.length === 0 || activeScreen === undefined) {
+      return
+    }
+    session.execute(`Set MC on ${selectedCellIndices.length} cells`, {
+      type: 'project/batch',
+      commands: selectedCellIndices.map((cellIndex) => ({
+        type: 'screen/set-cell' as const,
+        screenId: activeScreen.id,
+        cellIndex,
+        multicolour,
+      })),
+    })
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -244,11 +309,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         <label className="screen-select-control">
           <span>Screen</span>
           <select
+            aria-label="Active screen"
             value={activeScreenIndex}
             onChange={(event) => setScreenIndex(Number(event.currentTarget.value))}
           >
             {project.screens.map((screen, index) => (
-              <option key={screen.id} value={index}>{screen.name}</option>
+              <option key={screen.id} value={index}>{index + 1}</option>
             ))}
           </select>
         </label>
@@ -308,38 +374,42 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           <span>Paint character</span>
           <strong>{tools.characterIndex}</strong>
         </div>
+        <label className="screen-toggle-control">
+          <input
+            ref={multicolourCheckboxRef}
+            type="checkbox"
+            aria-label="Screen cell multicolour"
+            aria-checked={mixedMulticolour ? 'mixed' : displayedMulticolour}
+            checked={mixedMulticolour ? false : displayedMulticolour}
+            onChange={(event) =>
+              applyMulticolourToSelection(event.currentTarget.checked)
+            }
+          />
+          <span>MC</span>
+        </label>
         <label className="screen-char-colour-control">
           <span
             className="source-colour-swatch"
             style={{
-              backgroundColor:
-                hardware.palette[project.target.videoStandard][tools.characterColour],
+              backgroundColor: mixedCharacterColour
+                ? 'transparent'
+                : hardware.palette[project.target.videoStandard][displayedCharacterColour],
             }}
           />
           <span>CHAR</span>
           <select
             aria-label="Screen cell CHAR colour"
-            value={tools.characterColour}
+            value={mixedCharacterColour ? '' : displayedCharacterColour}
             onChange={(event) =>
-              tools.setCharacterColour(Number(event.currentTarget.value))
+              applyColourToSelection(Number(event.currentTarget.value))
             }
           >
+            {mixedCharacterColour ? <option value="">—</option> : null}
             {Array.from(
               { length: hardware.character.foregroundRange.maximum + 1 },
               (_, colour) => <option key={colour}>{colour}</option>,
             )}
           </select>
-        </label>
-        <label className="screen-toggle-control">
-          <input
-            type="checkbox"
-            aria-label="Screen cell multicolour"
-            checked={tools.multicolour}
-            onChange={(event) =>
-              tools.setMulticolour(event.currentTarget.checked)
-            }
-          />
-          <span>MC</span>
         </label>
       </div>
 

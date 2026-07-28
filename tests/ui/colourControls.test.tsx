@@ -55,6 +55,7 @@ describe('VIC colour controls', () => {
     )
 
     expect(markup.match(/screen-toolbar-row/g)).toHaveLength(1)
+    expect(markup).toContain('aria-label="Active screen"')
     expect(markup).toContain('aria-label="Zoom out"')
     expect(markup).toContain('aria-label="Zoom in"')
     expect(markup).toContain('aria-label="Show screen grid"')
@@ -65,6 +66,9 @@ describe('VIC colour controls', () => {
     expect(markup).not.toContain('>Pick<')
     expect(markup).toContain('aria-label="Screen cell CHAR colour"')
     expect(markup).toContain('aria-label="Screen cell multicolour"')
+    expect(markup.indexOf('aria-label="Screen cell multicolour"')).toBeLessThan(
+      markup.indexOf('aria-label="Screen cell CHAR colour"'),
+    )
     expect(markup).not.toContain('aria-label="Pixel colour source"')
     expect(markup).not.toContain('>Hires<')
     expect(markup).not.toContain('>BG<')

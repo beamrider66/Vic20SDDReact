@@ -100,6 +100,11 @@ hardware-profile boundary.
 - Reduced the Screen cell controls to the hardware properties stored per cell:
   character index, CHAR colour, and one MC toggle. The four VIC pixel sources
   remain in the Character bitmap editor, where they apply.
+- Made MC and CHAR selection-aware: mixed ranges show an indeterminate MC state
+  and a mixed CHAR value; choosing either applies it to every selected cell as
+  one undoable batch while preserving the other cell properties. MC is placed
+  immediately before CHAR colour.
+- Kept the Screen caption but reduced its dropdown options to screen numbers.
 - Made the rendered Screen fill its document pane at 1× while preserving aspect
   ratio; higher zoom steps expand from the fitted width for scrolling.
 - Kept the Screen grid enabled by default and reduced it to a fine neutral-grey
@@ -118,7 +123,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           56 tests pass
+npm.cmd test           58 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
