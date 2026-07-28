@@ -21,6 +21,7 @@ export type ProjectCommand =
   | SetPaletteCommand
   | SetScreenCellCommand
   | PaintCharacterPixelCommand
+  | ReplaceCharacterBitmapCommand
   | ResizeProjectScreensCommand
   | SetCharacterHeightCommand
   | AddScreenCommand
@@ -60,6 +61,12 @@ export interface PaintCharacterPixelCommand {
   readonly column: number
   readonly mode: CharacterMode
   readonly source: PixelColourSource
+}
+
+export interface ReplaceCharacterBitmapCommand {
+  readonly type: 'character/replace-bitmap'
+  readonly characterIndex: number
+  readonly rows: readonly number[]
 }
 
 export interface ResizeProjectScreensCommand {
@@ -263,6 +270,29 @@ export function mutateProject(
       const mask = 0b11 << shift
       const selector = pixelSourceValue(hardware, command.source) << shift
       character.rows[command.row] = (currentRow & ~mask) | selector
+      return
+    }
+
+    case 'character/replace-bitmap': {
+      requireIntegerRange(
+        command.characterIndex,
+        0,
+        draft.characters.length - 1,
+        'Character index',
+      )
+      if (command.rows.length !== draft.target.characterHeight) {
+        throw new InvalidProjectCommandError(
+          `Character bitmap must contain ${draft.target.characterHeight} rows`,
+        )
+      }
+      command.rows.forEach((row, index) => {
+        requireIntegerRange(row, 0, 255, `Character row ${index}`)
+      })
+      const character = draft.characters[command.characterIndex]
+      if (character === undefined) {
+        throw new InvalidProjectCommandError('Character does not exist')
+      }
+      character.rows = [...command.rows]
       return
     }
 

@@ -1,12 +1,21 @@
 import { useId, useState } from 'react'
+import {
+  transformCharacterBitmap,
+  type CharacterBitmapOperation,
+} from '../../domain/characterOperations'
 import type { PixelColourSource } from '../../domain/types'
 import { getHardwareProfile } from '../../hardware'
-import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
+import {
+  useProjectSession,
+  useProjectSessionSnapshot,
+} from '../../state/ProjectSessionContext'
 import { useEditorTools } from '../../state/EditorToolsContext'
 import {
   CharacterPalette,
   CharacterList,
+  CharacterOperationsPanel,
   CharacterPixelGrid,
+  originalCharacterRows,
   PixelSourcePicker,
 } from '../character'
 
@@ -17,6 +26,7 @@ export function CharacterPanel({
   readonly instanceId: string
   readonly canSyncToScreen: boolean
 }) {
+  const session = useProjectSession()
   const { project } = useProjectSessionSnapshot()
   const hardware = getHardwareProfile(project.target.hardware)
   const tools = useEditorTools()
@@ -29,6 +39,8 @@ export function CharacterPanel({
   const [pixelSource, setPixelSource] =
     useState<PixelColourSource>('character')
   const [characterSetView, setCharacterSetView] = useState<'grid' | 'list'>('grid')
+  const [characterClipboard, setCharacterClipboard] = useState<readonly number[]>()
+  const [showCharacterGrid, setShowCharacterGrid] = useState(true)
   const characterSetTabsId = useId()
   const synchronized = canSyncToScreen && syncToScreen
   const characterIndex = synchronized
@@ -39,6 +51,7 @@ export function CharacterPanel({
     : localCharacterColour
   const multicolour = synchronized ? tools.multicolour : localMulticolour
   const mode = multicolour ? 'multicolour' : 'hires'
+  const characterRows = project.characters[characterIndex]?.rows ?? []
 
   const changeCharacterIndex = (value: number) => {
     if (synchronized) {
@@ -78,6 +91,33 @@ export function CharacterPanel({
       setLocalMulticolour(tools.multicolour)
     }
     setSyncToScreen(checked)
+  }
+
+  const replaceCharacterBitmap = (label: string, rows: readonly number[]) => {
+    session.execute(`${label} character ${characterIndex}`, {
+      type: 'character/replace-bitmap',
+      characterIndex,
+      rows,
+    })
+  }
+
+  const applyCharacterOperation = (operation: CharacterBitmapOperation) => {
+    const labels: Readonly<Record<CharacterBitmapOperation, string>> = {
+      clear: 'Clear',
+      invert: 'Invert',
+      'flip-horizontal': 'Flip horizontally',
+      'flip-vertical': 'Flip vertically',
+      'rotate-clockwise': 'Rotate clockwise',
+      'rotate-counterclockwise': 'Rotate counterclockwise',
+      'shift-up': 'Shift up',
+      'shift-down': 'Shift down',
+      'shift-left': 'Shift left',
+      'shift-right': 'Shift right',
+    }
+    replaceCharacterBitmap(
+      labels[operation],
+      transformCharacterBitmap(characterRows, operation, mode),
+    )
   }
 
   return (
@@ -140,6 +180,24 @@ export function CharacterPanel({
           source={pixelSource}
           characterColour={characterColour}
           pixelSize={28}
+          showGrid={showCharacterGrid}
+        />
+        <CharacterOperationsPanel
+          canPaste={characterClipboard?.length === project.target.characterHeight}
+          canRotate={project.target.characterHeight === 8}
+          showGrid={showCharacterGrid}
+          onCopy={() => setCharacterClipboard([...characterRows])}
+          onPaste={() => {
+            if (characterClipboard !== undefined) {
+              replaceCharacterBitmap('Paste into', characterClipboard)
+            }
+          }}
+          onRevert={() => replaceCharacterBitmap(
+            'Revert',
+            originalCharacterRows(characterIndex, project.target.characterHeight),
+          )}
+          onOperation={applyCharacterOperation}
+          onShowGridChange={setShowCharacterGrid}
         />
       </div>
 

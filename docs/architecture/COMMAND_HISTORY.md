@@ -14,6 +14,8 @@ The implemented command family currently covers:
 - Set a global VIC colour register.
 - Set a screen cell's character, foreground colour, and/or MC flag.
 - Paint a hires or multicolour character pixel.
+- Replace a complete character bitmap for clear, paste, invert, revert, flip,
+  rotate, and shift operations.
 - Resize every project screen while preserving the top-left intersection.
 - Switch between 8- and 16-row characters.
 - Add and remove screens.
@@ -50,7 +52,9 @@ Destination rectangles are clipped safely at the logical screen boundary.
 The Character pixel grid collects distinct cells while a pointer is held,
 previews the pending source locally, and commits the collected paint commands as
 one batch when the pointer is released. Keyboard activation remains a one-pixel
-command. Screen pointer-stroke batching remains a later interaction slice.
+command. Whole-character operations calculate replacement bytes and commit them
+through one validated command, so each operation is one undo step. Screen
+pointer-stroke batching remains a later interaction slice.
 
 Subscribers are notified after execute, undo, and redo. The shared state adapter
 exposes this single history throughout the workspace; its current mutation

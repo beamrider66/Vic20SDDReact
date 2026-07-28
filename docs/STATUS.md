@@ -97,6 +97,12 @@ hardware-profile boundary.
 - Split the lower Character-set browser into Grid and List tabs. The List ports
   the useful legacy Index, Original, PETSCII, Modified, and project-wide Count
   columns; MC is deliberately omitted until a useful scope is defined.
+- Ported the legacy focused-character Clear, Copy, Paste, Invert, Revert, Flip,
+  Rotate, Shift, and Show grid tools into a compact panel to the right of the
+  bitmap. Every bitmap mutation is one global undo step; Copy and grid visibility
+  remain transient per Character editor.
+- Improved the old transform behavior by shifting whole two-bit pixels in MC
+  mode and disabling geometrically invalid 90-degree rotation for 8×16 cells.
 - Replaced repeated colour controls with a compact four-source chooser: global
   values are read-only there and only per-cell CHAR has a dropdown.
 - Positioned the focused character pixel editor above the character-set browser
@@ -146,7 +152,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           72 tests pass
+npm.cmd test           77 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

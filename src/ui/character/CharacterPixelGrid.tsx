@@ -20,6 +20,7 @@ export interface CharacterPixelGridProps {
   readonly source: PixelColourSource
   readonly characterColour: number
   readonly pixelSize: number
+  readonly showGrid?: boolean
   readonly compact?: boolean
 }
 
@@ -38,6 +39,7 @@ export function CharacterPixelGrid({
   source,
   characterColour,
   pixelSize,
+  showGrid = true,
   compact = false,
 }: CharacterPixelGridProps) {
   const session = useProjectSession()
@@ -166,7 +168,7 @@ export function CharacterPixelGrid({
   return (
     <div className={`character-canvas-frame${compact ? ' compact' : ''}`}>
       <div
-        className={`character-pixel-grid ${mode}`}
+        className={`character-pixel-grid ${mode}${showGrid ? ' show-grid' : ''}`}
         style={{
           '--pixel-size': `${pixelSize}px`,
           '--pixel-columns': columns,

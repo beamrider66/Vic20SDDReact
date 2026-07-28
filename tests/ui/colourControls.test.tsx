@@ -76,6 +76,15 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('role="tab" aria-selected="true"')
     expect(markup).toContain('>Grid<')
     expect(markup).toContain('>List<')
+    expect(markup).toContain('aria-label="Character bitmap operations"')
+    for (const operation of [
+      'Clear', 'Copy', 'Paste', 'Invert', 'Revert',
+      'Horizontal', 'Vertical', '+90', '−90',
+      'Up', 'Down', 'Left', 'Right', 'Show grid',
+    ]) {
+      expect(markup).toContain(`>${operation}<`)
+    }
+    expect(markup).toContain('title="Rotate clockwise"')
   })
 
   it('keeps additional Character editors independent without a Sync control', () => {

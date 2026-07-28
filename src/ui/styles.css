@@ -210,9 +210,13 @@ select {
 .character-editor-workbench {
   display: grid;
   min-width: 0;
-  grid-template-columns: 11rem minmax(0, 1fr);
+  grid-template-columns: 10.5rem minmax(16.25rem, 1fr) 9.5rem;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+.character-panel {
+  container-type: inline-size;
 }
 
 .character-editor-tools {
@@ -403,13 +407,17 @@ select {
   display: grid;
   width: max-content;
   grid-template-columns: repeat(var(--pixel-columns), var(--pixel-size));
-  gap: 1px;
   margin: auto;
-  padding: 1px;
-  background: #4a5367;
+  background: transparent;
   image-rendering: pixelated;
   touch-action: none;
   user-select: none;
+}
+
+.character-pixel-grid.show-grid {
+  gap: 1px;
+  padding: 1px;
+  background: #4a5367;
 }
 
 .character-pixel-grid.multicolour {
@@ -432,6 +440,71 @@ select {
   z-index: 1;
   outline: 3px solid #ffffff;
   outline-offset: -3px;
+}
+
+.character-operations-panel {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.55rem;
+  border: 1px solid #3d475d;
+  border-radius: 0.5rem;
+  background: #1b202b;
+}
+
+.character-operations-panel fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid #3d475d;
+  border-radius: 0.35rem;
+}
+
+.character-operations-panel legend {
+  padding: 0 0.25rem;
+  color: #aeb7ca;
+  font-size: 0.68rem;
+}
+
+.character-operation-buttons,
+.character-shift-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+}
+
+.character-operation-buttons:not(.two-column) button:last-child {
+  grid-column: 1 / -1;
+}
+
+.character-operations-panel button {
+  min-width: 0;
+  min-height: 1.8rem;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.3rem;
+  color: #dce2ef;
+  background: #242b38;
+  font-size: 0.7rem;
+}
+
+.character-operations-panel button:hover:not(:disabled) {
+  border-color: #7f94cc;
+  background: #303a4e;
+}
+
+.character-operations-panel button:disabled {
+  opacity: 0.4;
+}
+
+.character-grid-toggle {
+  display: flex;
+  min-height: 1.8rem;
+  align-items: center;
+  gap: 0.4rem;
+  color: #b8c2d5;
+  font-size: 0.72rem;
 }
 
 .panel-hint {
@@ -1064,7 +1137,27 @@ dd {
     grid-template-columns: 1fr;
   }
 
+}
+
+@container (max-width: 38rem) {
   .character-editor-workbench {
-    grid-template-columns: 9.5rem minmax(14rem, 1fr);
+    grid-template-columns: 9.5rem minmax(16.25rem, 1fr);
+  }
+
+  .character-operations-panel {
+    grid-column: 1 / -1;
+    grid-template-columns: 1.5fr 1fr 1fr 1.35fr auto;
+    align-items: end;
+  }
+}
+
+@container (max-width: 29rem) {
+  .character-editor-workbench {
+    grid-template-columns: 1fr;
+  }
+
+  .character-operations-panel {
+    grid-column: auto;
+    grid-template-columns: 1fr;
   }
 }

@@ -25,6 +25,11 @@ to screen to follow and change the singleton Screen document's active character.
 Additional Character panes are always independent and keep their own palette
 selection.
 
+The focused bitmap is flanked by its colour/mode tools on the left and bitmap
+operations on the right. Its fine grid is a transient view overlay. At narrow
+tool-pane widths the operations group moves below the bitmap rather than forcing
+a horizontal control scrollbar.
+
 The lower browser offers the Canvas grid and a semantic scrolling list as tabs.
 The list compares current bytes with the built-in ROM and renders compact SVG
 previews for Original and Modified columns. Its Count column is derived from

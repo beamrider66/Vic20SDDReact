@@ -86,6 +86,23 @@ describe('pervasive project history', () => {
     expect(history.status.canUndo).toBe(false)
   })
 
+  it('replaces a complete character bitmap as one undoable command', () => {
+    const history = new ProjectHistory(createDefaultProject())
+    const original = [...history.project.characters[7]!.rows]
+
+    history.execute('Invert character 7', {
+      type: 'character/replace-bitmap',
+      characterIndex: 7,
+      rows: original.map((row) => row ^ 0xff),
+    })
+
+    expect(history.project.characters[7]!.rows).toEqual(
+      original.map((row) => row ^ 0xff),
+    )
+    history.undo()
+    expect(history.project.characters[7]!.rows).toEqual(original)
+  })
+
   it('rejects non-hardware colour sources in hires mode without adding history', () => {
     const history = new ProjectHistory(createDefaultProject())
 
