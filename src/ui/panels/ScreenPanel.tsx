@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { decodeColourCell } from '../../domain/colour'
@@ -20,8 +21,15 @@ import {
   useProjectSession,
   useProjectSessionSnapshot,
 } from '../../state/ProjectSessionContext'
-import { HistoryControls } from '../HistoryControls'
 import { useEditorTools } from '../../state/EditorToolsContext'
+import {
+  copyScreenSelection,
+  createCutSelectionCommands,
+  createPasteSelectionCommands,
+  type ScreenClipboard,
+  type ScreenClipboardSource,
+  type ScreenPasteMode,
+} from '../screen/clipboard'
 import {
   describeScreenSelection,
   MIXED_SELECTION_VALUE,
@@ -53,6 +61,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
   const [showGrid, setShowGrid] = useState(true)
   const [interactionMode, setInteractionMode] = useState<'select' | 'draw'>('select')
   const [selection, setSelection] = useState<ScreenSelection | undefined>(undefined)
+  const [clipboard, setClipboard] = useState<ScreenClipboard | undefined>(undefined)
   const activeScreenIndex = Math.min(screenIndex, project.screens.length - 1)
   const activeScreen = project.screens[activeScreenIndex]
   const viewport = clampScreenViewport(
@@ -197,15 +206,18 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     )
   }
 
-  const syncToolsToCell = (cellIndex: number) => {
-    if (activeScreen === undefined) {
+  const syncToolsToCell = (
+    cellIndex: number,
+    screen: ScreenClipboardSource | undefined = activeScreen,
+  ) => {
+    if (screen === undefined) {
       return
     }
     const colourCell = decodeColourCell(
       hardware,
-      activeScreen.colourRam[cellIndex] ?? 0,
+      screen.colourRam[cellIndex] ?? 0,
     )
-    tools.setCharacterIndex(activeScreen.characterRam[cellIndex] ?? 0)
+    tools.setCharacterIndex(screen.characterRam[cellIndex] ?? 0)
     tools.setCharacterColour(colourCell.characterColour)
     tools.setMulticolour(colourCell.multicolour)
   }
@@ -242,6 +254,94 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     })
   }
 
+  const copySelectionToClipboard = (): ScreenClipboard | undefined => {
+    if (selection === undefined || activeScreen === undefined) {
+      return undefined
+    }
+    const nextClipboard = copyScreenSelection(
+      hardware,
+      activeScreen,
+      project.target.columns,
+      selection,
+    )
+    setClipboard(nextClipboard)
+    return nextClipboard
+  }
+
+  const cutSelectionToClipboard = () => {
+    if (selection === undefined || activeScreen === undefined) {
+      return
+    }
+    copySelectionToClipboard()
+    const commands = createCutSelectionCommands(
+      activeScreen.id,
+      project.target.columns,
+      selection,
+    )
+    session.execute(`Cut ${commands.length} screen cells`, {
+      type: 'project/batch',
+      commands,
+    })
+    tools.setCharacterIndex(32)
+    tools.setCharacterColour(0)
+    tools.setMulticolour(false)
+  }
+
+  const pasteClipboard = (mode: ScreenPasteMode) => {
+    if (
+      clipboard === undefined ||
+      selection === undefined ||
+      activeScreen === undefined
+    ) {
+      return
+    }
+    const commands = createPasteSelectionCommands(
+      clipboard,
+      mode,
+      activeScreen.id,
+      project.target.columns,
+      project.target.rows,
+      selection,
+    )
+    if (commands.length === 0) {
+      return
+    }
+    const modeLabel = mode === 'all' ? 'All' : mode === 'mc' ? 'MC' : 'Colors'
+    session.execute(`Paste ${modeLabel} to ${commands.length} screen cells`, {
+      type: 'project/batch',
+      commands,
+    })
+    const destination = normalizeScreenSelection(selection)
+    const targetIndex =
+      destination.firstRow * project.target.columns + destination.firstColumn
+    const nextScreen = session.getSnapshot().project.screens.find(
+      (screen) => screen.id === activeScreen.id,
+    )
+    syncToolsToCell(targetIndex, nextScreen)
+  }
+
+  const handleClipboardShortcut = (
+    event: ReactKeyboardEvent<HTMLCanvasElement>,
+  ) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+      return
+    }
+    switch (event.key.toLowerCase()) {
+      case 'c':
+        event.preventDefault()
+        copySelectionToClipboard()
+        break
+      case 'x':
+        event.preventDefault()
+        cutSelectionToClipboard()
+        break
+      case 'v':
+        event.preventDefault()
+        pasteClipboard('all')
+        break
+    }
+  }
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0) {
       return
@@ -250,6 +350,7 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
     if (cell === undefined || activeScreen === undefined) {
       return
     }
+    event.currentTarget.focus({ preventScroll: true })
     if (interactionMode === 'select') {
       event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -308,126 +409,189 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
 
   return (
     <section className="workspace-panel screen-panel" data-panel-instance={instanceId}>
-      <div className="screen-toolbar-row">
-        <label className="screen-select-control screen-view-control">
-          <span>View</span>
-          <select
-            aria-label="Screen view"
-            value={viewMode}
-            onChange={(event) =>
-              setViewMode(event.currentTarget.value as ScreenViewMode)
-            }
-          >
-            <option value="normal">Normal</option>
-            <option value="colour-map">Colour map</option>
-            <option value="mc-state">MC state</option>
-          </select>
-        </label>
-        <label className="screen-select-control">
-          <span>Screen</span>
-          <select
-            aria-label="Active screen"
-            value={activeScreenIndex}
-            onChange={(event) => setScreenIndex(Number(event.currentTarget.value))}
-          >
-            {project.screens.map((screen, index) => (
-              <option key={screen.id} value={index}>{index + 1}</option>
-            ))}
-          </select>
-        </label>
-        <div className="zoom-stepper" aria-label="Screen zoom">
-          <span>Zoom</span>
-          <button
-            type="button"
-            aria-label="Zoom out"
-            disabled={zoom === 1}
-            onClick={() => setZoom((current) => Math.max(1, current - 1))}
-          >
-            −
-          </button>
-          <button
-            type="button"
-            aria-label="Zoom in"
-            disabled={zoom === 5}
-            onClick={() => setZoom((current) => Math.min(5, current + 1))}
-          >
-            +
-          </button>
-          <output>{zoom}×</output>
+      <div className="screen-toolbar">
+        <div className="screen-toolbar-row">
+          <label className="screen-select-control screen-view-control">
+            <span>View</span>
+            <select
+              aria-label="Screen view"
+              value={viewMode}
+              onChange={(event) =>
+                setViewMode(event.currentTarget.value as ScreenViewMode)
+              }
+            >
+              <option value="normal">Normal</option>
+              <option value="colour-map">Colour map</option>
+              <option value="mc-state">MC state</option>
+            </select>
+          </label>
+          <label className="screen-select-control">
+            <span>Screen</span>
+            <select
+              aria-label="Active screen"
+              value={activeScreenIndex}
+              onChange={(event) =>
+                setScreenIndex(Number(event.currentTarget.value))
+              }
+            >
+              {project.screens.map((screen, index) => (
+                <option key={screen.id} value={index}>{index + 1}</option>
+              ))}
+            </select>
+          </label>
+          <div className="zoom-stepper" aria-label="Screen zoom">
+            <span>Zoom</span>
+            <button
+              type="button"
+              aria-label="Zoom out"
+              disabled={zoom === 1}
+              onClick={() => setZoom((current) => Math.max(1, current - 1))}
+            >
+              −
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              disabled={zoom === 5}
+              onClick={() => setZoom((current) => Math.min(5, current + 1))}
+            >
+              +
+            </button>
+            <output>{zoom}×</output>
+          </div>
+          <label className="screen-toggle-control">
+            <input
+              type="checkbox"
+              aria-label="Show screen grid"
+              checked={showGrid}
+              onChange={(event) => setShowGrid(event.currentTarget.checked)}
+            />
+            <span>Grid</span>
+          </label>
+          <div className="mode-buttons" aria-label="Screen interaction mode">
+            <button
+              type="button"
+              className={interactionMode === 'select' ? 'selected' : undefined}
+              aria-pressed={interactionMode === 'select'}
+              onClick={() => setInteractionMode('select')}
+            >
+              Select
+            </button>
+            <button
+              type="button"
+              className={interactionMode === 'draw' ? 'selected' : undefined}
+              aria-pressed={interactionMode === 'draw'}
+              onClick={() => setInteractionMode('draw')}
+            >
+              Draw
+            </button>
+          </div>
+          <output className="selection-range" aria-live="polite">
+            {selection === undefined
+              ? 'No selection'
+              : describeScreenSelection(selection)}
+          </output>
         </div>
-        <label className="screen-toggle-control">
-          <input
-            type="checkbox"
-            aria-label="Show screen grid"
-            checked={showGrid}
-            onChange={(event) => setShowGrid(event.currentTarget.checked)}
-          />
-          <span>Grid</span>
-        </label>
-        <div className="mode-buttons" aria-label="Screen interaction mode">
-          <button
-            type="button"
-            className={interactionMode === 'select' ? 'selected' : undefined}
-            aria-pressed={interactionMode === 'select'}
-            onClick={() => setInteractionMode('select')}
+        <div className="screen-toolbar-row">
+          <div
+            className="screen-clipboard-controls"
+            aria-label="Screen selection clipboard"
           >
-            Select
-          </button>
-          <button
-            type="button"
-            className={interactionMode === 'draw' ? 'selected' : undefined}
-            aria-pressed={interactionMode === 'draw'}
-            onClick={() => setInteractionMode('draw')}
+            <button
+              type="button"
+              disabled={selection === undefined}
+              title="Cut selection (Ctrl+X)"
+              onClick={cutSelectionToClipboard}
+            >
+              Cut
+            </button>
+            <button
+              type="button"
+              disabled={selection === undefined}
+              title="Copy selection (Ctrl+C)"
+              onClick={copySelectionToClipboard}
+            >
+              Copy
+            </button>
+            <span>Paste</span>
+            <div
+              className="mode-buttons"
+              aria-label="Paste special"
+              title={clipboard === undefined
+                ? 'Copy or cut a selection first'
+                : `${clipboard.columns}×${clipboard.rows} screen cells`}
+            >
+              <button
+                type="button"
+                disabled={selection === undefined || clipboard === undefined}
+                title="Paste character, CHAR colour, and MC (Ctrl+V)"
+                onClick={() => pasteClipboard('all')}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                disabled={selection === undefined || clipboard === undefined}
+                title="Paste only the MC designation"
+                onClick={() => pasteClipboard('mc')}
+              >
+                MC
+              </button>
+              <button
+                type="button"
+                disabled={selection === undefined || clipboard === undefined}
+                title="Paste only CHAR colour"
+                onClick={() => pasteClipboard('colours')}
+              >
+                Colors
+              </button>
+            </div>
+          </div>
+          <div
+            className="active-character"
+            title="Selected in the Character Editor tool window"
           >
-            Draw
-          </button>
+            <span>Paint character</span>
+            <strong>{tools.characterIndex}</strong>
+          </div>
+          <label className="screen-toggle-control">
+            <input
+              ref={multicolourCheckboxRef}
+              type="checkbox"
+              aria-label="Screen cell multicolour"
+              aria-checked={mixedMulticolour ? 'mixed' : displayedMulticolour}
+              checked={mixedMulticolour ? false : displayedMulticolour}
+              onChange={(event) =>
+                applyMulticolourToSelection(event.currentTarget.checked)
+              }
+            />
+            <span>MC</span>
+          </label>
+          <label className="screen-char-colour-control">
+            <span
+              className="source-colour-swatch"
+              style={{
+                backgroundColor: mixedCharacterColour
+                  ? 'transparent'
+                  : hardware.palette[project.target.videoStandard][displayedCharacterColour],
+              }}
+            />
+            <span>CHAR</span>
+            <select
+              aria-label="Screen cell CHAR colour"
+              value={mixedCharacterColour ? '' : displayedCharacterColour}
+              onChange={(event) =>
+                applyColourToSelection(Number(event.currentTarget.value))
+              }
+            >
+              {mixedCharacterColour ? <option value="">—</option> : null}
+              {Array.from(
+                { length: hardware.character.foregroundRange.maximum + 1 },
+                (_, colour) => <option key={colour}>{colour}</option>,
+              )}
+            </select>
+          </label>
         </div>
-        <output className="selection-range" aria-live="polite">
-          {selection === undefined
-            ? 'No selection'
-            : describeScreenSelection(selection)}
-        </output>
-        <div className="active-character" title="Selected in the Character Editor tool window">
-          <span>Paint character</span>
-          <strong>{tools.characterIndex}</strong>
-        </div>
-        <label className="screen-toggle-control">
-          <input
-            ref={multicolourCheckboxRef}
-            type="checkbox"
-            aria-label="Screen cell multicolour"
-            aria-checked={mixedMulticolour ? 'mixed' : displayedMulticolour}
-            checked={mixedMulticolour ? false : displayedMulticolour}
-            onChange={(event) =>
-              applyMulticolourToSelection(event.currentTarget.checked)
-            }
-          />
-          <span>MC</span>
-        </label>
-        <label className="screen-char-colour-control">
-          <span
-            className="source-colour-swatch"
-            style={{
-              backgroundColor: mixedCharacterColour
-                ? 'transparent'
-                : hardware.palette[project.target.videoStandard][displayedCharacterColour],
-            }}
-          />
-          <span>CHAR</span>
-          <select
-            aria-label="Screen cell CHAR colour"
-            value={mixedCharacterColour ? '' : displayedCharacterColour}
-            onChange={(event) =>
-              applyColourToSelection(Number(event.currentTarget.value))
-            }
-          >
-            {mixedCharacterColour ? <option value="">—</option> : null}
-            {Array.from(
-              { length: hardware.character.foregroundRange.maximum + 1 },
-              (_, colour) => <option key={colour}>{colour}</option>,
-            )}
-          </select>
-        </label>
       </div>
 
       <div className="screen-canvas-frame">
@@ -442,10 +606,12 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
         >
           <canvas
             ref={canvasRef}
+            tabIndex={0}
             width={nativeWidth}
             height={nativeHeight}
             aria-label={`${activeScreen.name}, viewport column ${viewport.column}, row ${viewport.row}`}
             data-interaction-mode={interactionMode}
+            onKeyDown={handleClipboardShortcut}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={finishSelection}
@@ -525,7 +691,6 @@ export function ScreenPanel({ instanceId }: { readonly instanceId: string }) {
           </label>
         </fieldset>
       </details>
-      <HistoryControls />
     </section>
   )
 }

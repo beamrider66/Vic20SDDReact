@@ -40,13 +40,20 @@ A batch command is applied to one draft and produces one patch pair, so fills,
 pastes, conversions, and strokes can each become a single user-visible undo
 step even if they touch many arrays and registers.
 
+The Screen clipboard stores a normalized rectangular snapshot outside project
+state. Cut clears character, CHAR colour, and MC together in one batch. Paste
+All restores all three fields; Paste MC and Paste Colors emit partial cell
+commands, so properties excluded by the chosen paste mode remain untouched.
+Destination rectangles are clipped safely at the logical screen boundary.
+
 The Character pixel grid collects distinct cells while a pointer is held,
 previews the pending source locally, and commits the collected paint commands as
 one batch when the pointer is released. Keyboard activation remains a one-pixel
 command. Screen pointer-stroke batching remains a later interaction slice.
 
-Subscribers are notified after execute, undo, and redo. The Stage 2 state
-adapter will expose this single history to all docked and popped-out panels.
+Subscribers are notified after execute, undo, and redo. The shared state adapter
+exposes this single history throughout the workspace; its current mutation
+surface is the compact Undo/Redo group in the main top toolbar.
 
 ## Deliberate exclusions
 

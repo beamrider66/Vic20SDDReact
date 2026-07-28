@@ -35,6 +35,10 @@ Saved hardware data always comes from `ProjectSession`. Transient editor state
 such as zoom, viewport, hover, and screen interaction mode belongs to the mounted
 panel instance. Moving a tab to an external window preserves its React state.
 
+The internal rectangular Screen clipboard is also transient state owned by the
+singleton Screen panel. It survives docking, popout moves, and switching between
+project screens, but it is neither serialized nor added to project history.
+
 Active Screen character, cell CHAR colour, and MC designation are shared
 transient selection state. Each Character pane can follow them with its explicit
 Sync to screen toggle or retain an independent character, preview colour, mode,
@@ -64,7 +68,9 @@ positions directly onto a secondary display.
 
 ## Current shell
 
-- Project panels expose target status, undoable logical resizing, undo, and redo.
+- Project panels expose target status and undoable logical resizing.
+- One compact Undo/Redo group in the main top toolbar operates on shared history;
+  repeated bottom-of-pane history controls are deliberately omitted for now.
 - The top ruler is the only UI that can change shared Background, Border, and
   Auxiliary values.
 - The toolbar can create multiple Project and Character Editor instances.

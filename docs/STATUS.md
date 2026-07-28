@@ -48,6 +48,8 @@ hardware-profile boundary.
 - Kept one shared project session and global history above every panel instance.
 - Added multiple Project and editor panel instances through a typed registry.
 - Made undo and redo available from work panels, including popouts.
+- Consolidated Undo and Redo into one compact global top-toolbar control instead
+  of repeating large history buttons at the bottom of every work pane.
 - Versioned and persisted layout independently from native project data.
 - Added a same-origin popout host and a recoverable default-layout reset.
 - Recorded the portal-based multi-window architecture decision.
@@ -112,6 +114,11 @@ hardware-profile boundary.
 - Ported the legacy inclusive Screen rectangle selection: click or drag in any
   direction, highlight the selected cells, report row/column bounds and size,
   and synchronize the anchor cell with Character tools.
+- Ported internal rectangular Screen Cut and Copy plus clipped destination
+  Paste All, Paste MC, and Paste Colors. Cut and paste operations enter shared
+  history as one transaction; canvas shortcuts provide Ctrl/Cmd+C, X, and V.
+- Split the Screen command surface into two compact rows to keep clipboard and
+  cell-attribute controls visible without a long single-row scroll.
 - Ported the legacy Screen diagnostic views: Normal output, a solid per-cell
   CHAR colour map, and crossed-box MC-state markers driven by colour RAM.
 - Kept the initially clicked cell as the focused character during rectangle
@@ -125,7 +132,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           60 tests pass
+npm.cmd test           65 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

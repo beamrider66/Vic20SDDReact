@@ -416,16 +416,23 @@ select {
   font-size: 0.78rem;
 }
 
-.screen-toolbar-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 0.55rem;
+.screen-toolbar {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
   padding: 0.55rem;
   overflow-x: auto;
   border: 1px solid #3d475d;
   border-radius: 0.5rem;
   background: #1b202b;
+}
+
+.screen-toolbar-row {
+  display: flex;
+  min-width: max-content;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.55rem;
 }
 
 .screen-toolbar-row > * {
@@ -532,6 +539,30 @@ select {
   font-size: 0.72rem;
   text-align: center;
   white-space: nowrap;
+}
+
+.screen-clipboard-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #aeb7ca;
+  font-size: 0.75rem;
+}
+
+.screen-clipboard-controls > button {
+  min-height: 2rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #4a5670;
+  border-radius: 0.35rem;
+  color: #cbd3e4;
+  background: #252c39;
+  cursor: pointer;
+}
+
+.screen-clipboard-controls button:disabled,
+.mode-buttons button:disabled {
+  cursor: default;
+  opacity: 0.4;
 }
 
 .viewport-controls label {
@@ -807,13 +838,13 @@ dd {
 
 .history-controls {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  flex: none;
+  gap: 0.35rem;
+  margin: 0;
 }
 
 .history-controls button {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
+  padding: 0.4rem 0.65rem;
   cursor: pointer;
 }
 

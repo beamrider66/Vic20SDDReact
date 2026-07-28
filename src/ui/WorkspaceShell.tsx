@@ -19,6 +19,7 @@ import { ProjectPanel } from './panels/ProjectPanel'
 import { CharacterPanel } from './panels/CharacterPanel'
 import { ScreenPanel } from './panels/ScreenPanel'
 import { GlobalRegisterRuler } from './GlobalRegisterRuler'
+import { HistoryControls } from './HistoryControls'
 
 export function WorkspaceShell() {
   const layoutRef = useRef<ILayoutApi>(null)
@@ -69,6 +70,7 @@ export function WorkspaceShell() {
           </div>
         </div>
         <GlobalRegisterRuler />
+        <HistoryControls />
         <div className="panel-actions" aria-label="Add workspace panel">
           {ADDABLE_WORKSPACE_PANEL_TYPES.map((type) => (
             <button type="button" key={type} onClick={() => addPanel(type)}>

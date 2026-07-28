@@ -9,11 +9,21 @@ export function HistoryControls() {
 
   return (
     <div className="history-controls" aria-label="Project history">
-      <button type="button" disabled={!history.canUndo} onClick={() => session.undo()}>
-        Undo{history.undoLabel === undefined ? '' : `: ${history.undoLabel}`}
+      <button
+        type="button"
+        title={history.undoLabel === undefined ? undefined : `Undo: ${history.undoLabel}`}
+        disabled={!history.canUndo}
+        onClick={() => session.undo()}
+      >
+        Undo
       </button>
-      <button type="button" disabled={!history.canRedo} onClick={() => session.redo()}>
-        Redo{history.redoLabel === undefined ? '' : `: ${history.redoLabel}`}
+      <button
+        type="button"
+        title={history.redoLabel === undefined ? undefined : `Redo: ${history.redoLabel}`}
+        disabled={!history.canRedo}
+        onClick={() => session.redo()}
+      >
+        Redo
       </button>
     </div>
   )

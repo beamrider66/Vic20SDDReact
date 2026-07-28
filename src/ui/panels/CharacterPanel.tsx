@@ -8,7 +8,6 @@ import {
   CharacterPixelGrid,
   PixelSourcePicker,
 } from '../character'
-import { HistoryControls } from '../HistoryControls'
 
 export function CharacterPanel({ instanceId }: { readonly instanceId: string }) {
   const { project } = useProjectSessionSnapshot()
@@ -143,7 +142,6 @@ export function CharacterPanel({ instanceId }: { readonly instanceId: string }) 
         remains available for single- and multi-cell selections. Disable sync to
         inspect another character independently. Bitmap bytes remain shared.
       </p>
-      <HistoryControls />
     </section>
   )
 }

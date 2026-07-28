@@ -47,14 +47,15 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('AUX requires multicolour mode')
   })
 
-  it('uses one horizontal Screen command row with stepper zoom', () => {
+  it('uses a two-row Screen toolbar with stepper zoom and paste special', () => {
     const markup = renderWithProject(
       <EditorToolsProvider>
         <ScreenPanel instanceId="screen-test" />
       </EditorToolsProvider>,
     )
 
-    expect(markup.match(/screen-toolbar-row/g)).toHaveLength(1)
+    expect(markup.match(/screen-toolbar-row/g)).toHaveLength(2)
+    expect(markup.match(/screen-toolbar/g)).toHaveLength(3)
     expect(markup).toContain('aria-label="Screen view"')
     expect(markup).toContain('>Normal<')
     expect(markup).toContain('>Colour map<')
@@ -70,6 +71,12 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('screen-grid-overlay')
     expect(markup).toContain('>Select<')
     expect(markup).toContain('No selection')
+    expect(markup).toContain('aria-label="Screen selection clipboard"')
+    expect(markup).toContain('aria-label="Paste special"')
+    expect(markup).toContain('>Cut<')
+    expect(markup).toContain('>Copy<')
+    expect(markup).toContain('>All<')
+    expect(markup).toContain('>Colors<')
     expect(markup).not.toContain('>Pick<')
     expect(markup).toContain('aria-label="Screen cell CHAR colour"')
     expect(markup).toContain('aria-label="Screen cell multicolour"')

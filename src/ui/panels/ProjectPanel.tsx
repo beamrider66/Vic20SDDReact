@@ -1,7 +1,6 @@
 import { validateProject } from '../../domain/validation'
 import { getHardwareProfile } from '../../hardware'
 import { useProjectSessionSnapshot } from '../../state/ProjectSessionContext'
-import { HistoryControls } from '../HistoryControls'
 import { LogicalScreenControls } from '../LogicalScreenControls'
 
 export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
@@ -39,7 +38,6 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
         </div>
       </dl>
       <LogicalScreenControls />
-      <HistoryControls />
     </section>
   )
 }
