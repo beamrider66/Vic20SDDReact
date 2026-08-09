@@ -46,6 +46,38 @@ function downloadTextFile(
   ownerWindow.setTimeout(() => ownerWindow.URL.revokeObjectURL(url), 0)
 }
 
+export function minigrafikDownloadFileName(projectName: string): string {
+  return `${safeProjectFileStem(projectName)}.prg`
+}
+
+export async function downloadMinigrafikFile(
+  ownerDocument: Document,
+  project: ProjectSnapshot,
+): Promise<void> {
+  const ownerWindow = ownerDocument.defaultView
+  if (ownerWindow === null) {
+    throw new Error('Project download requires a browser window')
+  }
+  const { serializeMinigrafikProject } = await import('../io/minigrafik')
+  const bytes = serializeMinigrafikProject(project)
+  const contents = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength,
+  ) as ArrayBuffer
+  const blob = new Blob([contents], {
+    type: 'application/octet-stream',
+  })
+  const url = ownerWindow.URL.createObjectURL(blob)
+  const link = ownerDocument.createElement('a')
+  link.href = url
+  link.download = minigrafikDownloadFileName(project.name)
+  link.hidden = true
+  ownerDocument.body.append(link)
+  link.click()
+  link.remove()
+  ownerWindow.setTimeout(() => ownerWindow.URL.revokeObjectURL(url), 0)
+}
+
 export async function downloadProjectFile(
   ownerDocument: Document,
   project: ProjectSnapshot,

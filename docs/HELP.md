@@ -371,7 +371,18 @@ and trailing unmodified ROM characters where possible. Native-only metadata,
 such as stable identifiers, is not represented; use native Save for archival
 project files.
 
-MiniPaint import/export is intentionally not supported.
+## MINIGRAFIK mode
+
+Choose **Project → New MINIGRAFIK drawing…** to reset the document to the
+format required by the VIC-20 MINIGRAFIK viewer: 20 columns by 12 rows with
+8 × 16 characters. Screen 1 is filled with characters 16–255 in the required
+column-major order. This operation clears characters 16–255 and resets every
+screen, so the editor asks for confirmation first.
+
+Choose **Project → Export MINIGRAFIK…** to download Screen 1 as a 4,097-byte
+`.prg` file. Export is refused unless the project still has the required
+20 × 12, 8 × 16 geometry. **Project → Load MINIGRAFIK…** validates and loads a
+MINIGRAFIK `.prg`, including its VIC colours, bitmap, and packed colour RAM.
 
 ## Troubleshooting
 

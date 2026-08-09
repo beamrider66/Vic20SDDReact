@@ -10,6 +10,7 @@ import {
 } from '../state/ProjectSessionContext'
 import {
   downloadLegacyProjectFile,
+  downloadMinigrafikFile,
   downloadProjectFile,
   legacyProjectNameFromFileName,
 } from './projectFiles'
@@ -20,6 +21,7 @@ export function ProjectMenu() {
   const containerRef = useRef<HTMLDivElement>(null)
   const nativeFileInputRef = useRef<HTMLInputElement>(null)
   const legacyFileInputRef = useRef<HTMLInputElement>(null)
+  const minigrafikFileInputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -175,6 +177,61 @@ export function ProjectMenu() {
     }
   }
 
+  const startMinigrafikMode = async (ownerDocument: Document) => {
+    const ownerWindow = ownerDocument.defaultView
+    if (!ownerWindow?.confirm(
+      'Start a new MINIGRAFIK drawing? This resets all screens to 20 × 12, switches to 8 × 16 characters, and clears characters 16–255.',
+    )) {
+      return
+    }
+    const { createMinigrafikProject } = await import('../io/minigrafik')
+    session.execute('Start MINIGRAFIK mode', {
+      type: 'project/replace',
+      project: createMinigrafikProject(project),
+    })
+  }
+
+  const exportMinigrafik = async (ownerDocument: Document) => {
+    try {
+      await downloadMinigrafikFile(ownerDocument, project)
+    } catch (error) {
+      ownerDocument.defaultView?.alert(
+        error instanceof Error ? error.message : 'Unable to export MINIGRAFIK file.',
+      )
+    }
+  }
+
+  const loadMinigrafik = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (file === undefined) {
+      return
+    }
+    const ownerWindow = input.ownerDocument.defaultView
+    try {
+      const { parseMinigrafikProject } = await import('../io/minigrafik')
+      const loadedProject = parseMinigrafikProject(
+        await file.arrayBuffer(),
+        legacyProjectNameFromFileName(file.name),
+      )
+      if (
+        isDirty &&
+        ownerWindow !== null &&
+        !ownerWindow.confirm(
+          `Load MINIGRAFIK drawing "${loadedProject.name}"? The current project and its undo history will be replaced.`,
+        )
+      ) {
+        return
+      }
+      session.startNewProject(loadedProject)
+    } catch (error) {
+      ownerWindow?.alert(
+        error instanceof Error ? error.message : 'Unable to load MINIGRAFIK file.',
+      )
+    }
+  }
+
   return (
     <div ref={containerRef} className="project-menu-control">
       <button
@@ -245,6 +302,40 @@ export function ProjectMenu() {
           >
             Export legacy...
           </button>
+          <div className="project-menu-separator" role="separator" />
+          <button
+            role="menuitem"
+            type="button"
+            title="Reset the project to MINIGRAFIK's 160 × 192 bitmap layout"
+            onClick={(event) => {
+              setOpen(false)
+              void startMinigrafikMode(event.currentTarget.ownerDocument)
+            }}
+          >
+            New MINIGRAFIK drawing...
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            title="Load and validate a MINIGRAFIK VIC-20 PRG"
+            onClick={() => {
+              setOpen(false)
+              minigrafikFileInputRef.current?.click()
+            }}
+          >
+            Load MINIGRAFIK...
+          </button>
+          <button
+            role="menuitem"
+            type="button"
+            title="Export Screen 1 as a MINIGRAFIK-compatible VIC-20 PRG"
+            onClick={(event) => {
+              setOpen(false)
+              void exportMinigrafik(event.currentTarget.ownerDocument)
+            }}
+          >
+            Export MINIGRAFIK...
+          </button>
         </div>
       ) : null}
       <input
@@ -262,6 +353,14 @@ export function ProjectMenu() {
         accept=".txt,.asm,text/plain"
         aria-label="Import legacy VIC-20 project file"
         onChange={(event) => void importLegacyProject(event)}
+      />
+      <input
+        ref={minigrafikFileInputRef}
+        className="visually-hidden"
+        type="file"
+        accept=".prg,application/octet-stream"
+        aria-label="Load MINIGRAFIK VIC-20 PRG"
+        onChange={(event) => void loadMinigrafik(event)}
       />
     </div>
   )

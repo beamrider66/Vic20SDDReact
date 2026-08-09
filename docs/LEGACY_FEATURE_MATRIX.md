@@ -31,7 +31,7 @@ coordinated through jQuery document events and deferred timer callbacks.
 | Undo/redo | Hand-written action objects cover selected screen mutations | Replace with mandatory project commands and one global patch history |
 | Tiles | Tile editor, tile palette and character dependencies | Deferred to Stage 6 |
 | Tile maps | Map selection, fill, copy/paste and geometry | Deferred to Stage 6 |
-| MiniPaint integration | Import/export helpers | Dropped; not part of the React port |
+| MINIGRAFIK integration (labelled MiniPaint in the original) | Fixed-geometry setup and PRG import/export helpers | Fixed 20 × 12, 8 × 16 setup and validated PRG import/export restored |
 
 ## Legacy text format observed
 
