@@ -320,6 +320,9 @@ every place where it is used.
 
 - Select All, Fill, Clear, Copy, Paste, Revert, and Invert. **Fill** writes the
   currently selected VIC colour source across the pixel selection.
+- **Import image…** opens a simple image chooser and preview. Import stretches
+  the image to the current pixel selection and automatically maps it to the
+  VIC colours available in each hires or multicolour character cell.
 - Horz and Vert flips.
 - **MC Horz** reverses two-bit MC pixels and requires an even,
   pair-aligned selection.

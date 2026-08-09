@@ -32,6 +32,7 @@ import {
   type BitmapOperation,
 } from '../bitmap/bitmapOperations'
 import { parseBitmapEditorConfig } from '../bitmap/bitmapSelection'
+import { BitmapImportDialog } from '../bitmap/BitmapImportDialog'
 import { PixelSourcePicker } from '../character/PixelSourcePicker'
 
 interface BitmapPaintStroke {
@@ -155,6 +156,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     readonly destination: BitmapRect
     readonly copy: boolean
   }>()
+  const [showImageImport, setShowImageImport] = useState(false)
   const [clipboard, setClipboard] = useState<BitmapBuffer>()
   const [openState, setOpenState] = useState<BitmapBuffer>()
   const [showCharacterGrid, setShowCharacterGrid] = useState(true)
@@ -511,6 +513,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             <div className="bitmap-pixel-operation-buttons">
               <button type="button" title="Select every pixel in this bitmap" onClick={() => handleOperation('select-all')}>Select All</button>
               <button type="button" disabled={selection === undefined} title="Fill the selected pixels with the selected VIC colour source" onClick={() => handleOperation('fill')}>Fill</button>
+              <button type="button" disabled={selection === undefined} title="Import an image into the selected pixels" onClick={() => setShowImageImport(true)}>Import image...</button>
               <button type="button" disabled={selection === undefined} title="Clear the selected pixels to BG" onClick={() => handleOperation('clear')}>Clear</button>
               <button type="button" disabled={selection === undefined} title="Copy the selected pixels" onClick={() => handleOperation('copy')}>Copy</button>
               <button type="button" disabled={selection === undefined || clipboard === undefined} title={clipboard === undefined ? 'Copy a pixel selection first' : 'Paste copied pixels at the selection anchor'} onClick={() => handleOperation('paste')}>Paste</button>
@@ -772,6 +775,19 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
         MC state. Every mutation is one global undo step; reused character numbers
         remain linked.
       </p>
+      {showImageImport && selection !== undefined ? (
+        <BitmapImportDialog
+          project={project}
+          screen={screen}
+          config={parsed}
+          selection={selection}
+          onClose={() => setShowImageImport(false)}
+          onImport={(buffer) => {
+            applyBuffer('Import image into bitmap selection', selection, buffer)
+            setShowImageImport(false)
+          }}
+        />
+      ) : null}
     </section>
   )
 }

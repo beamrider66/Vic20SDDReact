@@ -111,7 +111,7 @@ describe('VIC colour controls', () => {
     expect(markup).toContain('>Transforms<')
     expect(markup).toContain('aria-label="Pixel selection operations"')
     expect(markup).toContain('aria-label="Bitmap transforms"')
-    for (const operation of ['Select All', 'Clear', 'Copy', 'Paste', 'Revert', 'Invert']) {
+    for (const operation of ['Select All', 'Fill', 'Import image...', 'Clear', 'Copy', 'Paste', 'Revert', 'Invert']) {
       expect(markup).toContain(`>${operation}<`)
     }
     for (const operation of ['Horz', 'Vert', 'MC Horz', 'Up', 'Down', 'Left', 'Right', '+90', '−90']) {

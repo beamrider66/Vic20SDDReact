@@ -76,7 +76,7 @@ export function createMinigrafikProject(project: ProjectSnapshot): ProjectState 
     return {
       ...screen,
       characterRam,
-      colourRam: Array.from({ length: characterRam.length }, () => 1),
+      colourRam: Array.from({ length: characterRam.length }, () => 0),
     }
   })
   return next

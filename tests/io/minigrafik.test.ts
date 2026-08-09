@@ -15,6 +15,7 @@ describe('MINIGRAFIK compatibility', () => {
     expect(project.screens[0]?.characterRam[1]).toBe(28)
     expect(project.screens[0]?.characterRam[20]).toBe(17)
     expect(project.screens[0]?.characterRam[239]).toBe(255)
+    expect(project.screens[0]?.colourRam.every((value) => value === 0)).toBe(true)
   })
 
   it('exports the exact PRG envelope accepted by mg_render', () => {
