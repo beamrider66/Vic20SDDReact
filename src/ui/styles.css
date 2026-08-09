@@ -1516,6 +1516,20 @@ select {
     0 0 0 1px rgb(16 19 27 / 80%) inset;
 }
 
+.bitmap-selection-drop-preview {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 2px dashed #ffd166;
+  background: rgb(255 209 102 / 18%);
+}
+
+.bitmap-selection-drop-preview.copy {
+  border-color: #73e2a7;
+  background: rgb(115 226 167 / 18%);
+}
+
 .bitmap-pixel-grid {
   background-image:
     linear-gradient(to right, rgb(100 108 124 / 38%) 1px, transparent 1px),

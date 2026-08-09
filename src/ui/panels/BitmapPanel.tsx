@@ -17,6 +17,11 @@ import {
 } from '../../state/ProjectSessionContext'
 import {
   createBitmapWriteCommands,
+  createBitmapFillBuffer,
+  bitmapSelectionIsMulticolour,
+  bitmapRectContainsPoint,
+  createBitmapDropCommands,
+  dragBitmapRectToPoint,
   cropBitmapBuffer,
   normalizeBitmapRect,
   readBitmapBuffer,
@@ -36,12 +41,25 @@ interface BitmapPaintStroke {
   lastPoint?: BitmapPoint
 }
 
-interface BitmapSelectionDrag {
+interface BitmapNewSelectionDrag {
   readonly pointerId: number
+  readonly kind: 'new'
   readonly anchor: BitmapPoint
 }
 
-type BitmapEditorAction = BitmapOperation | 'select-all' | 'copy' | 'paste' | 'revert'
+interface BitmapMoveSelectionDrag {
+  readonly pointerId: number
+  readonly kind: 'move'
+  readonly source: BitmapRect
+  readonly grabbed: BitmapPoint
+  destination: BitmapRect
+  copy: boolean
+  moved: boolean
+}
+
+type BitmapSelectionDrag = BitmapNewSelectionDrag | BitmapMoveSelectionDrag
+
+type BitmapEditorAction = BitmapOperation | 'select-all' | 'copy' | 'paste' | 'revert' | 'fill'
 
 function pointsBetween(from: BitmapPoint, to: BitmapPoint): readonly BitmapPoint[] {
   const points: BitmapPoint[] = []
@@ -108,6 +126,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const paintStrokeRef = useRef<BitmapPaintStroke | undefined>(undefined)
   const selectionDragRef = useRef<BitmapSelectionDrag | undefined>(undefined)
+  const selectionRef = useRef<BitmapRect | undefined>(undefined)
   const session = useProjectSession()
   const { documentEpoch, project } = useProjectSessionSnapshot()
   const parsed = useMemo(() => parseBitmapEditorConfig(config), [config])
@@ -132,6 +151,10 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
   const [interactionMode, setInteractionMode] = useState<'select' | 'draw'>('select')
   const [selection, setSelection] = useState<BitmapRect>()
   const [selectionAnchor, setSelectionAnchor] = useState<BitmapPoint>()
+  const [selectionDragPreview, setSelectionDragPreview] = useState<{
+    readonly destination: BitmapRect
+    readonly copy: boolean
+  }>()
   const [clipboard, setClipboard] = useState<BitmapBuffer>()
   const [openState, setOpenState] = useState<BitmapBuffer>()
   const [showCharacterGrid, setShowCharacterGrid] = useState(true)
@@ -147,13 +170,21 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     width: nativeWidth,
     height: nativeHeight,
   }), [nativeHeight, nativeWidth])
+  const bitmapIsMulticolour = valid && screen !== undefined && parsed !== undefined
+    ? bitmapSelectionIsMulticolour(project, screen, parsed, selection)
+    : false
+  const updateSelection = (nextSelection: BitmapRect | undefined) => {
+    selectionRef.current = nextSelection
+    setSelection(nextSelection)
+  }
 
   useEffect(() => {
     paintStrokeRef.current = undefined
     selectionDragRef.current = undefined
     setPreviewRows(new Map())
-    setSelection(undefined)
+    updateSelection(undefined)
     setSelectionAnchor(undefined)
+    setSelectionDragPreview(undefined)
     setClipboard(undefined)
     setInteractionMode('select')
     if (parsed !== undefined && screen !== undefined && valid) {
@@ -170,6 +201,12 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     parsed?.lastColumn,
     project.target.characterHeight,
   ])
+
+  useEffect(() => {
+    if (!bitmapIsMulticolour && source !== 'background' && source !== 'character') {
+      setSource('character')
+    }
+  }, [bitmapIsMulticolour, source])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -314,20 +351,21 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
   const handleOperation = (action: BitmapEditorAction) => {
     if (action === 'select-all') {
       setInteractionMode('select')
-      setSelection(fullSelection)
+      updateSelection(fullSelection)
       setSelectionAnchor({ x: 0, y: 0 })
       return
     }
-    if (selection === undefined) {
+    const currentSelection = selectionRef.current
+    if (currentSelection === undefined) {
       return
     }
     if (action === 'copy') {
-      setClipboard(readBitmapBuffer(project, screen, parsed, selection))
+      setClipboard(readBitmapBuffer(project, screen, parsed, currentSelection))
       return
     }
     if (action === 'paste') {
       if (clipboard !== undefined) {
-        applyBuffer('Paste bitmap selection', selection, clipboard)
+        applyBuffer('Paste bitmap selection', currentSelection, clipboard)
       }
       return
     }
@@ -335,21 +373,34 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
       if (openState !== undefined) {
         applyBuffer(
           'Revert bitmap selection to open state',
-          selection,
-          cropBitmapBuffer(openState, selection),
+          currentSelection,
+          cropBitmapBuffer(openState, currentSelection),
         )
       }
       return
     }
-    const sourceBuffer = readBitmapBuffer(project, screen, parsed, selection)
+    if (action === 'fill') {
+      applyBuffer(
+        `Fill ${currentSelection.width} × ${currentSelection.height} bitmap pixels with ${source}`,
+        currentSelection,
+        createBitmapFillBuffer(project, screen, parsed, currentSelection, source),
+      )
+      return
+    }
+    const sourceBuffer = readBitmapBuffer(project, screen, parsed, currentSelection)
     applyBuffer(
-      `${BITMAP_OPERATION_LABELS[action]} ${selection.width}×${selection.height} pixels`,
-      selection,
+      `${BITMAP_OPERATION_LABELS[action]} ${currentSelection.width} × ${currentSelection.height} pixels`,
+      currentSelection,
       transformBitmapBuffer(sourceBuffer, action),
     )
   }
 
   const handleClipboardShortcut = (event: ReactKeyboardEvent<HTMLCanvasElement>) => {
+    if (event.key === 'Delete' && selectionRef.current !== undefined) {
+      event.preventDefault()
+      handleOperation('clear')
+      return
+    }
     if (!event.ctrlKey && !event.metaKey) {
       return
     }
@@ -357,10 +408,10 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     if (key === 'a') {
       event.preventDefault()
       handleOperation('select-all')
-    } else if (key === 'c' && selection !== undefined) {
+    } else if (key === 'c' && selectionRef.current !== undefined) {
       event.preventDefault()
       handleOperation('copy')
-    } else if (key === 'v' && selection !== undefined && clipboard !== undefined) {
+    } else if (key === 'v' && selectionRef.current !== undefined && clipboard !== undefined) {
       event.preventDefault()
       handleOperation('paste')
     }
@@ -380,6 +431,12 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
         width: `${100 / nativeWidth}%`,
         height: `${100 / nativeHeight}%`,
       }
+  const selectionDragStyle = selectionDragPreview === undefined ? undefined : {
+    left: `${(selectionDragPreview.destination.x / nativeWidth) * 100}%`,
+    top: `${(selectionDragPreview.destination.y / nativeHeight) * 100}%`,
+    width: `${(selectionDragPreview.destination.width / nativeWidth) * 100}%`,
+    height: `${(selectionDragPreview.destination.height / nativeHeight) * 100}%`,
+  }
   const canRotate = selection !== undefined && selection.width === selection.height
   const canFlipMulticolour = selection !== undefined &&
     selection.x % 2 === 0 &&
@@ -406,7 +463,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             title="Paint pixels with the selected VIC colour source; right-drag paints BG"
             onClick={() => {
               setInteractionMode('draw')
-              setSelection(undefined)
+              updateSelection(undefined)
               setSelectionAnchor(undefined)
             }}
           >
@@ -440,7 +497,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
       <div className="bitmap-editor-body">
         <aside className="bitmap-tool-column">
           <PixelSourcePicker
-            mode="multicolour"
+            mode={bitmapIsMulticolour ? 'multicolour' : 'hires'}
             selected={source}
             characterColour={undefined}
             characterColourTitle="CHAR colour comes from each observed screen cell"
@@ -453,6 +510,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
             <legend>Pixels</legend>
             <div className="bitmap-pixel-operation-buttons">
               <button type="button" title="Select every pixel in this bitmap" onClick={() => handleOperation('select-all')}>Select All</button>
+              <button type="button" disabled={selection === undefined} title="Fill the selected pixels with the selected VIC colour source" onClick={() => handleOperation('fill')}>Fill</button>
               <button type="button" disabled={selection === undefined} title="Clear the selected pixels to BG" onClick={() => handleOperation('clear')}>Clear</button>
               <button type="button" disabled={selection === undefined} title="Copy the selected pixels" onClick={() => handleOperation('copy')}>Copy</button>
               <button type="button" disabled={selection === undefined || clipboard === undefined} title={clipboard === undefined ? 'Copy a pixel selection first' : 'Paste copied pixels at the selection anchor'} onClick={() => handleOperation('paste')}>Paste</button>
@@ -541,12 +599,29 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
                   }
                   event.preventDefault()
                   event.currentTarget.setPointerCapture(event.pointerId)
-                  selectionDragRef.current = {
-                    pointerId: event.pointerId,
-                    anchor: point,
+                  const currentSelection = selectionRef.current
+                  if (
+                    currentSelection !== undefined &&
+                    bitmapRectContainsPoint(currentSelection, point)
+                  ) {
+                    selectionDragRef.current = {
+                      pointerId: event.pointerId,
+                      kind: 'move',
+                      source: currentSelection,
+                      grabbed: point,
+                      destination: currentSelection,
+                      copy: event.ctrlKey || event.metaKey,
+                      moved: false,
+                    }
+                  } else {
+                    selectionDragRef.current = {
+                      pointerId: event.pointerId,
+                      kind: 'new',
+                      anchor: point,
+                    }
+                    setSelectionAnchor(point)
+                    updateSelection(normalizeBitmapRect(point, point))
                   }
-                  setSelectionAnchor(point)
-                  setSelection(normalizeBitmapRect(point, point))
                   return
                 }
                 if (event.button !== 0 && event.button !== 2) {
@@ -566,17 +641,35 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
                 if (selectionDrag?.pointerId === event.pointerId) {
                   const point = pointAtPointer(event)
                   if (point !== undefined) {
-                    setSelection(normalizeBitmapRect(
-                      selectionDrag.anchor,
-                      event.ctrlKey || event.metaKey
-                        ? squareFocus(
-                            selectionDrag.anchor,
-                            point,
-                            nativeWidth,
-                            nativeHeight,
-                          )
-                        : point,
-                    ))
+                    if (selectionDrag.kind === 'move') {
+                      selectionDrag.moved = selectionDrag.moved ||
+                        point.x !== selectionDrag.grabbed.x ||
+                        point.y !== selectionDrag.grabbed.y
+                      selectionDrag.destination = dragBitmapRectToPoint(
+                        selectionDrag.source,
+                        selectionDrag.grabbed,
+                        point,
+                        nativeWidth,
+                        nativeHeight,
+                      )
+                      selectionDrag.copy = event.ctrlKey || event.metaKey
+                      setSelectionDragPreview({
+                        destination: selectionDrag.destination,
+                        copy: selectionDrag.copy,
+                      })
+                    } else {
+                      updateSelection(normalizeBitmapRect(
+                        selectionDrag.anchor,
+                        event.ctrlKey || event.metaKey
+                          ? squareFocus(
+                              selectionDrag.anchor,
+                              point,
+                              nativeWidth,
+                              nativeHeight,
+                            )
+                          : point,
+                      ))
+                    }
                   }
                   return
                 }
@@ -589,8 +682,39 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
                 }
               }}
               onPointerUp={(event) => {
-                if (selectionDragRef.current?.pointerId === event.pointerId) {
+                const selectionDrag = selectionDragRef.current
+                if (selectionDrag?.pointerId === event.pointerId) {
+                  if (selectionDrag.kind === 'move') {
+                    if (selectionDrag.moved) {
+                      const commands = createBitmapDropCommands(
+                        project,
+                        screen,
+                        parsed,
+                        selectionDrag.source,
+                        selectionDrag.destination,
+                        event.ctrlKey || event.metaKey,
+                      )
+                      if (commands.length > 0) {
+                        session.execute(
+                          `${event.ctrlKey || event.metaKey ? 'Copy' : 'Move'} bitmap selection`,
+                          { type: 'project/batch', commands },
+                        )
+                      }
+                      updateSelection(selectionDrag.destination)
+                      setSelectionAnchor({
+                        x: selectionDrag.destination.x,
+                        y: selectionDrag.destination.y,
+                      })
+                    } else {
+                      updateSelection(normalizeBitmapRect(
+                        selectionDrag.grabbed,
+                        selectionDrag.grabbed,
+                      ))
+                      setSelectionAnchor(selectionDrag.grabbed)
+                    }
+                  }
                   selectionDragRef.current = undefined
+                  setSelectionDragPreview(undefined)
                 } else {
                   finishPaintStroke(event.pointerId)
                 }
@@ -601,12 +725,14 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
               onPointerCancel={(event) => {
                 if (selectionDragRef.current?.pointerId === event.pointerId) {
                   selectionDragRef.current = undefined
+                  setSelectionDragPreview(undefined)
                 }
                 finishPaintStroke(event.pointerId)
               }}
               onLostPointerCapture={(event) => {
                 if (selectionDragRef.current?.pointerId === event.pointerId) {
                   selectionDragRef.current = undefined
+                  setSelectionDragPreview(undefined)
                 }
                 finishPaintStroke(event.pointerId)
               }}
@@ -624,6 +750,15 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
               <div
                 className="bitmap-selection-focus-pixel"
                 style={selectionAnchorStyle}
+                aria-hidden="true"
+              />
+            )}
+            {selectionDragStyle === undefined ? null : (
+              <div
+                className={`bitmap-selection-drop-preview ${
+                  selectionDragPreview?.copy ? 'copy' : 'move'
+                }`}
+                style={selectionDragStyle}
                 aria-hidden="true"
               />
             )}

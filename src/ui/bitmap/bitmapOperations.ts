@@ -1,5 +1,6 @@
 import type { ReplaceCharacterBitmapCommand } from '../../domain/commands'
-import type { ProjectSnapshot } from '../../domain/types'
+import { decodeColourCell, pixelSourceValue } from '../../domain/colour'
+import type { PixelColourSource, ProjectSnapshot } from '../../domain/types'
 import { getHardwareProfile } from '../../hardware'
 import type { BitmapEditorConfig } from './bitmapSelection'
 
@@ -45,6 +46,38 @@ export function bitmapSurfaceSize(
   }
 }
 
+export function bitmapSelectionIsMulticolour(
+  project: ProjectSnapshot,
+  screen: BitmapScreen,
+  config: BitmapEditorConfig,
+  rect?: BitmapRect,
+): boolean {
+  const hardware = getHardwareProfile(project.target.hardware)
+  const firstColumn = config.firstColumn + Math.floor((rect?.x ?? 0) / hardware.character.width)
+  const lastColumn = rect === undefined
+    ? config.lastColumn
+    : config.firstColumn + Math.floor(
+        (rect.x + rect.width - 1) / hardware.character.width,
+      )
+  const firstRow = config.firstRow + Math.floor(
+    (rect?.y ?? 0) / project.target.characterHeight,
+  )
+  const lastRow = rect === undefined
+    ? config.lastRow
+    : config.firstRow + Math.floor(
+        (rect.y + rect.height - 1) / project.target.characterHeight,
+      )
+  for (let row = firstRow; row <= lastRow; row += 1) {
+    for (let column = firstColumn; column <= lastColumn; column += 1) {
+      const cellIndex = row * project.target.columns + column
+      if (!decodeColourCell(hardware, screen.colourRam[cellIndex] ?? 0).multicolour) {
+        return false
+      }
+    }
+  }
+  return true
+}
+
 export function normalizeBitmapRect(
   anchor: BitmapPoint,
   focus: BitmapPoint,
@@ -69,6 +102,65 @@ export function bitmapRectContains(
     inner.y + inner.height <= outer.y + outer.height
 }
 
+export function bitmapRectContainsPoint(rect: BitmapRect, point: BitmapPoint): boolean {
+  return point.x >= rect.x && point.y >= rect.y &&
+    point.x < rect.x + rect.width && point.y < rect.y + rect.height
+}
+
+export function dragBitmapRectToPoint(
+  rect: BitmapRect,
+  grabbed: BitmapPoint,
+  pointer: BitmapPoint,
+  surfaceWidth: number,
+  surfaceHeight: number,
+): BitmapRect {
+  const offsetX = grabbed.x - rect.x
+  const offsetY = grabbed.y - rect.y
+  return {
+    ...rect,
+    x: Math.max(0, Math.min(surfaceWidth - rect.width, pointer.x - offsetX)),
+    y: Math.max(0, Math.min(surfaceHeight - rect.height, pointer.y - offsetY)),
+  }
+}
+
+export function createBitmapDropCommands(
+  project: ProjectSnapshot,
+  screen: BitmapScreen,
+  config: BitmapEditorConfig,
+  source: BitmapRect,
+  destination: BitmapRect,
+  copy: boolean,
+): readonly ReplaceCharacterBitmapCommand[] {
+  if (source.x === destination.x && source.y === destination.y) {
+    return []
+  }
+  const surface = bitmapSurfaceSize(project, config)
+  const fullRect = { x: 0, y: 0, ...surface }
+  const output = readBitmapBuffer(project, screen, config, fullRect)
+  const moved = cropBitmapBuffer(output, source)
+  const bits = [...output.bits]
+  if (!copy) {
+    for (let row = 0; row < source.height; row += 1) {
+      for (let column = 0; column < source.width; column += 1) {
+        bits[(source.y + row) * surface.width + source.x + column] = 0
+      }
+    }
+  }
+  for (let row = 0; row < moved.height; row += 1) {
+    for (let column = 0; column < moved.width; column += 1) {
+      bits[(destination.y + row) * surface.width + destination.x + column] =
+        moved.bits[row * moved.width + column] ?? 0
+    }
+  }
+  return createBitmapWriteCommands(
+    project,
+    screen,
+    config,
+    { x: 0, y: 0 },
+    { ...output, bits },
+  )
+}
+
 function bitLocation(
   project: ProjectSnapshot,
   screen: BitmapScreen,
@@ -83,10 +175,37 @@ function bitLocation(
   const screenRow = config.firstRow + cellRow
   const cellIndex = screenRow * project.target.columns + screenColumn
   return {
+    cellIndex,
     characterIndex: screen.characterRam[cellIndex] ?? 0,
     characterRow: y % project.target.characterHeight,
     mask: 1 << (hardware.character.width - 1 - (x % hardware.character.width)),
   }
+}
+
+export function createBitmapFillBuffer(
+  project: ProjectSnapshot,
+  screen: BitmapScreen,
+  config: BitmapEditorConfig,
+  rect: BitmapRect,
+  source: PixelColourSource,
+): BitmapBuffer {
+  const hardware = getHardwareProfile(project.target.hardware)
+  const selector = pixelSourceValue(hardware, source)
+  const bits: number[] = []
+  for (let row = 0; row < rect.height; row += 1) {
+    for (let column = 0; column < rect.width; column += 1) {
+      const x = rect.x + column
+      const location = bitLocation(project, screen, config, x, rect.y + row)
+      const multicolour = decodeColourCell(
+        hardware,
+        screen.colourRam[location.cellIndex] ?? 0,
+      ).multicolour
+      bits.push(multicolour
+        ? (selector >> (1 - (x % hardware.character.width) % 2)) & 1
+        : selector >= 2 ? 1 : 0)
+    }
+  }
+  return { width: rect.width, height: rect.height, bits }
 }
 
 export function readBitmapBuffer(

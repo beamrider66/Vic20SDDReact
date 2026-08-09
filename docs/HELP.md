@@ -262,9 +262,9 @@ square. MC horizontal transforms preserve complete two-bit pixel pairs.
 
 ### Character set Grid and List
 
-**Grid** provides a compact visual palette. **List** shows Index, Original ROM
+**List** is the default view and shows Index, Original ROM
 Hires/MC previews, PETSCII value, Modified Hires/MC previews, modification
-status, and project-wide usage count.
+status, and project-wide usage count. **Grid** provides a compact visual palette.
 
 The browser previews always use neutral grey for CHAR and the live shared
 register colours for other sources. These are preview choices, not saved
@@ -306,14 +306,20 @@ every place where it is used.
 
 - **Select** drags a pixel rectangle. Hold Ctrl/Cmd to constrain it to a square.
 - The yellow outline is the selected range; the brighter pixel is its anchor.
+- Drag inside an existing selection to move its pixels. Hold Ctrl/Cmd while
+  dragging to copy them instead. The dashed outline previews the destination.
 - **Draw** paints continuously with the local VIC source chooser.
+- BC and AUX sources are enabled only when every character cell touched by the
+  current pixel selection uses multicolour mode. With no selection, the full
+  bitmap is checked. Hires and mixed-mode selections offer BG and CHAR.
 - Right-drag paints BG.
 - **Character boundaries** toggles the strong tile lines.
 - **Pixel grid** toggles the fine pixel lines.
 
 ### Pixel operations
 
-- Select All, Clear, Copy, Paste, Revert, and Invert.
+- Select All, Fill, Clear, Copy, Paste, Revert, and Invert. **Fill** writes the
+  currently selected VIC colour source across the pixel selection.
 - Horz and Vert flips.
 - **MC Horz** reverses two-bit MC pixels and requires an even,
   pair-aligned selection.
@@ -342,7 +348,7 @@ otherwise.
 - **Enter** — Move the typing cursor to the next row.
 
 The Bitmap canvas separately supports Ctrl/Cmd+A, C, and V for its local pixel
-selection.
+selection. **Delete** maps to Clear and changes every selected pixel to BG.
 
 ## Saving, loading, and autosave
 

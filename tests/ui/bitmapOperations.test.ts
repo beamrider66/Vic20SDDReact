@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultProject } from '../../src/domain/project'
 import {
   createBitmapWriteCommands,
+  createBitmapFillBuffer,
+  bitmapSelectionIsMulticolour,
+  createBitmapDropCommands,
+  dragBitmapRectToPoint,
   cropBitmapBuffer,
   normalizeBitmapRect,
   readBitmapBuffer,
@@ -70,6 +74,83 @@ describe('bitmap editor operations', () => {
         rows: [0b11000000, 0, 0, 0, 0, 0, 0, 0],
       },
     ])
+  })
+
+  it('bounds selection dragging and moves or copies its pixels', () => {
+    expect(dragBitmapRectToPoint(
+      { x: 2, y: 1, width: 3, height: 2 },
+      { x: 3, y: 1 },
+      { x: 20, y: 20 },
+      8,
+      8,
+    )).toEqual({ x: 5, y: 6, width: 3, height: 2 })
+
+    const project = createDefaultProject({ columns: 2, rows: 1 })
+    project.screens[0]!.characterRam = [0, 1]
+    project.characters[0]!.rows.fill(0)
+    project.characters[1]!.rows.fill(0)
+    project.characters[0]!.rows[0] = 0b11000000
+    const source = { x: 0, y: 0, width: 2, height: 1 }
+    const destination = { ...source, x: 8 }
+
+    const move = createBitmapDropCommands(
+      project, project.screens[0]!, config, source, destination, false,
+    )
+    expect(move.map((command) => command.rows[0])).toEqual([0, 0b11000000])
+
+    const copy = createBitmapDropCommands(
+      project, project.screens[0]!, config, source, destination, true,
+    )
+    expect(copy.map((command) => command.rows[0])).toEqual([0b11000000])
+  })
+
+  it('fills hires and multicolour cells with the selected VIC source', () => {
+    const project = createDefaultProject({ columns: 2, rows: 1 })
+    project.screens[0]!.characterRam = [0, 1]
+    project.screens[0]!.colourRam = [1, 9]
+
+    expect(createBitmapFillBuffer(
+      project,
+      project.screens[0]!,
+      config,
+      { x: 0, y: 0, width: 16, height: 1 },
+      'auxiliary',
+    ).bits).toEqual([
+      1, 1, 1, 1, 1, 1, 1, 1,
+      1, 1, 1, 1, 1, 1, 1, 1,
+    ])
+
+    expect(createBitmapFillBuffer(
+      project,
+      project.screens[0]!,
+      config,
+      { x: 0, y: 0, width: 16, height: 1 },
+      'border',
+    ).bits).toEqual([
+      0, 0, 0, 0, 0, 0, 0, 0,
+      0, 1, 0, 1, 0, 1, 0, 1,
+    ])
+  })
+
+  it('treats a pixel selection as multicolour only when every touched cell is MC', () => {
+    const project = createDefaultProject({ columns: 2, rows: 1 })
+    project.screens[0]!.colourRam = [9, 9]
+    expect(bitmapSelectionIsMulticolour(project, project.screens[0]!, config)).toBe(true)
+
+    project.screens[0]!.colourRam[1] = 1
+    expect(bitmapSelectionIsMulticolour(project, project.screens[0]!, config)).toBe(false)
+    expect(bitmapSelectionIsMulticolour(
+      project,
+      project.screens[0]!,
+      config,
+      { x: 0, y: 0, width: 8, height: 1 },
+    )).toBe(true)
+    expect(bitmapSelectionIsMulticolour(
+      project,
+      project.screens[0]!,
+      config,
+      { x: 8, y: 0, width: 8, height: 1 },
+    )).toBe(false)
   })
 
   it('ports clear, invert, flips, and wrapping shifts', () => {

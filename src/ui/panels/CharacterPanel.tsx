@@ -47,7 +47,7 @@ export function CharacterPanel({
   const [localMulticolour, setLocalMulticolour] = useState(tools.multicolour)
   const [pixelSource, setPixelSource] =
     useState<PixelColourSource>('character')
-  const [characterSetView, setCharacterSetView] = useState<'grid' | 'list'>('grid')
+  const [characterSetView, setCharacterSetView] = useState<'grid' | 'list'>('list')
   const [characterClipboard, setCharacterClipboard] = useState<readonly number[]>()
   const [showCharacterGrid, setShowCharacterGrid] = useState(true)
   const [selectedCharacterIndices, setSelectedCharacterIndices] =
