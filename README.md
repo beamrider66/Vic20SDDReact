@@ -23,6 +23,12 @@ npm.cmd test
 npm.cmd run build
 ```
 
+## QNAP deployment
+
+Run `deploy-qnap.cmd` from Windows to create a production build with relative
+asset URLs and mirror it to `\\qnap\qweb\vic20sdd`. The deployment removes
+obsolete hashed assets from previous builds.
+
 The typed domain, persistence, shared React session, and pervasive-history
 foundations are implemented. Tile and tile-map functionality remains deferred
 until the character, screen, bitmap, and shared-window editors are proven.

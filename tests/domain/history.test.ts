@@ -36,6 +36,30 @@ describe('pervasive project history', () => {
     expect(history.project.backgroundCharacter).toBe(96)
   })
 
+  it('switches character size while preserving shared rows and supports undo', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({ characterTemplate: 'blank' }),
+    )
+    history.execute('Paint row before resizing', {
+      type: 'character/replace-bitmap',
+      characterIndex: 0,
+      rows: [1, 2, 3, 4, 5, 6, 7, 8],
+    })
+
+    history.execute('Set character size to 8 × 16', {
+      type: 'character/set-height',
+      height: 16,
+    })
+
+    expect(history.project.target.characterHeight).toBe(16)
+    expect(history.project.characters[0]!.rows).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 0, 0, 0, 0,
+    ])
+    history.undo()
+    expect(history.project.target.characterHeight).toBe(8)
+    expect(history.project.characters[0]!.rows).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  })
+
   it('changes character, colour, and MC mode as one cell transaction', () => {
     const history = new ProjectHistory(
       createDefaultProject({ columns: 1, rows: 1 }),

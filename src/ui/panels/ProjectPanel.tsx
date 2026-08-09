@@ -87,6 +87,43 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
           </dd>
         </div>
         <div>
+          <dt>Character size</dt>
+          <dd>
+            <select
+              className="project-character-size-select"
+              aria-label="Project character size"
+              title="Set the width and height of every character"
+              value={project.target.characterHeight}
+              onChange={(event) => {
+                const height = hardware.character.supportedHeights.find(
+                  (candidate) => candidate === Number(event.currentTarget.value),
+                )
+                if (height === undefined || height === project.target.characterHeight) {
+                  return
+                }
+                if (
+                  height < project.target.characterHeight &&
+                  !event.currentTarget.ownerDocument.defaultView?.confirm(
+                    'Switch to 8 × 8 characters? The bottom eight rows of every 8 × 16 character will be discarded.',
+                  )
+                ) {
+                  return
+                }
+                session.execute(`Set character size to ${hardware.character.width} × ${height}`, {
+                  type: 'character/set-height',
+                  height,
+                })
+              }}
+            >
+              {hardware.character.supportedHeights.map((height) => (
+                <option key={height} value={height}>
+                  {hardware.character.width} × {height}
+                </option>
+              ))}
+            </select>
+          </dd>
+        </div>
+        <div>
           <dt>Display palette</dt>
           <dd>
             <select

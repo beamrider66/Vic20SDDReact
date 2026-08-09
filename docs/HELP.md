@@ -100,6 +100,9 @@ Their tooltips show the next transaction that will be undone or redone.
 - **Project name** is editable and becomes the suggested save filename.
 - **Target** reports the current hardware and video standard.
 - **Logical screen** reports the shared dimensions used by all five screens.
+- **Character size** shows and switches between 8 × 8 and 8 × 16 characters.
+  Expanding adds eight blank rows; shrinking discards the bottom eight rows
+  after confirmation. The change can be undone.
 - **Display palette** selects a saved preview palette.
 - **Background character** selects the character number used when screen cells
   are cleared or newly created. Changing it does not rewrite existing cells.
