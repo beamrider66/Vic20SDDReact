@@ -11,6 +11,14 @@ export const DEFAULT_BACKGROUND_CHARACTER = 32
 export const MAX_PROJECT_SCREENS = 5
 export const MAX_LOGICAL_SCREEN_CELLS = 1_048_576
 
+export const MAX_TILE_CHAR_DIMENSION = 8
+export const MAX_TILE_MAP_DIMENSION = 255
+export const MAX_TILE_COUNT = 256
+export const DEFAULT_TILE_CHAR_ROWS = 2
+export const DEFAULT_TILE_CHAR_COLS = 2
+export const DEFAULT_TILE_MAP_ROWS = 64
+export const DEFAULT_TILE_MAP_COLS = 38
+
 export type VideoStandard = 'PAL' | 'NTSC'
 export type CharacterHeight = 8 | 16
 export type CharacterMode = 'hires' | 'multicolour'
@@ -41,6 +49,34 @@ export interface VicScreen {
   colourRam: number[]
 }
 
+/**
+ * A single tile: a small grid of character indices.
+ * `charCells` is row-major, length = charRows * charCols.
+ */
+export interface Tile {
+  charCells: number[]
+}
+
+/**
+ * The tile set: the tile geometry (characters per tile) plus the collection
+ * of defined tiles.
+ */
+export interface TileSet {
+  charRows: number
+  charCols: number
+  tiles: Tile[]
+}
+
+/**
+ * A tile map: a grid of tile indices. `cells` is row-major,
+ * length = rows * cols.
+ */
+export interface TileMap {
+  rows: number
+  cols: number
+  cells: number[]
+}
+
 export interface ProjectState {
   formatVersion: typeof PROJECT_FORMAT_VERSION
   name: string
@@ -49,6 +85,8 @@ export interface ProjectState {
   registers: VicRegisters
   characters: CharacterBitmap[]
   screens: VicScreen[]
+  tileSet: TileSet
+  tileMap: TileMap
 }
 
 export type DeepReadonly<T> = T extends (...args: never[]) => unknown

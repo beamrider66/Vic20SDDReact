@@ -3,9 +3,18 @@ import {
   DEFAULT_BACKGROUND_CHARACTER,
   MAX_PROJECT_SCREENS,
   MAX_LOGICAL_SCREEN_CELLS,
+  MAX_TILE_CHAR_DIMENSION,
+  MAX_TILE_MAP_DIMENSION,
+  DEFAULT_TILE_CHAR_ROWS,
+  DEFAULT_TILE_CHAR_COLS,
+  DEFAULT_TILE_MAP_ROWS,
+  DEFAULT_TILE_MAP_COLS,
   type CharacterBitmap,
   type CharacterHeight,
   type ProjectState,
+  type Tile,
+  type TileMap,
+  type TileSet,
   type VicScreen,
   type VideoStandard,
 } from './types'
@@ -31,6 +40,10 @@ export interface CreateProjectOptions {
   readonly screenTemplate?: ScreenTemplate
   readonly screenCount?: number
   readonly backgroundCharacter?: number
+  readonly tileCharRows?: number
+  readonly tileCharCols?: number
+  readonly tileMapRows?: number
+  readonly tileMapCols?: number
 }
 
 export function createBlankCharacter(height: CharacterHeight): CharacterBitmap {
@@ -62,6 +75,76 @@ export function createBlankScreen(
     name,
     characterRam: Array.from({ length: cellCount }, () => backgroundCharacter),
     colourRam: Array.from({ length: cellCount }, () => characterColour),
+  }
+}
+
+export function assertTileGeometry(
+  charRows: number,
+  charCols: number,
+  mapRows: number,
+  mapCols: number,
+): void {
+  if (
+    !Number.isInteger(charRows) ||
+    charRows < 1 ||
+    charRows > MAX_TILE_CHAR_DIMENSION
+  ) {
+    throw new RangeError(
+      `Tile character rows must be an integer from 1 to ${MAX_TILE_CHAR_DIMENSION}`,
+    )
+  }
+  if (
+    !Number.isInteger(charCols) ||
+    charCols < 1 ||
+    charCols > MAX_TILE_CHAR_DIMENSION
+  ) {
+    throw new RangeError(
+      `Tile character columns must be an integer from 1 to ${MAX_TILE_CHAR_DIMENSION}`,
+    )
+  }
+  if (
+    !Number.isInteger(mapRows) ||
+    mapRows < 1 ||
+    mapRows > MAX_TILE_MAP_DIMENSION
+  ) {
+    throw new RangeError(
+      `Tile map rows must be an integer from 1 to ${MAX_TILE_MAP_DIMENSION}`,
+    )
+  }
+  if (
+    !Number.isInteger(mapCols) ||
+    mapCols < 1 ||
+    mapCols > MAX_TILE_MAP_DIMENSION
+  ) {
+    throw new RangeError(
+      `Tile map columns must be an integer from 1 to ${MAX_TILE_MAP_DIMENSION}`,
+    )
+  }
+}
+
+export function createBlankTile(charRows: number, charCols: number): Tile {
+  return { charCells: Array.from({ length: charRows * charCols }, () => 0) }
+}
+
+export function createDefaultTileSet(
+  charRows = DEFAULT_TILE_CHAR_ROWS,
+  charCols = DEFAULT_TILE_CHAR_COLS,
+): TileSet {
+  return {
+    charRows,
+    charCols,
+    tiles: [createBlankTile(charRows, charCols)],
+  }
+}
+
+export function createDefaultTileMap(
+  rows = DEFAULT_TILE_MAP_ROWS,
+  cols = DEFAULT_TILE_MAP_COLS,
+): TileMap {
+  return {
+    rows,
+    cols,
+    cells: Array.from({ length: rows * cols }, () => 0),
   }
 }
 
@@ -157,6 +240,11 @@ export function createDefaultProject(
     )
   }
   assertSupportedScreenGeometry(columns, rows)
+  const tileCharRows = options.tileCharRows ?? DEFAULT_TILE_CHAR_ROWS
+  const tileCharCols = options.tileCharCols ?? DEFAULT_TILE_CHAR_COLS
+  const tileMapRows = options.tileMapRows ?? DEFAULT_TILE_MAP_ROWS
+  const tileMapCols = options.tileMapCols ?? DEFAULT_TILE_MAP_COLS
+  assertTileGeometry(tileCharRows, tileCharCols, tileMapRows, tileMapCols)
   const initialRegister = (id: 'background' | 'border' | 'auxiliary') => {
     const definition = VIC20_HARDWARE_PROFILE.colourRegisters.find(
       (register) => register.id === id,
@@ -212,5 +300,7 @@ export function createDefaultProject(
           : createBlankCharacter(characterHeight),
     ),
     screens,
+    tileSet: createDefaultTileSet(tileCharRows, tileCharCols),
+    tileMap: createDefaultTileMap(tileMapRows, tileMapCols),
   }
 }

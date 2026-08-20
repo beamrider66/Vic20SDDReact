@@ -125,6 +125,38 @@ describe('pervasive project history', () => {
     expect(history.status.canUndo).toBe(false)
   })
 
+  it('groups a tile paint stroke (map cells + tile cells) into one undo entry', () => {
+    const history = new ProjectHistory(
+      createDefaultProject({
+        tileCharRows: 1,
+        tileCharCols: 2,
+        tileMapRows: 1,
+        tileMapCols: 3,
+      }),
+    )
+
+    // A stroke that paints three map cells and rewrites two character cells
+    // of the focused tile must be a single undoable entry.
+    history.execute('Paint tile stroke', {
+      type: 'project/batch',
+      commands: [
+        { type: 'tilemap/set-cell', cellIndex: 0, tileIndex: 0 },
+        { type: 'tilemap/set-cell', cellIndex: 1, tileIndex: 0 },
+        { type: 'tilemap/set-cell', cellIndex: 2, tileIndex: 0 },
+        { type: 'tile/set-char-cell', tileIndex: 0, charCellIndex: 0, character: 65 },
+        { type: 'tile/set-char-cell', tileIndex: 0, charCellIndex: 1, character: 66 },
+      ],
+    })
+
+    expect(history.project.tileMap.cells).toEqual([0, 0, 0])
+    expect(history.project.tileSet.tiles[0]!.charCells).toEqual([65, 66])
+    expect(history.status.undoLabel).toBe('Paint tile stroke')
+
+    history.undo()
+    expect(history.project.tileSet.tiles[0]!.charCells).toEqual([0, 0])
+    expect(history.status.canUndo).toBe(false)
+  })
+
   it('replaces a complete character bitmap as one undoable command', () => {
     const history = new ProjectHistory(createDefaultProject())
     const original = [...history.project.characters[7]!.rows]

@@ -2,6 +2,9 @@ import {
   PROJECT_FORMAT_VERSION,
   MAX_LOGICAL_SCREEN_CELLS,
   MAX_PROJECT_SCREENS,
+  MAX_TILE_CHAR_DIMENSION,
+  MAX_TILE_COUNT,
+  MAX_TILE_MAP_DIMENSION,
   type ProjectSnapshot,
 } from './types'
 import { findHardwareProfile } from '../hardware'
@@ -211,6 +214,59 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
         hardware?.colourCell.valueRange.maximum ?? 15,
       )
     })
+  })
+
+  const tileSet = project.tileSet
+  addRangeIssue(issues, 'tileSet.charRows', tileSet.charRows, 1, MAX_TILE_CHAR_DIMENSION)
+  addRangeIssue(issues, 'tileSet.charCols', tileSet.charCols, 1, MAX_TILE_CHAR_DIMENSION)
+  if (tileSet.tiles.length < 1 || tileSet.tiles.length > MAX_TILE_COUNT) {
+    issues.push({
+      path: 'tileSet.tiles',
+      code: 'invalid-tile-count',
+      message: `A tile set must contain between 1 and ${MAX_TILE_COUNT} tiles`,
+    })
+  }
+  const expectedTileCellCount = tileSet.charRows * tileSet.charCols
+  tileSet.tiles.forEach((tile, tileIndex) => {
+    const tilePath = `tileSet.tiles[${tileIndex}]`
+    if (tile.charCells.length !== expectedTileCellCount) {
+      issues.push({
+        path: `${tilePath}.charCells`,
+        code: 'invalid-tile-size',
+        message: `Expected ${expectedTileCellCount} character cells`,
+      })
+    }
+    tile.charCells.forEach((character, cellIndex) => {
+      addRangeIssue(
+        issues,
+        `${tilePath}.charCells[${cellIndex}]`,
+        character,
+        0,
+        expectedCharacterCount - 1,
+      )
+    })
+  })
+
+  const tileMap = project.tileMap
+  addRangeIssue(issues, 'tileMap.rows', tileMap.rows, 1, MAX_TILE_MAP_DIMENSION)
+  addRangeIssue(issues, 'tileMap.cols', tileMap.cols, 1, MAX_TILE_MAP_DIMENSION)
+  const expectedTileMapCellCount = tileMap.rows * tileMap.cols
+  if (tileMap.cells.length !== expectedTileMapCellCount) {
+    issues.push({
+      path: 'tileMap.cells',
+      code: 'invalid-tilemap-size',
+      message: `Expected ${expectedTileMapCellCount} tile cells`,
+    })
+  }
+  const maxTileIndex = tileSet.tiles.length - 1
+  tileMap.cells.forEach((tileIndex, cellIndex) => {
+    addRangeIssue(
+      issues,
+      `tileMap.cells[${cellIndex}]`,
+      tileIndex,
+      0,
+      maxTileIndex,
+    )
   })
 
   return { valid: issues.length === 0, issues }

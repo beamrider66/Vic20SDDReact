@@ -28,6 +28,8 @@ import { ProjectPanel } from './panels/ProjectPanel'
 import { CharacterPanel } from './panels/CharacterPanel'
 import { ScreenPanel } from './panels/ScreenPanel'
 import { BitmapPanel } from './panels/BitmapPanel'
+import { TileMapPanel } from './panels/TileMapPanel'
+import { TileEditorPanel } from './panels/TileEditorPanel'
 import type { BitmapEditorConfig } from './bitmap/bitmapSelection'
 import { GlobalRegisterRuler } from './GlobalRegisterRuler'
 import { HistoryControls } from './HistoryControls'
@@ -122,6 +124,12 @@ export function WorkspaceShell() {
     }
     if (type === 'bitmap') {
       return <BitmapPanel config={node.getConfig()} />
+    }
+    if (type === 'tilemap') {
+      return <TileMapPanel instanceId={node.getId()} />
+    }
+    if (type === 'tileeditor') {
+      return <TileEditorPanel instanceId={node.getId()} />
     }
     return (
       <ScreenPanel

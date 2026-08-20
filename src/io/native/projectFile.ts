@@ -1,10 +1,14 @@
 import { z } from 'zod'
 import type { ProjectSnapshot, ProjectState } from '../../domain/types'
 import { DEFAULT_BACKGROUND_CHARACTER } from '../../domain/types'
+import {
+  createDefaultTileMap,
+  createDefaultTileSet,
+} from '../../domain/project'
 import { assertValidProject } from '../../domain/validation'
 
 export const NATIVE_PROJECT_FILE_TYPE = 'vic20-sdd-project' as const
-export const NATIVE_PROJECT_SCHEMA_VERSION = 4 as const
+export const NATIVE_PROJECT_SCHEMA_VERSION = 5 as const
 
 const integerByte = z.number().int().min(0).max(255)
 
@@ -39,6 +43,20 @@ const projectSchema = z.object({
       colourRam: z.array(integerByte),
     }),
   ),
+  tileSet: z.object({
+    charRows: z.number().int(),
+    charCols: z.number().int(),
+    tiles: z.array(
+      z.object({
+        charCells: z.array(integerByte),
+      }),
+    ),
+  }),
+  tileMap: z.object({
+    rows: z.number().int(),
+    cols: z.number().int(),
+    cells: z.array(integerByte),
+  }),
 })
 
 const currentEnvelopeSchema = z.object({
@@ -131,13 +149,33 @@ export function migrateProjectEnvelope(value: unknown): unknown {
     }
     migrated = {
       ...migrated,
-      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      schemaVersion: 4,
       project: {
         ...migrated.project,
         backgroundCharacter:
           typeof migrated.project.backgroundCharacter === 'number'
             ? migrated.project.backgroundCharacter
             : DEFAULT_BACKGROUND_CHARACTER,
+      },
+    }
+  }
+
+  if (migrated.schemaVersion === 4) {
+    if (!isRecord(migrated.project)) {
+      throw new ProjectFileError('Schema 4 project payload is missing')
+    }
+    const legacyProject = migrated.project
+    migrated = {
+      ...migrated,
+      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      project: {
+        ...legacyProject,
+        tileSet: isRecord(legacyProject.tileSet)
+          ? legacyProject.tileSet
+          : createDefaultTileSet(),
+        tileMap: isRecord(legacyProject.tileMap)
+          ? legacyProject.tileMap
+          : createDefaultTileMap(),
       },
     }
   }

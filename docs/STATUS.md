@@ -266,6 +266,22 @@ The first Stage 4 bitmap slice is now integrated.
   display palette, removed the meaningless Panel instance field, and reduced
   the top ruler to real VIC registers plus a small read-only palette label.
 - Recorded the single-Screen and global-register-ruler decision.
+- Ported the legacy tile map and tile editor as Stage 6: a focused-tile
+  character grid with batched paint strokes, a tile palette with memoized
+  thumbnails, add/remove tile with correct map remapping, map selection,
+  fill, copy/paste, geometry resizing, and a pixel-budget-bounded viewport
+  with scroll controls for large maps.
+- Kept Tile Map and Tile Editor panels hidden in the default workspace; both
+  remain available as closeable panels from the workspace Add controls.
+- Added a hires/multicolour preview-mode policy to tile rendering. The ported
+  model stores no per-tile-character multicolour flag (the original's ambient
+  character attributes were dropped), so the preview mode is a user-chosen
+  global policy rather than data-derived.
+- Documented the "Edit as Bitmap" exclusion: the live Bitmap editor is bound
+  to a screen range, not tile character data, so opening a focused tile there
+  would require a new tile-scoped binding and is deferred.
+- Imported and exported legacy tile data and tile layout sections, replacing
+  the former deferred-import warnings.
 
 ## Verification
 

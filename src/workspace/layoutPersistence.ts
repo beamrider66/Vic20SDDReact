@@ -1,7 +1,7 @@
 import { Model, TabNode, type IJsonModel } from 'flexlayout-react'
 
 export const WORKSPACE_LAYOUT_STORAGE_KEY = 'vic20-sdd.workspace-layout'
-export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 5 as const
+export const WORKSPACE_LAYOUT_SCHEMA_VERSION = 6 as const
 
 export interface WorkspaceLayoutStorage {
   getItem(key: string): string | null
@@ -96,6 +96,7 @@ function hasValidRequiredPanels(model: Model): boolean {
   let primaryProjectIsValid = false
   let primaryCharacterIsValid = false
   let secondaryCharacterCanStayOpen = true
+  let optionalTilePanelsCanStayOpen = true
   model.visitNodes((node) => {
     if (node instanceof TabNode) {
       if (node.getComponent() === 'screen') {
@@ -115,6 +116,12 @@ function hasValidRequiredPanels(model: Model): boolean {
       } else if (node.getComponent() === 'character') {
         secondaryCharacterCanStayOpen &&= node.isEnableClose()
       }
+      if (
+        node.getComponent() === 'tilemap' ||
+        node.getComponent() === 'tileeditor'
+      ) {
+        optionalTilePanelsCanStayOpen &&= node.isEnableClose()
+      }
     }
   })
   return screenPanels === 1 &&
@@ -123,7 +130,8 @@ function hasValidRequiredPanels(model: Model): boolean {
     !projectPanelCanClose &&
     primaryProjectIsValid &&
     primaryCharacterIsValid &&
-    secondaryCharacterCanStayOpen
+    secondaryCharacterCanStayOpen &&
+    optionalTilePanelsCanStayOpen
 }
 
 export function loadWorkspaceModel(storage: WorkspaceLayoutStorage): Model {

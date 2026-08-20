@@ -145,5 +145,27 @@ export function serializeLegacyProject(
     appendByteLines(lines, colourRam, radix)
   })
 
+  const { tileSet, tileMap } = project
+
+  lines.push(
+    '',
+    ';tile data',
+    '',
+    `;tile char-rows=${tileSet.charRows}`,
+    `;tile char-cols=${tileSet.charCols}`,
+    `;tile rows=${tileMap.rows}`,
+    `;tile cols=${tileMap.cols}`,
+    '',
+    ';tiles',
+    'TileData:',
+  )
+  // The original importer creates one tile per `.byte` line, so each tile must
+  // be emitted on its own line rather than flattened into shared 8-byte lines.
+  tileSet.tiles.forEach((tile) => {
+    lines.push(`.byte ${tile.charCells.map((value) => formatByte(value, radix)).join(',')}`)
+  })
+  lines.push('', ';tile Layout', 'TileLayoutData:')
+  appendByteLines(lines, tileMap.cells, radix, tileMap.cols)
+
   return `${lines.join('\n')}\n`
 }

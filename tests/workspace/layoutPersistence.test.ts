@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   WORKSPACE_LAYOUT_STORAGE_KEY,
   ADDABLE_WORKSPACE_PANEL_TYPES,
+  WORKSPACE_PANELS,
   createPanelTab,
   loadWorkspaceModel,
   resetWorkspaceModel,
@@ -106,6 +107,31 @@ describe('workspace layout persistence', () => {
     const restored = loadWorkspaceModel(storage)
     expect(restored.getNodeById('project-primary')).toBeDefined()
     expect(restored.getNodeById('project-duplicate')).toBeUndefined()
+  })
+
+  it('makes added tile map and tile editor instances closeable', () => {
+    // Both tile panels allow multiple instances, so each added instance must be
+    // closeable (unlike the singleton Screen/Project panes).
+    for (const type of ['tilemap', 'tileeditor'] as const) {
+      expect(WORKSPACE_PANELS[type].allowMultiple).toBe(true)
+      expect(ADDABLE_WORKSPACE_PANEL_TYPES).toContain(type)
+
+      const tab = createPanelTab(type)
+      expect(tab.enableClose).toBe(true)
+    }
+    expect(WORKSPACE_PANELS.tilemap.preferredTabsetId).toBe('document-tabset')
+    expect(WORKSPACE_PANELS.tileeditor.preferredTabsetId).toBe(
+      'character-tool-tabset',
+    )
+  })
+
+  it('keeps tile panels hidden in the default workspace', () => {
+    const model = loadWorkspaceModel(new MemoryStorage())
+
+    expect(model.getNodeById('tilemap-primary')).toBeUndefined()
+    expect(model.getNodeById('tileeditor-primary')).toBeUndefined()
+    expect(ADDABLE_WORKSPACE_PANEL_TYPES).toContain('tilemap')
+    expect(ADDABLE_WORKSPACE_PANEL_TYPES).toContain('tileeditor')
   })
 
   it('starts with separate document and tool panes', () => {

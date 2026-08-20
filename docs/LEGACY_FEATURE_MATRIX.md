@@ -29,8 +29,8 @@ coordinated through jQuery document events and deferred timer callbacks.
 | Autosave | Serialized legacy export in local storage | Replace with versioned IndexedDB snapshots |
 | Layout | Golden Layout docked panels; popout icon disabled | Replace with FlexLayout and tested popouts in Stage 2 |
 | Undo/redo | Hand-written action objects cover selected screen mutations | Replace with mandatory project commands and one global patch history |
-| Tiles | Tile editor, tile palette and character dependencies | Deferred to Stage 6 |
-| Tile maps | Map selection, fill, copy/paste and geometry | Deferred to Stage 6 |
+| Tiles | Tile editor, tile palette and character dependencies | Stage 6; focused-tile character grid, tile palette, add/remove tile, and hires/multicolour preview ported. "Edit as Bitmap" (opening the focused tile in the live Bitmap editor) is excluded — the Bitmap editor is bound to a screen range, not tile character data, so it would need a new tile-scoped binding |
+| Tile maps | Map selection, fill, copy/paste and geometry | Stage 6; map selection, fill, copy/paste, geometry, bounded viewport, and batched paint strokes ported |
 | MINIGRAFIK integration (labelled MiniPaint in the original) | Fixed-geometry setup and PRG import/export helpers | Fixed 20 × 12, 8 × 16 setup and validated PRG import/export restored |
 
 ## Legacy text format observed

@@ -1,6 +1,13 @@
-import { createBlankScreen, createDefaultProject } from '../../domain/project'
+import {
+  assertTileGeometry,
+  createBlankScreen,
+  createDefaultProject,
+} from '../../domain/project'
 import {
   MAX_PROJECT_SCREENS,
+  MAX_TILE_CHAR_DIMENSION,
+  MAX_TILE_COUNT,
+  MAX_TILE_MAP_DIMENSION,
   DEFAULT_BACKGROUND_CHARACTER,
   type CharacterHeight,
   type ProjectState,
@@ -11,6 +18,8 @@ type DataMode =
   | { readonly kind: 'characters' }
   | { readonly kind: 'screen'; readonly index: number }
   | { readonly kind: 'colour'; readonly index: number }
+  | { readonly kind: 'tile-data' }
+  | { readonly kind: 'tile-layout' }
   | { readonly kind: 'ignored'; readonly section: string }
   | { readonly kind: 'none' }
 
@@ -141,6 +150,32 @@ function normalizeLegacyColourCells(
   return values.map((value) => value & 0x0f)
 }
 
+/**
+ * Parse a tile geometry setting (`;tile char-rows=`, etc.). Returns 0 when the
+ * setting is absent or invalid; invalid values (non-integer or out of range)
+ * are reported as warnings and mark the tile import as invalid so the caller
+ * skips it instead of silently substituting a default.
+ */
+function parseTileSetting(
+  raw: string,
+  name: string,
+  lineNumber: number,
+  min: number,
+  max: number,
+  warnings: Set<string>,
+  markInvalid: () => void,
+): number {
+  const parsed = Number.parseInt(raw, 10)
+  if (!Number.isInteger(parsed) || String(parsed) !== raw.trim() || parsed < min || parsed > max) {
+    warnings.add(
+      `Invalid ${name} setting ${JSON.stringify(raw)} on line ${lineNumber} (expected ${min}..${max}); tile data was not imported`,
+    )
+    markInvalid()
+    return 0
+  }
+  return parsed
+}
+
 export function parseLegacyProject(
   text: string,
   options: LegacyImportOptions = {},
@@ -154,6 +189,14 @@ export function parseLegacyProject(
   let characterHeight: CharacterHeight = 8
   let rleEncoded = false
   let mode: DataMode = { kind: 'none' }
+
+  let tileCharRows = 0
+  let tileCharCols = 0
+  let tileMapRows = 0
+  let tileMapCols = 0
+  let tileSettingsInvalid = false
+  const tileDataBytes: number[] = []
+  const tileLayoutBytes: number[] = []
 
   const characterBytes: number[] = []
   const screenBytes = new Map<number, number[]>()
@@ -177,6 +220,35 @@ export function parseLegacyProject(
     const columnSetting = extractSetting(line, 'col-count')
     const rowSetting = extractSetting(line, 'row-count')
     const heightSetting = extractSetting(line, 'char-height')
+    const tileCharRowsSetting = extractSetting(line, 'tile char-rows')
+    const tileCharColsSetting = extractSetting(line, 'tile char-cols')
+    const tileMapRowsSetting = extractSetting(line, 'tile rows')
+    const tileMapColsSetting = extractSetting(line, 'tile cols')
+
+    if (tileCharRowsSetting !== undefined) {
+      tileCharRows = parseTileSetting(tileCharRowsSetting, 'tile char-rows', lineNumber, 1, MAX_TILE_CHAR_DIMENSION, warnings, () => {
+        tileSettingsInvalid = true
+      })
+      return
+    }
+    if (tileCharColsSetting !== undefined) {
+      tileCharCols = parseTileSetting(tileCharColsSetting, 'tile char-cols', lineNumber, 1, MAX_TILE_CHAR_DIMENSION, warnings, () => {
+        tileSettingsInvalid = true
+      })
+      return
+    }
+    if (tileMapRowsSetting !== undefined) {
+      tileMapRows = parseTileSetting(tileMapRowsSetting, 'tile rows', lineNumber, 1, MAX_TILE_MAP_DIMENSION, warnings, () => {
+        tileSettingsInvalid = true
+      })
+      return
+    }
+    if (tileMapColsSetting !== undefined) {
+      tileMapCols = parseTileSetting(tileMapColsSetting, 'tile cols', lineNumber, 1, MAX_TILE_MAP_DIMENSION, warnings, () => {
+        tileSettingsInvalid = true
+      })
+      return
+    }
 
     if (backgroundSetting !== undefined) {
       background = Number.parseInt(backgroundSetting, 10)
@@ -238,11 +310,13 @@ export function parseLegacyProject(
     }
     if (
       lowerLine.startsWith(';tiles') ||
-      lowerLine.startsWith(';tile layout') ||
       lowerLine.startsWith(';tile data')
     ) {
-      mode = { kind: 'ignored', section: 'tile data' }
-      warnings.add('Tile and tile-map data is deferred and was not imported')
+      mode = { kind: 'tile-data' }
+      return
+    }
+    if (lowerLine.startsWith(';tile layout')) {
+      mode = { kind: 'tile-layout' }
       return
     }
     if (lowerLine.startsWith(';ambientchardata')) {
@@ -277,6 +351,12 @@ export function parseLegacyProject(
         colourBytes.set(mode.index, data)
         break
       }
+      case 'tile-data':
+        tileDataBytes.push(...values)
+        break
+      case 'tile-layout':
+        tileLayoutBytes.push(...values)
+        break
       case 'ignored':
       case 'none':
         break
@@ -344,6 +424,78 @@ export function parseLegacyProject(
   })
 
   project.screens = importedScreens
+
+  if (tileDataBytes.length > 0 || tileLayoutBytes.length > 0) {
+    // Missing settings fall back to the original editor's defaults; invalid
+    // settings already produced a warning and must abort the tile import.
+    const charRows = tileCharRows > 0 ? tileCharRows : 2
+    const charCols = tileCharCols > 0 ? tileCharCols : 2
+    const mapRows = tileMapRows > 0 ? tileMapRows : 1
+    const mapCols = tileMapCols > 0 ? tileMapCols : 1
+
+    let geometryValid = !tileSettingsInvalid
+    if (geometryValid) {
+      try {
+        assertTileGeometry(charRows, charCols, mapRows, mapCols)
+      } catch (error) {
+        geometryValid = false
+        warnings.add(
+          `Tile geometry ${charRows}×${charCols} chars, ${mapRows}×${mapCols} map is out of range; tile data was not imported`,
+        )
+      }
+    }
+
+    if (!geometryValid) {
+      // Both sections are skipped: importing only one half would leave the
+      // project in an inconsistent state and fail final validation.
+      warnings.add('Tile data and layout were not imported')
+    } else {
+      const cellsPerTile = charRows * charCols
+      const tileCount = Math.floor(tileDataBytes.length / cellsPerTile)
+      if (tileDataBytes.length % cellsPerTile !== 0) {
+        warnings.add(
+          `Tile data has ${tileDataBytes.length} bytes, which is not a multiple of the ${cellsPerTile} bytes per tile; the incomplete trailing tile was ignored`,
+        )
+      }
+      if (tileCount > 0 && tileCount <= MAX_TILE_COUNT) {
+        const tiles = Array.from({ length: tileCount }, (_, tileIndex) => {
+          const charCells = Array.from(
+            { length: cellsPerTile },
+            (_, cellIndex) =>
+              tileDataBytes[tileIndex * cellsPerTile + cellIndex] ?? 0,
+          )
+          return { charCells }
+        })
+        project.tileSet = { charRows, charCols, tiles }
+      } else if (tileCount === 0 && tileDataBytes.length > 0) {
+        warnings.add(
+          `Tile data has ${tileDataBytes.length} bytes but contains no complete ${cellsPerTile}-byte tile; tile data was not imported`,
+        )
+      } else if (tileDataBytes.length > 0) {
+        warnings.add(
+          `Tile data implies ${tileCount} tiles, which exceeds the ${MAX_TILE_COUNT} limit; tile data was not imported`,
+        )
+      }
+
+      const expectedLayoutCells = mapRows * mapCols
+      if (tileLayoutBytes.length > expectedLayoutCells) {
+        warnings.add(
+          `Tile layout has ${tileLayoutBytes.length} cells but the map needs ${expectedLayoutCells}; the extra cells were ignored`,
+        )
+      }
+      if (tileLayoutBytes.length >= expectedLayoutCells) {
+        project.tileMap = {
+          rows: mapRows,
+          cols: mapCols,
+          cells: tileLayoutBytes.slice(0, expectedLayoutCells),
+        }
+      } else if (tileLayoutBytes.length > 0) {
+        warnings.add(
+          `Tile layout has ${tileLayoutBytes.length} cells but the map needs ${expectedLayoutCells}; tile layout was not imported`,
+        )
+      }
+    }
+  }
 
   assertValidProject(project)
   return { project, warnings: [...warnings] }

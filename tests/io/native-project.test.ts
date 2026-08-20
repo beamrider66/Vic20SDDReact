@@ -28,7 +28,7 @@ describe('native project files', () => {
 
     expect(JSON.parse(text)).toMatchObject({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 4,
+      schemaVersion: 5,
     })
     expect(parseProjectFile(text)).toEqual(project)
   })
@@ -81,6 +81,50 @@ describe('native project files', () => {
       fileType: NATIVE_PROJECT_FILE_TYPE,
       schemaVersion: 3,
       project: legacyProject,
+    })
+
+    expect(parseProjectFile(text)).toEqual(project)
+  })
+
+  it('migrates a schema 3 project that predates both background character and tiles', () => {
+    const project = createDefaultProject({ name: 'Schema three pre-tile' })
+    const {
+      backgroundCharacter: _backgroundCharacter,
+      tileSet: _tileSet,
+      tileMap: _tileMap,
+      ...legacyProject
+    } = project
+    const text = JSON.stringify({
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: 3,
+      project: legacyProject,
+    })
+
+    // Migration must advance 3 -> 4 -> 5, adding backgroundCharacter at 4's
+    // predecessor step and default tileSet/tileMap at the 4 -> 5 step.
+    expect(parseProjectFile(text)).toEqual(project)
+  })
+
+  it('migrates a schema 4 project that predates tiles', () => {
+    const project = createDefaultProject({ name: 'Schema four pre-tile' })
+    const { tileSet: _tileSet, tileMap: _tileMap, ...legacyProject } = project
+    const text = JSON.stringify({
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: 4,
+      project: legacyProject,
+    })
+
+    expect(parseProjectFile(text)).toEqual(project)
+  })
+
+  it('preserves explicit tile data present in a schema 4 project', () => {
+    const project = createDefaultProject({ name: 'Schema four with tiles' })
+    project.tileSet.tiles.push({ charCells: [1, 2, 3, 4] })
+    project.tileMap.cells[0] = 1
+    const text = JSON.stringify({
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: 4,
+      project: structuredClone(project),
     })
 
     expect(parseProjectFile(text)).toEqual(project)

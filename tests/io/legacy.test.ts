@@ -49,7 +49,7 @@ describe('legacy project characterization', () => {
     expect(result.project.screens[0]!.colourRam).toEqual([1, 10, 10, 10])
   })
 
-  it('reports deferred tile sections without treating their bytes as screen data', () => {
+  it('imports tile data without treating its bytes as screen data', () => {
     const text = `
 ;row-count=1
 ;col-count=1
@@ -63,8 +63,215 @@ describe('legacy project characterization', () => {
 
     const result = parseLegacyProject(text)
 
-    expect(result.warnings).toContain('Tile and tile-map data is deferred and was not imported')
+    // Four bytes at the default 2×2 character grid form one tile.
     expect(result.project.screens[0]!.characterRam).toEqual([4])
+    expect(result.project.tileSet.tiles).toHaveLength(1)
+    expect(result.project.tileSet.tiles[0]!.charCells).toEqual([99, 99, 99, 99])
+  })
+
+  it('imports tile data and layout with explicit geometry settings', () => {
+    const text = `
+;row-count=1
+;col-count=1
+;screen data0
+.byte 4
+;colour data0
+.byte 2
+;tile char-rows=1
+;tile char-cols=2
+;tile rows=2
+;tile cols=3
+;tiles
+.byte 1,2,3,4,5,6
+;tile Layout
+.byte 0,1,0,1,0,1
+`
+
+    const result = parseLegacyProject(text)
+
+    expect(result.project.tileSet.charRows).toBe(1)
+    expect(result.project.tileSet.charCols).toBe(2)
+    expect(result.project.tileSet.tiles).toHaveLength(3)
+    expect(result.project.tileSet.tiles[0]!.charCells).toEqual([1, 2])
+    expect(result.project.tileSet.tiles[2]!.charCells).toEqual([5, 6])
+    expect(result.project.tileMap.rows).toBe(2)
+    expect(result.project.tileMap.cols).toBe(3)
+    expect(result.project.tileMap.cells).toEqual([0, 1, 0, 1, 0, 1])
+  })
+
+  it('round-trips tile data and layout through legacy export and import', () => {
+    const project = createDefaultProject({ name: 'Tile round trip' })
+    project.tileSet.charRows = 2
+    project.tileSet.charCols = 2
+    project.tileSet.tiles = [
+      { charCells: [10, 20, 30, 40] },
+      { charCells: [50, 60, 70, 80] },
+    ]
+    project.tileMap.rows = 2
+    project.tileMap.cols = 2
+    project.tileMap.cells = [0, 1, 1, 0]
+
+    const text = serializeLegacyProject(project)
+    const result = parseLegacyProject(text, { projectName: 'Tile round trip' })
+
+    expect(result.project.tileSet.charRows).toBe(2)
+    expect(result.project.tileSet.charCols).toBe(2)
+    expect(result.project.tileSet.tiles).toEqual(project.tileSet.tiles)
+    expect(result.project.tileMap.rows).toBe(2)
+    expect(result.project.tileMap.cols).toBe(2)
+    expect(result.project.tileMap.cells).toEqual([0, 1, 1, 0])
+  })
+
+  it('skips tile import when a geometry setting is out of range', () => {
+    const text = `
+;row-count=1
+;col-count=1
+;screen data0
+.byte 4
+;colour data0
+.byte 2
+;tile char-rows=9
+;tile char-cols=2
+;tile rows=2
+;tile cols=2
+;tiles
+.byte 1,2,3,4
+;tile Layout
+.byte 0,1,0,1
+`
+
+    const result = parseLegacyProject(text)
+
+    // The invalid setting aborts the whole tile import; the project keeps its
+    // default (unmodified) tile set and map.
+    expect(result.warnings.some((warning) => warning.includes('tile char-rows'))).toBe(true)
+    expect(result.warnings).toContain('Tile data and layout were not imported')
+    expect(result.project.tileSet.tiles).toHaveLength(1)
+    expect(result.project.tileSet.tiles[0]!.charCells).toEqual([0, 0, 0, 0])
+    expect(result.project.tileMap.rows).toBe(64)
+    expect(result.project.tileMap.cols).toBe(38)
+  })
+
+  it('skips tile import when a geometry setting is not an integer', () => {
+    const text = `
+;row-count=1
+;col-count=1
+;screen data0
+.byte 4
+;colour data0
+.byte 2
+;tile char-rows=2.5
+;tile char-cols=2
+;tile rows=2
+;tile cols=2
+;tiles
+.byte 1,2,3,4
+;tile Layout
+.byte 0,1,0,1
+`
+
+    const result = parseLegacyProject(text)
+
+    expect(result.warnings.some((warning) => warning.includes('tile char-rows'))).toBe(true)
+    expect(result.warnings).toContain('Tile data and layout were not imported')
+    expect(result.project.tileMap.rows).toBe(64)
+  })
+
+  it('warns when tile data ends in an incomplete tile', () => {
+    const text = `
+;row-count=1
+;col-count=1
+;screen data0
+.byte 4
+;colour data0
+.byte 2
+;tile char-rows=1
+;tile char-cols=2
+;tile rows=1
+;tile cols=1
+;tiles
+.byte 1,2,3
+;tile Layout
+.byte 0
+`
+
+    const result = parseLegacyProject(text)
+
+    // 3 bytes at 2 per tile: one full tile is imported, the trailing byte is
+    // reported rather than silently dropped.
+    expect(result.project.tileSet.tiles).toHaveLength(1)
+    expect(result.project.tileSet.tiles[0]!.charCells).toEqual([1, 2])
+    expect(result.warnings.some((warning) => warning.includes('not a multiple'))).toBe(true)
+  })
+
+  it('warns when the tile layout has more cells than the map needs', () => {
+    const text = `
+;row-count=1
+;col-count=1
+;screen data0
+.byte 4
+;colour data0
+.byte 2
+;tile char-rows=1
+;tile char-cols=1
+;tile rows=1
+;tile cols=1
+;tiles
+.byte 7
+;tile Layout
+.byte 0,1,2
+`
+
+    const result = parseLegacyProject(text)
+
+    expect(result.project.tileMap.cells).toEqual([0])
+    expect(result.warnings.some((warning) => warning.includes('extra cells'))).toBe(true)
+  })
+
+  it('emits one .byte line per tile so the original line-oriented importer reads them back', () => {
+    const project = createDefaultProject({ name: 'Line oriented' })
+    project.tileSet.charRows = 2
+    project.tileSet.charCols = 2
+    project.tileSet.tiles = [
+      { charCells: [1, 2, 3, 4] },
+      { charCells: [5, 6, 7, 8] },
+    ]
+    project.tileMap.rows = 1
+    project.tileMap.cols = 2
+    project.tileMap.cells = [0, 1]
+
+    const text = serializeLegacyProject(project, { radix: 'decimal' })
+    const lines = text.split(/\r?\n|\r/)
+
+    // Locate the tile data section (between `;tiles` and `;tile Layout`).
+    const start = lines.findIndex((line) => line.trim() === ';tiles')
+    const end = lines.findIndex((line) => line.trim() === ';tile Layout')
+    expect(start).toBeGreaterThanOrEqual(0)
+    expect(end).toBeGreaterThan(start)
+
+    const byteLines = lines
+      .slice(start, end)
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith('.byte'))
+
+    // The original importer creates one tile per `.byte` line, so there must
+    // be exactly one line per tile, each holding exactly that tile's cells.
+    expect(byteLines).toHaveLength(2)
+    expect(byteLines[0]).toBe('.byte 1,2,3,4')
+    expect(byteLines[1]).toBe('.byte 5,6,7,8')
+
+    // Simulating the original importer (one tile per line) must reproduce the
+    // tiles exactly.
+    const importedTiles = byteLines.map((line) =>
+      line
+        .slice('.byte'.length)
+        .split(',')
+        .map((value) => Number.parseInt(value, 10)),
+    )
+    expect(importedTiles).toEqual([
+      [1, 2, 3, 4],
+      [5, 6, 7, 8],
+    ])
   })
 
   it('rejects malformed numeric tokens instead of partially parsing them', () => {

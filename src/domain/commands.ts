@@ -2,11 +2,14 @@ import type { Draft } from 'immer'
 import { decodeColourCell, encodeColourCell, pixelSourceValue } from './colour'
 import {
   assertSupportedScreenGeometry,
+  assertTileGeometry,
   createBlankCharacter,
   createBlankScreen,
+  createBlankTile,
 } from './project'
 import {
   MAX_PROJECT_SCREENS,
+  MAX_TILE_COUNT,
   type CharacterHeight,
   type CharacterMode,
   type GlobalColourRegister,
@@ -28,6 +31,12 @@ export type ProjectCommand =
   | SetCharacterHeightCommand
   | AddScreenCommand
   | RemoveScreenCommand
+  | SetTileGeometryCommand
+  | SetTileMapSizeCommand
+  | SetTileMapCellCommand
+  | SetTileCharCellCommand
+  | AddTileCommand
+  | RemoveTileCommand
   | ReplaceProjectCommand
   | BatchProjectCommand
 
@@ -106,6 +115,40 @@ export interface RemoveScreenCommand {
   readonly screenId: string
 }
 
+export interface SetTileGeometryCommand {
+  readonly type: 'tile/geometry'
+  readonly charRows: number
+  readonly charCols: number
+}
+
+export interface SetTileMapSizeCommand {
+  readonly type: 'tilemap/resize'
+  readonly rows: number
+  readonly cols: number
+}
+
+export interface SetTileMapCellCommand {
+  readonly type: 'tilemap/set-cell'
+  readonly cellIndex: number
+  readonly tileIndex: number
+}
+
+export interface SetTileCharCellCommand {
+  readonly type: 'tile/set-char-cell'
+  readonly tileIndex: number
+  readonly charCellIndex: number
+  readonly character: number
+}
+
+export interface AddTileCommand {
+  readonly type: 'tile/add'
+}
+
+export interface RemoveTileCommand {
+  readonly type: 'tile/remove'
+  readonly tileIndex: number
+}
+
 export interface ReplaceProjectCommand {
   readonly type: 'project/replace'
   readonly project: ProjectState
@@ -165,6 +208,42 @@ function resizeArray(
     }
   }
 
+  return target
+}
+
+function resizeTileCharCells(
+  source: readonly number[],
+  oldCols: number,
+  oldRows: number,
+  newCols: number,
+  newRows: number,
+): number[] {
+  const target = Array.from({ length: newCols * newRows }, () => 0)
+  const copiedRows = Math.min(oldRows, newRows)
+  const copiedCols = Math.min(oldCols, newCols)
+  for (let row = 0; row < copiedRows; row += 1) {
+    for (let col = 0; col < copiedCols; col += 1) {
+      target[row * newCols + col] = source[row * oldCols + col] ?? 0
+    }
+  }
+  return target
+}
+
+function resizeTileMapCells(
+  source: readonly number[],
+  oldCols: number,
+  oldRows: number,
+  newCols: number,
+  newRows: number,
+): number[] {
+  const target = Array.from({ length: newCols * newRows }, () => 0)
+  const copiedRows = Math.min(oldRows, newRows)
+  const copiedCols = Math.min(oldCols, newCols)
+  for (let row = 0; row < copiedRows; row += 1) {
+    for (let col = 0; col < copiedCols; col += 1) {
+      target[row * newCols + col] = source[row * oldCols + col] ?? 0
+    }
+  }
   return target
 }
 
@@ -446,6 +525,128 @@ export function mutateProject(
         throw new InvalidProjectCommandError(`Screen ${command.screenId} does not exist`)
       }
       draft.screens.splice(index, 1)
+      return
+    }
+
+    case 'tile/geometry': {
+      try {
+        assertTileGeometry(
+          command.charRows,
+          command.charCols,
+          draft.tileMap.rows,
+          draft.tileMap.cols,
+        )
+      } catch (error) {
+        throw new InvalidProjectCommandError(
+          error instanceof Error ? error.message : 'Unsupported tile geometry',
+        )
+      }
+      const { charRows, charCols } = command
+      if (charRows === draft.tileSet.charRows && charCols === draft.tileSet.charCols) {
+        return
+      }
+      draft.tileSet.tiles = draft.tileSet.tiles.map((tile) => ({
+        charCells: resizeTileCharCells(
+          tile.charCells,
+          draft.tileSet.charCols,
+          draft.tileSet.charRows,
+          charCols,
+          charRows,
+        ),
+      }))
+      draft.tileSet.charRows = charRows
+      draft.tileSet.charCols = charCols
+      return
+    }
+
+    case 'tilemap/resize': {
+      try {
+        assertTileGeometry(
+          draft.tileSet.charRows,
+          draft.tileSet.charCols,
+          command.rows,
+          command.cols,
+        )
+      } catch (error) {
+        throw new InvalidProjectCommandError(
+          error instanceof Error ? error.message : 'Unsupported tile map size',
+        )
+      }
+      const { rows, cols } = command
+      if (rows === draft.tileMap.rows && cols === draft.tileMap.cols) {
+        return
+      }
+      draft.tileMap.cells = resizeTileMapCells(
+        draft.tileMap.cells,
+        draft.tileMap.cols,
+        draft.tileMap.rows,
+        cols,
+        rows,
+      )
+      draft.tileMap.rows = rows
+      draft.tileMap.cols = cols
+      return
+    }
+
+    case 'tilemap/set-cell': {
+      const { cells } = draft.tileMap
+      requireIntegerRange(command.cellIndex, 0, cells.length - 1, 'Tile map cell')
+      const maxTileIndex = draft.tileSet.tiles.length - 1
+      requireIntegerRange(command.tileIndex, 0, maxTileIndex, 'Tile index')
+      cells[command.cellIndex] = command.tileIndex
+      return
+    }
+
+    case 'tile/set-char-cell': {
+      const tile = draft.tileSet.tiles[command.tileIndex]
+      if (tile === undefined) {
+        throw new InvalidProjectCommandError(`Tile ${command.tileIndex} does not exist`)
+      }
+      requireIntegerRange(
+        command.charCellIndex,
+        0,
+        tile.charCells.length - 1,
+        'Tile character cell',
+      )
+      const hardware = getHardwareProfile(draft.target.hardware)
+      requireIntegerRange(
+        command.character,
+        0,
+        hardware.character.count - 1,
+        'Character index',
+      )
+      tile.charCells[command.charCellIndex] = command.character
+      return
+    }
+
+    case 'tile/add': {
+      if (draft.tileSet.tiles.length >= MAX_TILE_COUNT) {
+        throw new InvalidProjectCommandError(
+          `A tile set can contain at most ${MAX_TILE_COUNT} tiles`,
+        )
+      }
+      draft.tileSet.tiles.push(
+        createBlankTile(draft.tileSet.charRows, draft.tileSet.charCols),
+      )
+      return
+    }
+
+    case 'tile/remove': {
+      if (draft.tileSet.tiles.length <= 1) {
+        throw new InvalidProjectCommandError('A tile set must retain at least one tile')
+      }
+      const index = draft.tileSet.tiles.findIndex(
+        (_, tileIndex) => tileIndex === command.tileIndex,
+      )
+      if (index < 0) {
+        throw new InvalidProjectCommandError(`Tile ${command.tileIndex} does not exist`)
+      }
+      draft.tileSet.tiles.splice(index, 1)
+      draft.tileMap.cells = draft.tileMap.cells.map((tileIndex) => {
+        if (tileIndex === index) return 0
+        if (tileIndex > index) return tileIndex - 1
+        return tileIndex
+      })
       return
     }
 

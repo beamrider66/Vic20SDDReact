@@ -17,6 +17,7 @@ export interface EditorTools {
   readonly screenCellFocused: boolean
   readonly screenSelectionCells: readonly ScreenSelectionCellToolState[]
   readonly screenSelectionReveal: ScreenSelectionRevealRequest | undefined
+  readonly focusedTileIndex: number
   readonly setCharacterIndex: (value: number) => void
   readonly setCharacterColour: (value: number) => void
   readonly setMulticolour: (value: boolean) => void
@@ -27,6 +28,7 @@ export interface EditorTools {
   readonly revealScreenSelectionInCharacterEditor: (
     cells: readonly ScreenSelectionCellToolState[],
   ) => void
+  readonly setFocusedTileIndex: (value: number) => void
 }
 
 export interface ScreenSelectionRevealRequest {
@@ -54,6 +56,10 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     useState<readonly ScreenSelectionCellToolState[]>([])
   const [screenSelectionReveal, setScreenSelectionReveal] =
     useState<ScreenSelectionRevealRequest>()
+  const [focusedTileIndex, setFocusedTileIndexState] = useState(0)
+  const setFocusedTileIndex = useCallback((value: number) => {
+    setFocusedTileIndexState(value)
+  }, [])
   const setMulticolour = useCallback((value: boolean) => {
     setMulticolourState(value)
   }, [])
@@ -87,6 +93,7 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     setScreenCellFocused(false)
     setScreenSelectionCellsState([])
     setScreenSelectionReveal(undefined)
+    setFocusedTileIndexState(0)
   }, [documentEpoch, hardware.character.initialForeground])
   const value = useMemo<EditorTools>(() => ({
     characterIndex,
@@ -95,12 +102,14 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     screenCellFocused,
     screenSelectionCells,
     screenSelectionReveal,
+    focusedTileIndex,
     setCharacterIndex,
     setCharacterColour,
     setMulticolour,
     setScreenCellFocused,
     setScreenSelectionCells,
     revealScreenSelectionInCharacterEditor,
+    setFocusedTileIndex,
   }), [
     characterColour,
     characterIndex,
@@ -108,9 +117,11 @@ export function EditorToolsProvider({ children }: { readonly children: ReactNode
     screenCellFocused,
     screenSelectionCells,
     screenSelectionReveal,
+    focusedTileIndex,
     setMulticolour,
     setScreenSelectionCells,
     revealScreenSelectionInCharacterEditor,
+    setFocusedTileIndex,
   ])
 
   return (
