@@ -1,6 +1,6 @@
 # Migration status
 
-Last updated: 28 July 2026
+Last updated: 26 August 2026
 
 ## Current milestone
 
@@ -57,6 +57,8 @@ The first Stage 4 bitmap slice is now integrated.
   palette, defaulting PAL and NTSC projects to the matching VICE Mike palette.
 - Migrated native schema 3 projects to schema 4 with an explicit saved
   background character, defaulting older projects to VIC space (32).
+- Migrated native schema 5 projects to schema 6 with a saved keyboard character
+  base, defaulting older projects to 0.
 - Integrated FlexLayout with dockable, draggable, and external-window panels.
 - Added tab tear-out: releasing a dragged tab beyond its current browser window
   opens that existing panel in a native FlexLayout popout near the release point.
@@ -177,6 +179,10 @@ The first Stage 4 bitmap slice is now integrated.
   colour with MC off, wrap across rows, and commit each character through global
   history. Enter, arrows, Shift+arrows, Backspace, Delete, Select All, and the
   clipboard/history shortcuts are handled on the focused Screen canvas.
+- Added an undoable, saved Keyboard character base in Project settings so the
+  64-character VIC typing map can target character ranges starting from 0 to
+  255, ignoring translated indices beyond 255. Native and legacy files preserve
+  it; older files default to 0.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
   toggle; removed zoom and redundant Screen/Character panel title rows.
 - Collapsed Sync, character index, Multicolour, and the four pixel-source choices
@@ -289,7 +295,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           159 tests pass
+npm.cmd test           231 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```

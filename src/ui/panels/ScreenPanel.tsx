@@ -830,7 +830,10 @@ export function ScreenPanel({
       backspaceAtCursor(cursor)
       return
     }
-    const character = vic20ScreenCodeForKeyboardKey(event.key)
+    const character = vic20ScreenCodeForKeyboardKey(
+      event.key,
+      project.keyboardCharacterBase,
+    )
     if (character !== undefined) {
       event.preventDefault()
       typeCharacterAtCursor(cursor, character, event.key)
@@ -1489,7 +1492,8 @@ export function ScreenPanel({
         range to move it; hold Ctrl/Cmd or Option/Alt while dragging to copy it.
         Draw paints a continuous stroke with the character, CHAR colour, and MC
         attributes enabled by Affects as one undoable hardware transaction.
-        With a single cell selected, typing uses the VIC uppercase/graphics map,
+        With a single cell selected, typing uses the VIC uppercase/graphics map
+        starting at character {project.keyboardCharacterBase},
         the current CHAR colour, and Hires state; Enter and arrow keys move the
         cursor, Shift+arrows extend the selection, and Backspace clears the
         previous cell.

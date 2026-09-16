@@ -32,6 +32,22 @@ describe('screen keyboard typing', () => {
     expect(vic20ScreenCodeForKeyboardKey('Enter')).toBeUndefined()
   })
 
+  it('offsets the keyboard map from the project character base', () => {
+    expect(vic20ScreenCodeForKeyboardKey('@', 64)).toBe(64)
+    expect(vic20ScreenCodeForKeyboardKey('A', 64)).toBe(65)
+    expect(vic20ScreenCodeForKeyboardKey('z', 64)).toBe(90)
+    expect(vic20ScreenCodeForKeyboardKey(' ', 64)).toBe(96)
+    expect(vic20ScreenCodeForKeyboardKey('?', 64)).toBe(127)
+  })
+
+  it('ignores translated characters that overflow character memory', () => {
+    expect(vic20ScreenCodeForKeyboardKey('@', 250)).toBe(250)
+    expect(vic20ScreenCodeForKeyboardKey('A', 250)).toBe(251)
+    expect(vic20ScreenCodeForKeyboardKey('E', 250)).toBe(255)
+    expect(vic20ScreenCodeForKeyboardKey('F', 250)).toBeUndefined()
+    expect(vic20ScreenCodeForKeyboardKey('?', 250)).toBeUndefined()
+  })
+
   it('recognizes only a single selected cell as a typing cursor', () => {
     expect(singleCellTypingCursor({
       anchorRow: 2,

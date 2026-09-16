@@ -128,6 +128,13 @@ export function validateProject(project: ProjectSnapshot): ValidationResult {
     0,
     expectedCharacterCount - 1,
   )
+  addRangeIssue(
+    issues,
+    'keyboardCharacterBase',
+    project.keyboardCharacterBase,
+    0,
+    expectedCharacterCount - 1,
+  )
   if (project.characters.length !== expectedCharacterCount) {
     issues.push({
       path: 'characters',

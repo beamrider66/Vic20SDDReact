@@ -49,4 +49,16 @@ describe('VIC project validation', () => {
       'Logical screen may contain at most 1048576 cells',
     )
   })
+
+  it('requires the keyboard character base to name a character slot', () => {
+    const project = createDefaultProject()
+    project.keyboardCharacterBase = 256
+
+    const result = validateProject(project)
+
+    expect(result.valid).toBe(false)
+    expect(result.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ path: 'keyboardCharacterBase' }),
+    ]))
+  })
 })

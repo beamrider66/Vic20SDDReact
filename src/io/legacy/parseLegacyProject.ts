@@ -9,6 +9,7 @@ import {
   MAX_TILE_COUNT,
   MAX_TILE_MAP_DIMENSION,
   DEFAULT_BACKGROUND_CHARACTER,
+  DEFAULT_KEYBOARD_CHARACTER_BASE,
   type CharacterHeight,
   type ProjectState,
 } from '../../domain/types'
@@ -184,6 +185,7 @@ export function parseLegacyProject(
   let border = 3
   let auxiliary = 2
   let backgroundCharacter = DEFAULT_BACKGROUND_CHARACTER
+  let keyboardCharacterBase = DEFAULT_KEYBOARD_CHARACTER_BASE
   let columns = 22
   let rows = 23
   let characterHeight: CharacterHeight = 8
@@ -217,6 +219,7 @@ export function parseLegacyProject(
     const borderSetting = extractSetting(line, 'border-colour')
     const auxiliarySetting = extractSetting(line, 'aux-colour')
     const backgroundCharacterSetting = extractSetting(line, 'background-character')
+    const keyboardCharacterBaseSetting = extractSetting(line, 'keyboard-character-base')
     const columnSetting = extractSetting(line, 'col-count')
     const rowSetting = extractSetting(line, 'row-count')
     const heightSetting = extractSetting(line, 'char-height')
@@ -271,6 +274,20 @@ export function parseLegacyProject(
       ) {
         throw new Error(
           `Background character must be an integer from 0 to 255; received ${JSON.stringify(backgroundCharacterSetting)}`,
+        )
+      }
+      return
+    }
+    if (keyboardCharacterBaseSetting !== undefined) {
+      keyboardCharacterBase = Number.parseInt(keyboardCharacterBaseSetting, 10)
+      const maximum = 255
+      if (
+        !Number.isInteger(keyboardCharacterBase) ||
+        keyboardCharacterBase < 0 ||
+        keyboardCharacterBase > maximum
+      ) {
+        throw new Error(
+          `Keyboard character base must be an integer from 0 to ${maximum}; received ${JSON.stringify(keyboardCharacterBaseSetting)}`,
         )
       }
       return
@@ -371,6 +388,7 @@ export function parseLegacyProject(
     characterTemplate: 'vic20-rom',
     screenTemplate: 'blank',
     backgroundCharacter,
+    keyboardCharacterBase,
   })
   project.registers.background = background
   project.registers.border = border

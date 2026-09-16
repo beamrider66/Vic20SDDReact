@@ -8,7 +8,7 @@ The native JSON envelope contains:
 
 ```text
 fileType:      vic20-sdd-project
-schemaVersion: 4
+schemaVersion: 6
 project:       complete ProjectState
 ```
 
@@ -22,6 +22,8 @@ implicit; schema 2 stores `target.hardware: "vic20"`. Each older form is migrate
 in order before current validation. Schema 3 stores `target.paletteId`; schema 2
 PAL and NTSC projects migrate to the matching Mike palette. Schema 4 stores the
 project-level `backgroundCharacter`; older projects migrate to VIC space (32).
+Schema 5 adds tile data, and schema 6 adds the project-level
+`keyboardCharacterBase`; older projects migrate to base 0.
 Future upgrades must add a migration rather than weakening current validation.
 
 The top Project menu exposes this native boundary directly. Native Save downloads a
@@ -44,6 +46,8 @@ The legacy assembler-like exporter supports:
 - 8- and 16-row character data.
 - The project background character through the compatible
   `;background-character=N` setting extension.
+- The keyboard character base through the compatible
+  `;keyboard-character-base=N` setting extension.
 
 The Project menu exposes this adapter separately as `Import legacy...` and
 `Export legacy...`; native Load/Save remain unambiguous. Import accepts `.txt`

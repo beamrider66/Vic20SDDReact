@@ -98,6 +98,7 @@ export function serializeLegacyProject(
     `;border-colour=${project.registers.border}`,
     `;aux-colour=${project.registers.auxiliary}`,
     `;background-character=${project.backgroundCharacter}`,
+    `;keyboard-character-base=${project.keyboardCharacterBase}`,
   ]
 
   if (useRle) {

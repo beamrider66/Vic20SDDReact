@@ -11,6 +11,7 @@ contains:
 - An explicit hardware profile, PAL or NTSC video standard, and display palette.
 - Screen columns, rows, and character height.
 - Global background, border, and auxiliary register values.
+- Project-level background-character and keyboard-character-base settings.
 - 256 character bitmaps.
 - One to five screen character-RAM and colour-RAM buffers. VIC-20 New and
   legacy-import workflows populate all five traditional editor slots; the
@@ -72,6 +73,8 @@ The initial invariants include:
 - Unique screen identifiers.
 - Screen buffers matching configured geometry.
 - Character RAM bytes from `0..255`.
+- A keyboard character base from `0..255`; translated characters beyond 255
+  are ignored.
 - Colour RAM nibbles from `0..15`.
 - Between one and five screens.
 

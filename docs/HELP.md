@@ -106,6 +106,10 @@ Their tooltips show the next transaction that will be undone or redone.
 - **Display palette** selects a saved preview palette.
 - **Background character** selects the character number used when screen cells
   are cleared or newly created. Changing it does not rewrite existing cells.
+- **Keyboard character base** selects the first slot of the 64-character
+  uppercase/graphics typing map. For example, base 64 maps `@` to character 64,
+  `A` to 65, and `?` to 127. The VIC-20 range is 0 through 255; any key whose
+  translated character would exceed 255 is ignored.
 - **Logical screen size** resizes all screens together. Existing top-left cells
   are retained. New cells use the background character and the hardware's
   initial foreground colour.
@@ -153,7 +157,8 @@ focused character number.
 ### Typing
 
 Select one cell and type directly into the Screen canvas. Typing follows the
-legacy VIC uppercase/graphics key map:
+legacy VIC uppercase/graphics key map, offset by the project's Keyboard
+character base:
 
 - A–Z and a–z select VIC screen codes 1–26.
 - `@`, `[`, `£`, and `]` select screen codes 0 and 27–29.
@@ -356,7 +361,7 @@ selection. **Delete** maps to Clear and changes every selected pixel to BG.
 ## Saving, loading, and autosave
 
 Native project files preserve the complete project: name, target, palette,
-background character, registers, all character bitmaps, every screen, and
+background character, keyboard character base, registers, all character bitmaps, every screen, and
 screen names and identifiers. Native files are versioned and older supported
 schemas are migrated when loaded.
 

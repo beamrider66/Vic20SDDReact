@@ -18,6 +18,7 @@ describe('native project files', () => {
     })
     project.registers.auxiliary = 15
     project.backgroundCharacter = 96
+    project.keyboardCharacterBase = 64
     project.target.paletteId = 'vice'
     project.characters[17]!.rows[15] = 0xaa
     project.screens[0]!.id = 'opening-screen'
@@ -28,7 +29,7 @@ describe('native project files', () => {
 
     expect(JSON.parse(text)).toMatchObject({
       fileType: NATIVE_PROJECT_FILE_TYPE,
-      schemaVersion: 5,
+      schemaVersion: 6,
     })
     expect(parseProjectFile(text)).toEqual(project)
   })
@@ -125,6 +126,18 @@ describe('native project files', () => {
       fileType: NATIVE_PROJECT_FILE_TYPE,
       schemaVersion: 4,
       project: structuredClone(project),
+    })
+
+    expect(parseProjectFile(text)).toEqual(project)
+  })
+
+  it('defaults schema 5 projects to keyboard character base zero', () => {
+    const project = createDefaultProject({ name: 'Schema five' })
+    const { keyboardCharacterBase: _keyboardCharacterBase, ...legacyProject } = project
+    const text = JSON.stringify({
+      fileType: NATIVE_PROJECT_FILE_TYPE,
+      schemaVersion: 5,
+      project: legacyProject,
     })
 
     expect(parseProjectFile(text)).toEqual(project)

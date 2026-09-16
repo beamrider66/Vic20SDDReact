@@ -24,28 +24,38 @@ export function screenTypingCursorForCharacter(
 
 export function vic20ScreenCodeForKeyboardKey(
   key: string,
+  characterBase = 0,
 ): number | undefined {
-  if (Array.from(key).length !== 1) {
+  if (
+    Array.from(key).length !== 1 ||
+    !Number.isInteger(characterBase) ||
+    characterBase < 0 ||
+    characterBase > 255
+  ) {
     return undefined
+  }
+  const translatedCharacter = (offset: number): number | undefined => {
+    const character = characterBase + offset
+    return character <= 255 ? character : undefined
   }
   const upper = key.toUpperCase()
   if (upper >= 'A' && upper <= 'Z') {
-    return upper.charCodeAt(0) - 64
+    return translatedCharacter(upper.charCodeAt(0) - 64)
   }
   if (key === '@') {
-    return 0
+    return translatedCharacter(0)
   }
   if (key === '[') {
-    return 27
+    return translatedCharacter(27)
   }
   if (key === '£') {
-    return 28
+    return translatedCharacter(28)
   }
   if (key === ']') {
-    return 29
+    return translatedCharacter(29)
   }
   const code = key.charCodeAt(0)
-  return code >= 32 && code <= 63 ? code : undefined
+  return code >= 32 && code <= 63 ? translatedCharacter(code) : undefined
 }
 
 export function singleCellTypingCursor(

@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import type { ProjectSnapshot, ProjectState } from '../../domain/types'
-import { DEFAULT_BACKGROUND_CHARACTER } from '../../domain/types'
+import {
+  DEFAULT_BACKGROUND_CHARACTER,
+  DEFAULT_KEYBOARD_CHARACTER_BASE,
+} from '../../domain/types'
 import {
   createDefaultTileMap,
   createDefaultTileSet,
@@ -8,7 +11,7 @@ import {
 import { assertValidProject } from '../../domain/validation'
 
 export const NATIVE_PROJECT_FILE_TYPE = 'vic20-sdd-project' as const
-export const NATIVE_PROJECT_SCHEMA_VERSION = 5 as const
+export const NATIVE_PROJECT_SCHEMA_VERSION = 6 as const
 
 const integerByte = z.number().int().min(0).max(255)
 
@@ -16,6 +19,7 @@ const projectSchema = z.object({
   formatVersion: z.literal(1),
   name: z.string().trim().min(1),
   backgroundCharacter: integerByte,
+  keyboardCharacterBase: integerByte,
   target: z.object({
     hardware: z.literal('vic20'),
     videoStandard: z.enum(['PAL', 'NTSC']),
@@ -176,6 +180,23 @@ export function migrateProjectEnvelope(value: unknown): unknown {
         tileMap: isRecord(legacyProject.tileMap)
           ? legacyProject.tileMap
           : createDefaultTileMap(),
+      },
+    }
+  }
+
+  if (migrated.schemaVersion === 5) {
+    if (!isRecord(migrated.project)) {
+      throw new ProjectFileError('Schema 5 project payload is missing')
+    }
+    migrated = {
+      ...migrated,
+      schemaVersion: NATIVE_PROJECT_SCHEMA_VERSION,
+      project: {
+        ...migrated.project,
+        keyboardCharacterBase:
+          typeof migrated.project.keyboardCharacterBase === 'number'
+            ? migrated.project.keyboardCharacterBase
+            : DEFAULT_KEYBOARD_CHARACTER_BASE,
       },
     }
   }

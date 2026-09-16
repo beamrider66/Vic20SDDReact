@@ -393,6 +393,15 @@ describe('legacy project characterization', () => {
     expect(text).not.toContain(';screen data')
   })
 
+  it('round-trips the keyboard character base legacy extension', () => {
+    const project = createDefaultProject({ keyboardCharacterBase: 128 })
+
+    const text = serializeLegacyProject(project)
+
+    expect(text).toContain(';keyboard-character-base=128')
+    expect(parseLegacyProject(text).project.keyboardCharacterBase).toBe(128)
+  })
+
   it('uses the compact legacy literal and repeated-value RLE forms', () => {
     const project = createDefaultProject({ columns: 4, rows: 1 })
     project.screens[0]!.characterRam = [7, 7, 7, 1]

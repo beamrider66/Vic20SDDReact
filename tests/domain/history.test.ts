@@ -36,6 +36,21 @@ describe('pervasive project history', () => {
     expect(history.project.backgroundCharacter).toBe(96)
   })
 
+  it('undoes and redoes the keyboard character base', () => {
+    const history = new ProjectHistory(createDefaultProject())
+
+    history.execute('Set keyboard character base to 64', {
+      type: 'project/set-keyboard-character-base',
+      character: 64,
+    })
+
+    expect(history.project.keyboardCharacterBase).toBe(64)
+    history.undo()
+    expect(history.project.keyboardCharacterBase).toBe(0)
+    history.redo()
+    expect(history.project.keyboardCharacterBase).toBe(64)
+  })
+
   it('switches character size while preserving shared rows and supports undo', () => {
     const history = new ProjectHistory(
       createDefaultProject({ characterTemplate: 'blank' }),

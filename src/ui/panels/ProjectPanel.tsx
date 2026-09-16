@@ -13,7 +13,11 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
   const [backgroundCharacter, setBackgroundCharacter] = useState(
     String(project.backgroundCharacter),
   )
+  const [keyboardCharacterBase, setKeyboardCharacterBase] = useState(
+    String(project.keyboardCharacterBase),
+  )
   const hardware = getHardwareProfile(project.target.hardware)
+  const maximumKeyboardCharacterBase = hardware.character.count - 1
   const selectedPalette = hardware.palettes.find(
     (palette) => palette.id === project.target.paletteId,
   )
@@ -22,6 +26,10 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
   useEffect(
     () => setBackgroundCharacter(String(project.backgroundCharacter)),
     [project.backgroundCharacter],
+  )
+  useEffect(
+    () => setKeyboardCharacterBase(String(project.keyboardCharacterBase)),
+    [project.keyboardCharacterBase],
   )
 
   const commitProjectName = () => {
@@ -48,6 +56,24 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
     if (character !== project.backgroundCharacter) {
       session.execute(`Set background character to ${character}`, {
         type: 'project/set-background-character',
+        character,
+      })
+    }
+  }
+
+  const commitKeyboardCharacterBase = () => {
+    const character = Number(keyboardCharacterBase)
+    if (
+      !Number.isInteger(character) ||
+      character < 0 ||
+      character > maximumKeyboardCharacterBase
+    ) {
+      setKeyboardCharacterBase(String(project.keyboardCharacterBase))
+      return
+    }
+    if (character !== project.keyboardCharacterBase) {
+      session.execute(`Set keyboard character base to ${character}`, {
+        type: 'project/set-keyboard-character-base',
         character,
       })
     }
@@ -167,6 +193,31 @@ export function ProjectPanel({ instanceId }: { readonly instanceId: string }) {
                   event.currentTarget.blur()
                 } else if (event.key === 'Escape') {
                   setBackgroundCharacter(String(project.backgroundCharacter))
+                  event.currentTarget.blur()
+                }
+              }}
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>Keyboard character base</dt>
+          <dd>
+            <input
+              className="project-character-input"
+              type="number"
+              min={0}
+              max={maximumKeyboardCharacterBase}
+              step={1}
+              aria-label="Project keyboard character base"
+              title={`Offset for the keyboard map (0 to ${maximumKeyboardCharacterBase}); translated characters past ${hardware.character.count - 1} are ignored`}
+              value={keyboardCharacterBase}
+              onChange={(event) => setKeyboardCharacterBase(event.currentTarget.value)}
+              onBlur={commitKeyboardCharacterBase}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.currentTarget.blur()
+                } else if (event.key === 'Escape') {
+                  setKeyboardCharacterBase(String(project.keyboardCharacterBase))
                   event.currentTarget.blur()
                 }
               }}

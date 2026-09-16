@@ -28,4 +28,13 @@ describe('project creation', () => {
       (screen) => screen.characterRam.every((character) => character === 96),
     )).toBe(true)
   })
+
+  it('defaults the keyboard character base to zero and accepts any character slot', () => {
+    expect(createDefaultProject().keyboardCharacterBase).toBe(0)
+    expect(createDefaultProject({ keyboardCharacterBase: 255 }).keyboardCharacterBase)
+      .toBe(255)
+    expect(() => createDefaultProject({ keyboardCharacterBase: 256 })).toThrow(
+      'Keyboard character base must be an integer from 0 to 255',
+    )
+  })
 })

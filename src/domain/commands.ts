@@ -21,6 +21,7 @@ import { getHardwareProfile } from '../hardware'
 export type ProjectCommand =
   | RenameProjectCommand
   | SetBackgroundCharacterCommand
+  | SetKeyboardCharacterBaseCommand
   | SetGlobalColourCommand
   | SetPaletteCommand
   | SetScreenCellCommand
@@ -47,6 +48,11 @@ export interface RenameProjectCommand {
 
 export interface SetBackgroundCharacterCommand {
   readonly type: 'project/set-background-character'
+  readonly character: number
+}
+
+export interface SetKeyboardCharacterBaseCommand {
+  readonly type: 'project/set-keyboard-character-base'
   readonly character: number
 }
 
@@ -268,6 +274,18 @@ export function mutateProject(
         'Background character',
       )
       draft.backgroundCharacter = command.character
+      return
+    }
+
+    case 'project/set-keyboard-character-base': {
+      const hardware = getHardwareProfile(draft.target.hardware)
+      requireIntegerRange(
+        command.character,
+        0,
+        hardware.character.count - 1,
+        'Keyboard character base',
+      )
+      draft.keyboardCharacterBase = command.character
       return
     }
 

@@ -1,6 +1,7 @@
 import {
   PROJECT_FORMAT_VERSION,
   DEFAULT_BACKGROUND_CHARACTER,
+  DEFAULT_KEYBOARD_CHARACTER_BASE,
   MAX_PROJECT_SCREENS,
   MAX_LOGICAL_SCREEN_CELLS,
   MAX_TILE_CHAR_DIMENSION,
@@ -40,6 +41,7 @@ export interface CreateProjectOptions {
   readonly screenTemplate?: ScreenTemplate
   readonly screenCount?: number
   readonly backgroundCharacter?: number
+  readonly keyboardCharacterBase?: number
   readonly tileCharRows?: number
   readonly tileCharCols?: number
   readonly tileMapRows?: number
@@ -230,6 +232,18 @@ export function createDefaultProject(
       `Background character must be an integer from 0 to ${VIC20_HARDWARE_PROFILE.character.count - 1}`,
     )
   }
+  const keyboardCharacterBase =
+    options.keyboardCharacterBase ?? DEFAULT_KEYBOARD_CHARACTER_BASE
+  const maximumKeyboardCharacterBase = VIC20_HARDWARE_PROFILE.character.count - 1
+  if (
+    !Number.isInteger(keyboardCharacterBase) ||
+    keyboardCharacterBase < 0 ||
+    keyboardCharacterBase > maximumKeyboardCharacterBase
+  ) {
+    throw new RangeError(
+      `Keyboard character base must be an integer from 0 to ${maximumKeyboardCharacterBase}`,
+    )
+  }
   if (
     !Number.isInteger(screenCount) ||
     screenCount < 1 ||
@@ -278,6 +292,7 @@ export function createDefaultProject(
     formatVersion: PROJECT_FORMAT_VERSION,
     name: options.name ?? DEFAULT_PROJECT_NAME,
     backgroundCharacter,
+    keyboardCharacterBase,
     target: {
       hardware: VIC20_HARDWARE_PROFILE.id,
       videoStandard,
