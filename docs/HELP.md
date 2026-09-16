@@ -141,10 +141,13 @@ anchor and supplies the focus character to a synced Character editor.
 - Drag an existing selection to move it.
 - Hold Ctrl/Cmd or Option/Alt while dragging to copy it instead.
 - **Cut** copies the selection and clears its cells.
-- **Copy** stores characters, CHAR colours, and MC states in the local Screen
-  clipboard.
-- **Paste** writes at the selection's top-left cell and clips safely at the
-  logical screen edge.
+- **Copy** stores characters, CHAR colours, and MC states in the Screen
+  clipboard, and supplies the selection to the system clipboard when the
+  browser permits it. Ctrl/Cmd+C uses the browser's native copy event.
+- The **Paste** toolbar button pastes the locally copied cells at the
+  selection's top-left cell and clips safely at the logical screen edge.
+- **Ctrl/Cmd+V** on the Screen canvas pastes copied screen cells with their
+  attributes, or plain text copied from another application.
 - **Fill** writes the active character, CHAR colour, and MC state according to
   the Affects menu.
 - **Clear** writes the project's background character while preserving each
@@ -173,6 +176,14 @@ character base:
   and moves the cursor there.
 
 Typing and Backspace each create global undo entries.
+
+To paste text from another application, copy it, select the destination cell
+in the Screen canvas, and press **Ctrl/Cmd+V**. Text uses the same keyboard
+character base and CHAR colour as typing, with Hires state. Pasting starts at
+the selection's top-left cell. Newlines and wrapped lines return to that
+starting column; tabs become four spaces. Unsupported characters are ignored,
+and text stops at the bottom of the screen. The entire paste is one undo step.
+Text paste works on the QNAP HTTP site without clipboard-read permission.
 
 ### Draw mode
 
@@ -347,7 +358,7 @@ otherwise.
 - **Ctrl/Cmd+A** — Select the complete Screen.
 - **Ctrl/Cmd+X** — Cut the Screen selection.
 - **Ctrl/Cmd+C** — Copy the Screen selection.
-- **Ctrl/Cmd+V** — Paste at the Screen selection.
+- **Ctrl/Cmd+V** — Paste screen cells or external text at the Screen selection.
 - **Escape** — Clear the current Screen selection.
 - **Delete** — Clear the Screen selection.
 - **Backspace** — Clear the preceding typing cell.

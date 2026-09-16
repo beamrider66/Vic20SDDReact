@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent as ReactClipboardEvent,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -94,6 +95,12 @@ import {
   vic20ScreenCodeForKeyboardKey,
   type ScreenTypingCursor,
 } from '../screen/typing'
+import { createScreenTextPaste } from '../screen/textPaste'
+import {
+  copyScreenCellsThroughBrowser,
+  readSystemScreenClipboard,
+  writeSystemScreenClipboard,
+} from '../screen/systemClipboard'
 
 interface ScreenSelectionDrag {
   readonly pointerId: number
@@ -665,16 +672,16 @@ export function ScreenPanel({
     typingColourRef.current = 0
   }
 
-  const pasteClipboard = () => {
+  const pasteClipboard = (source = clipboard) => {
     if (
-      clipboard === undefined ||
+      source === undefined ||
       selection === undefined ||
       activeScreen === undefined
     ) {
       return
     }
     const commands = createPasteSelectionCommands(
-      clipboard,
+      source,
       affects,
       activeScreen.id,
       project.target.columns,
@@ -698,6 +705,65 @@ export function ScreenPanel({
       focusRow: destination.lastRow,
       focusColumn: destination.lastColumn,
     })
+  }
+
+  const handleScreenCopy = (
+    event: ReactClipboardEvent<HTMLCanvasElement>,
+    cut = false,
+  ) => {
+    const copied = copySelectionToClipboard()
+    if (copied === undefined) return
+    event.preventDefault()
+    writeSystemScreenClipboard(
+      event.clipboardData,
+      copied,
+      project.keyboardCharacterBase,
+    )
+    if (cut) cutSelectionToClipboard()
+  }
+
+  const copyThroughBrowser = (cut: boolean) => {
+    const canvas = canvasRef.current
+    const copied = copySelectionToClipboard()
+    if (canvas !== null && copied !== undefined) {
+      copyScreenCellsThroughBrowser(
+        canvas.ownerDocument,
+        copied,
+        project.keyboardCharacterBase,
+      )
+    }
+    if (cut) cutSelectionToClipboard()
+    canvas?.focus({ preventScroll: true })
+  }
+
+  const handleScreenPaste = (event: ReactClipboardEvent<HTMLCanvasElement>) => {
+    if (selection === undefined || activeScreen === undefined) return
+    const copiedCells = readSystemScreenClipboard(event.clipboardData)
+    if (copiedCells !== undefined) {
+      event.preventDefault()
+      pasteClipboard(copiedCells)
+      return
+    }
+    const text = event.clipboardData.getData('text/plain')
+    if (!text) return
+    event.preventDefault()
+    const characterColour = typingColourRef.current ?? tools.characterColour
+    const pasted = createScreenTextPaste(
+      text,
+      activeScreen.id,
+      project.target.columns,
+      project.target.rows,
+      selection,
+      project.keyboardCharacterBase,
+      characterColour,
+    )
+    if (pasted.commands.length === 0) return
+    typingColourRef.current = characterColour
+    session.execute(`Paste text on ${activeScreen.name}`, {
+      type: 'project/batch',
+      commands: pasted.commands,
+    })
+    moveTypingCursor(pasted.cursor)
   }
 
   const selectAllScreenCells = useCallback(() => {
@@ -760,16 +826,9 @@ export function ScreenPanel({
           selectAllScreenCells()
           return
         case 'c':
-          event.preventDefault()
-          copySelectionToClipboard()
-          return
         case 'x':
-          event.preventDefault()
-          cutSelectionToClipboard()
-          return
         case 'v':
-          event.preventDefault()
-          pasteClipboard()
+          // Let the browser supply its clipboard through copy/cut/paste events.
           return
         case 'z':
           event.preventDefault()
@@ -1274,7 +1333,7 @@ export function ScreenPanel({
               type="button"
               disabled={selection === undefined}
               title="Cut selection (Ctrl+X)"
-              onClick={cutSelectionToClipboard}
+              onClick={() => copyThroughBrowser(true)}
             >
               Cut
             </button>
@@ -1282,7 +1341,7 @@ export function ScreenPanel({
               type="button"
               disabled={selection === undefined}
               title="Copy selection (Ctrl+C)"
-              onClick={copySelectionToClipboard}
+              onClick={() => copyThroughBrowser(false)}
             >
               Copy
             </button>
@@ -1290,14 +1349,14 @@ export function ScreenPanel({
               className="paste-control"
               aria-label="Paste selection"
               title={clipboard === undefined
-                ? 'Copy or cut a selection first'
+                ? 'Copy cells first, or focus the screen and press Ctrl/Cmd+V to paste text'
                 : `${clipboard.columns}×${clipboard.rows} screen cells`}
             >
               <button
                 type="button"
                 disabled={selection === undefined || clipboard === undefined}
-                title={`Paste using Affects: ${describeScreenAffects(affects)} (Ctrl+V)`}
-                onClick={pasteClipboard}
+                title={`Paste copied screen cells using Affects: ${describeScreenAffects(affects)}; use Ctrl/Cmd+V on the screen for text`}
+                onClick={() => pasteClipboard()}
               >
                 Paste
               </button>
@@ -1449,6 +1508,9 @@ export function ScreenPanel({
               : selectionDragPreview.copy ? 'copy' : 'move'}
             style={interactionMode === 'draw' ? { cursor: drawCursor } : undefined}
             onKeyDown={handleScreenKeyDown}
+            onCopy={handleScreenCopy}
+            onCut={(event) => handleScreenCopy(event, true)}
+            onPaste={handleScreenPaste}
             onPointerDown={handlePointerDown}
             onContextMenu={(event) => {
               if (interactionMode === 'draw') {
@@ -1497,6 +1559,8 @@ export function ScreenPanel({
         the current CHAR colour, and Hires state; Enter and arrow keys move the
         cursor, Shift+arrows extend the selection, and Backspace clears the
         previous cell.
+        Ctrl/Cmd+V pastes text from other applications at the selection's
+        top-left cell as one undoable edit.
         Right-drag erases with background character {project.backgroundCharacter}. Hold Ctrl/Cmd to lock the stroke
         horizontally or vertically from its starting cell.
       </p>

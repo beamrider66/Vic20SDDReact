@@ -39,7 +39,7 @@ export function vic20ScreenCodeForKeyboardKey(
     return character <= 255 ? character : undefined
   }
   const upper = key.toUpperCase()
-  if (upper >= 'A' && upper <= 'Z') {
+  if (upper.length === 1 && upper >= 'A' && upper <= 'Z') {
     return translatedCharacter(upper.charCodeAt(0) - 64)
   }
   if (key === '@') {

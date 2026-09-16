@@ -1,6 +1,6 @@
 # Migration status
 
-Last updated: 26 August 2026
+Last updated: 16 September 2026
 
 ## Current milestone
 
@@ -183,6 +183,10 @@ The first Stage 4 bitmap slice is now integrated.
   64-character VIC typing map can target character ranges starting from 0 to
   255, ignoring translated indices beyond 255. Native and legacy files preserve
   it; older files default to 0.
+- Added native clipboard events to the Screen canvas: Ctrl/Cmd+V accepts text
+  from other applications, preserves line breaks, wraps and clips safely, and
+  commits one undoable Hires transaction using the project's keyboard base.
+  Native copy/cut also preserves cell attributes for subsequent screen pastes.
 - Simplified the Character toolbar to Sync, character index, and a Multicolour
   toggle; removed zoom and redundant Screen/Character panel title rows.
 - Collapsed Sync, character index, Multicolour, and the four pixel-source choices
@@ -295,7 +299,7 @@ At this milestone:
 
 ```text
 npm.cmd run typecheck  passes
-npm.cmd test           231 tests pass
+npm.cmd test           247 tests pass
 npm.cmd run build      passes
 npm audit              0 vulnerabilities reported during install
 ```
