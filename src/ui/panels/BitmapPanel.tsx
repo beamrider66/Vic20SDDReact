@@ -18,7 +18,9 @@ import {
 import {
   createBitmapWriteCommands,
   createBitmapFillBuffer,
+  bitmapCoordinatesUseMulticolourPixels,
   bitmapSelectionIsMulticolour,
+  bitmapSurfaceSize,
   bitmapRectContainsPoint,
   createBitmapDropCommands,
   dragBitmapRectToPoint,
@@ -164,14 +166,20 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
   const [previewRows, setPreviewRows] = useState<ReadonlyMap<number, readonly number[]>>(
     () => new Map(),
   )
-  const nativeWidth = (viewport?.columns ?? 1) * hardware.character.width
+  const canvasWidth = (viewport?.columns ?? 1) * hardware.character.width
   const nativeHeight = (viewport?.rows ?? 1) * project.target.characterHeight
+  const logicalWidth = valid && screen !== undefined && parsed !== undefined
+    ? bitmapSurfaceSize(project, screen, parsed).width
+    : canvasWidth
+  const multicolourCoordinates = valid && screen !== undefined && parsed !== undefined
+    ? bitmapCoordinatesUseMulticolourPixels(project, screen, parsed)
+    : false
   const fullSelection = useMemo<BitmapRect>(() => ({
     x: 0,
     y: 0,
-    width: nativeWidth,
+    width: logicalWidth,
     height: nativeHeight,
-  }), [nativeHeight, nativeWidth])
+  }), [logicalWidth, nativeHeight])
   const bitmapIsMulticolour = valid && screen !== undefined && parsed !== undefined
     ? bitmapSelectionIsMulticolour(project, screen, parsed, selection)
     : false
@@ -202,6 +210,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     parsed?.firstColumn,
     parsed?.lastColumn,
     project.target.characterHeight,
+    multicolourCoordinates,
   ])
 
   useEffect(() => {
@@ -254,18 +263,21 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
   ): BitmapPoint | undefined => {
     const bounds = event.currentTarget.getBoundingClientRect()
     const x = Math.floor(
-      (event.clientX - bounds.left) * (event.currentTarget.width / bounds.width),
+      (event.clientX - bounds.left) * (logicalWidth / bounds.width),
     )
     const y = Math.floor(
       (event.clientY - bounds.top) * (event.currentTarget.height / bounds.height),
     )
-    return x >= 0 && y >= 0 && x < nativeWidth && y < nativeHeight
+    return x >= 0 && y >= 0 && x < logicalWidth && y < nativeHeight
       ? { x, y }
       : undefined
   }
 
   const paintPoint = (stroke: BitmapPaintStroke, point: BitmapPoint) => {
-    const cellColumn = Math.floor(point.x / hardware.character.width)
+    const pixelColumnsPerCell = multicolourCoordinates
+      ? hardware.character.width / 2
+      : hardware.character.width
+    const cellColumn = Math.floor(point.x / pixelColumnsPerCell)
     const cellRow = Math.floor(point.y / project.target.characterHeight)
     const screenColumn = parsed.firstColumn + cellColumn
     const screenRow = parsed.firstRow + cellRow
@@ -280,7 +292,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
       stroke.rows.set(characterIndex, rows)
     }
     const characterRow = point.y % project.target.characterHeight
-    const physicalColumn = point.x % hardware.character.width
+    const localPixelColumn = point.x % pixelColumnsPerCell
     const current = rows[characterRow] ?? 0
     const multicolour = decodeColourCell(
       hardware,
@@ -288,11 +300,13 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     ).multicolour
     const selector = pixelSourceValue(hardware, stroke.source)
     if (multicolour) {
-      const pixelColumn = Math.floor(physicalColumn / 2)
+      const pixelColumn = multicolourCoordinates
+        ? localPixelColumn
+        : Math.floor(localPixelColumn / 2)
       const shift = hardware.character.width - 2 - pixelColumn * 2
       rows[characterRow] = (current & ~(0b11 << shift)) | (selector << shift)
     } else {
-      const mask = 1 << (hardware.character.width - 1 - physicalColumn)
+      const mask = 1 << (hardware.character.width - 1 - localPixelColumn)
       rows[characterRow] = selector >= 2 ? current | mask : current & ~mask
     }
   }
@@ -393,7 +407,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
     applyBuffer(
       `${BITMAP_OPERATION_LABELS[action]} ${currentSelection.width} × ${currentSelection.height} pixels`,
       currentSelection,
-      transformBitmapBuffer(sourceBuffer, action),
+      transformBitmapBuffer(sourceBuffer, action, multicolourCoordinates),
     )
   }
 
@@ -420,29 +434,30 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
   }
 
   const selectionStyle = selection === undefined ? undefined : {
-    left: `${(selection.x / nativeWidth) * 100}%`,
+    left: `${(selection.x / logicalWidth) * 100}%`,
     top: `${(selection.y / nativeHeight) * 100}%`,
-    width: `${(selection.width / nativeWidth) * 100}%`,
+    width: `${(selection.width / logicalWidth) * 100}%`,
     height: `${(selection.height / nativeHeight) * 100}%`,
   }
   const selectionAnchorStyle = selection === undefined || selectionAnchor === undefined
     ? undefined
     : {
-        left: `${(selectionAnchor.x / nativeWidth) * 100}%`,
+        left: `${(selectionAnchor.x / logicalWidth) * 100}%`,
         top: `${(selectionAnchor.y / nativeHeight) * 100}%`,
-        width: `${100 / nativeWidth}%`,
+        width: `${100 / logicalWidth}%`,
         height: `${100 / nativeHeight}%`,
       }
   const selectionDragStyle = selectionDragPreview === undefined ? undefined : {
-    left: `${(selectionDragPreview.destination.x / nativeWidth) * 100}%`,
+    left: `${(selectionDragPreview.destination.x / logicalWidth) * 100}%`,
     top: `${(selectionDragPreview.destination.y / nativeHeight) * 100}%`,
-    width: `${(selectionDragPreview.destination.width / nativeWidth) * 100}%`,
+    width: `${(selectionDragPreview.destination.width / logicalWidth) * 100}%`,
     height: `${(selectionDragPreview.destination.height / nativeHeight) * 100}%`,
   }
   const canRotate = selection !== undefined && selection.width === selection.height
-  const canFlipMulticolour = selection !== undefined &&
-    selection.x % 2 === 0 &&
-    selection.width % 2 === 0
+  const canFlipMulticolour = selection !== undefined && bitmapIsMulticolour &&
+    (multicolourCoordinates || (
+      selection.x % 2 === 0 && selection.width % 2 === 0
+    ))
 
   return (
     <section className="bitmap-panel">
@@ -572,17 +587,15 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
           <div
             className="bitmap-canvas-layer"
             style={{
-              '--bitmap-aspect-ratio': `${nativeWidth} / ${nativeHeight}`,
+              '--bitmap-aspect-ratio': `${canvasWidth} / ${nativeHeight}`,
               '--bitmap-cell-width': `${100 / viewport.columns}%`,
               '--bitmap-cell-height': `${100 / viewport.rows}%`,
-              '--bitmap-pixel-width': `${100 / nativeWidth}%`,
-              '--bitmap-pixel-height': `${100 / nativeHeight}%`,
             } as CSSProperties}
           >
             <canvas
               ref={canvasRef}
               tabIndex={0}
-              width={nativeWidth}
+              width={canvasWidth}
               height={nativeHeight}
               data-interaction-mode={interactionMode}
               aria-label={`Bitmap selection from ${screen.name}: row ${parsed.firstRow} to ${parsed.lastRow}, column ${parsed.firstColumn} to ${parsed.lastColumn}`}
@@ -652,7 +665,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
                         selectionDrag.source,
                         selectionDrag.grabbed,
                         point,
-                        nativeWidth,
+                        logicalWidth,
                         nativeHeight,
                       )
                       selectionDrag.copy = event.ctrlKey || event.metaKey
@@ -667,7 +680,7 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
                           ? squareFocus(
                               selectionDrag.anchor,
                               point,
-                              nativeWidth,
+                              logicalWidth,
                               nativeHeight,
                             )
                           : point,
@@ -740,7 +753,34 @@ export function BitmapPanel({ config }: { readonly config: unknown }) {
                 finishPaintStroke(event.pointerId)
               }}
             />
-            {showPixelGrid ? <div className="bitmap-pixel-grid" aria-hidden="true" /> : null}
+            {showPixelGrid ? (
+              <div className="bitmap-pixel-grid" aria-hidden="true">
+                {Array.from({ length: viewport.rows }, (_, cellRow) =>
+                  Array.from({ length: viewport.columns }, (_, cellColumn) => {
+                    const screenCellIndex =
+                      (parsed.firstRow + cellRow) * project.target.columns +
+                      parsed.firstColumn + cellColumn
+                    const multicolour = decodeColourCell(
+                      hardware,
+                      screen.colourRam[screenCellIndex] ?? 0,
+                    ).multicolour
+                    return (
+                      <div
+                        key={`${cellRow}-${cellColumn}`}
+                        className="bitmap-pixel-grid-cell"
+                        style={{
+                          left: `${(cellColumn / viewport.columns) * 100}%`,
+                          top: `${(cellRow / viewport.rows) * 100}%`,
+                          width: `${100 / viewport.columns}%`,
+                          height: `${100 / viewport.rows}%`,
+                          '--bitmap-pixel-width': multicolour ? '25%' : '12.5%',
+                        } as CSSProperties}
+                      />
+                    )
+                  }),
+                )}
+              </div>
+            ) : null}
             {showCharacterGrid ? <div className="bitmap-character-grid" aria-hidden="true" /> : null}
             {selectionStyle === undefined ? null : (
               <div

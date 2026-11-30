@@ -1,7 +1,11 @@
 import { decodeColourCell, pixelSourceValue } from '../../domain/colour'
 import type { PixelColourSource, ProjectSnapshot } from '../../domain/types'
 import { getHardwarePalette, getHardwareProfile } from '../../hardware'
-import type { BitmapBuffer, BitmapRect } from './bitmapOperations'
+import {
+  bitmapCoordinatesUseMulticolourPixels,
+  type BitmapBuffer,
+  type BitmapRect,
+} from './bitmapOperations'
 import type { BitmapEditorConfig } from './bitmapSelection'
 
 interface RgbaPixels { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray }
@@ -27,12 +31,20 @@ export function convertImageToBitmapBuffer(
   const work = Array.from(image.data, Number)
   const bits = Array.from({ length: image.width * image.height }, () => 0)
   const sources: readonly PixelColourSource[] = ['background', 'border', 'character', 'auxiliary']
+  const multicolourCoordinates = bitmapCoordinatesUseMulticolourPixels(
+    project,
+    screen,
+    config,
+  )
+  const pixelColumnsPerCell = multicolourCoordinates
+    ? hardware.character.width / 2
+    : hardware.character.width
 
   for (let y = 0; y < image.height; y += 1) {
     for (let x = 0; x < image.width; x += 1) {
       const absoluteX = selection.x + x
       const absoluteY = selection.y + y
-      const cellColumn = Math.floor(absoluteX / hardware.character.width)
+      const cellColumn = Math.floor(absoluteX / pixelColumnsPerCell)
       const cellRow = Math.floor(absoluteY / project.target.characterHeight)
       const cellIndex = (config.firstRow + cellRow) * project.target.columns +
         config.firstColumn + cellColumn
@@ -54,7 +66,9 @@ export function convertImageToBitmapBuffer(
       })
       const source = allowed[best]!
       const selector = pixelSourceValue(hardware, source)
-      if (colourCell.multicolour) {
+      if (multicolourCoordinates) {
+        bits[y * image.width + x] = selector
+      } else if (colourCell.multicolour) {
         bits[y * image.width + x] =
           (selector >> (1 - (absoluteX % 2))) & 1
       } else {

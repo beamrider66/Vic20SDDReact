@@ -1680,10 +1680,16 @@ select {
 }
 
 .bitmap-pixel-grid {
+  overflow: hidden;
+}
+
+.bitmap-pixel-grid-cell {
+  position: absolute;
+  pointer-events: none;
   background-image:
     linear-gradient(to right, rgb(100 108 124 / 38%) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(100 108 124 / 38%) 1px, transparent 1px);
-  background-size: var(--bitmap-pixel-width) var(--bitmap-pixel-height);
+  background-size: var(--bitmap-pixel-width) 100%, 100% 12.5%;
 }
 
 .bitmap-character-grid {

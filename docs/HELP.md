@@ -318,6 +318,10 @@ Each tile follows its screen cell's character number, CHAR colour, and MC state.
 Reused character numbers remain linked, so painting one shared character changes
 every place where it is used.
 
+When every cell in the opened range is in MC mode, each character uses a 4 × 8
+logical pixel grid. Selection, painting, transforms, copy/paste, and image import
+use those four wide pixels per row; each logical pixel edits one two-bit selector.
+
 ### Bitmap drawing and selection
 
 - **Select** drags a pixel rectangle. Hold Ctrl/Cmd to constrain it to a square.

@@ -15,6 +15,28 @@ import {
   legacyProjectNameFromFileName,
 } from './projectFiles'
 
+interface ProjectFileWritable {
+  write(data: string): Promise<void>
+  close(): Promise<void>
+  abort?(): Promise<void>
+}
+
+interface NativeProjectFileHandle {
+  readonly name: string
+  getFile(): Promise<File>
+  createWritable(): Promise<ProjectFileWritable>
+}
+
+interface NativeProjectPickerWindow extends Window {
+  showOpenFilePicker?: (options: {
+    multiple: false
+    types: Array<{
+      description: string
+      accept: Record<string, string[]>
+    }>
+  }) => Promise<NativeProjectFileHandle[]>
+}
+
 export function ProjectMenu() {
   const session = useProjectSession()
   const { isDirty, project } = useProjectSessionSnapshot()
@@ -22,7 +44,14 @@ export function ProjectMenu() {
   const nativeFileInputRef = useRef<HTMLInputElement>(null)
   const legacyFileInputRef = useRef<HTMLInputElement>(null)
   const minigrafikFileInputRef = useRef<HTMLInputElement>(null)
+  const openedNativeFileHandleRef = useRef<NativeProjectFileHandle | null>(null)
+  const [openedNativeFileName, setOpenedNativeFileName] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+
+  const clearOpenedNativeFile = () => {
+    openedNativeFileHandleRef.current = null
+    setOpenedNativeFileName(null)
+  }
 
   useEffect(() => {
     if (!open) {
@@ -62,12 +91,13 @@ export function ProjectMenu() {
       return
     }
     session.startNewProject(createDefaultProject())
+    clearOpenedNativeFile()
   }
 
   const saveProject = async (ownerDocument: Document) => {
     const ownerWindow = ownerDocument.defaultView
     let saveName = project.name.trim()
-    if (saveName === DEFAULT_PROJECT_NAME) {
+    if (saveName === DEFAULT_PROJECT_NAME && openedNativeFileName === null) {
       const enteredName = ownerWindow?.prompt(
         'Name this project before saving.',
         '',
@@ -88,7 +118,24 @@ export function ProjectMenu() {
     const projectToSave = structuredClone(project) as ProjectState
     projectToSave.name = saveName
     try {
-      await downloadProjectFile(ownerDocument, projectToSave)
+      const openedFileHandle = openedNativeFileHandleRef.current
+      if (openedFileHandle !== null) {
+        const { serializeProjectFile } = await import('../io/native/projectFile')
+        const writable = await openedFileHandle.createWritable()
+        try {
+          await writable.write(serializeProjectFile(projectToSave))
+          await writable.close()
+        } catch (error) {
+          await writable.abort?.()
+          throw error
+        }
+      } else {
+        await downloadProjectFile(
+          ownerDocument,
+          projectToSave,
+          openedNativeFileName ?? undefined,
+        )
+      }
       session.markSaved()
     } catch (error) {
       ownerWindow?.alert(
@@ -97,14 +144,12 @@ export function ProjectMenu() {
     }
   }
 
-  const loadProject = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget
-    const file = input.files?.[0]
-    input.value = ''
-    if (file === undefined) {
-      return
-    }
-    const ownerWindow = input.ownerDocument.defaultView
+  const loadNativeProjectFile = async (
+    file: File,
+    ownerDocument: Document,
+    fileHandle: NativeProjectFileHandle | null,
+  ) => {
+    const ownerWindow = ownerDocument.defaultView
     try {
       const { parseProjectFile } = await import('../io/native/projectFile')
       const loadedProject = parseProjectFile(await file.text())
@@ -118,7 +163,49 @@ export function ProjectMenu() {
         return
       }
       session.startNewProject(loadedProject)
+      openedNativeFileHandleRef.current = fileHandle
+      setOpenedNativeFileName(fileHandle?.name ?? file.name)
     } catch (error) {
+      ownerWindow?.alert(
+        error instanceof Error ? error.message : 'Unable to load project file.',
+      )
+    }
+  }
+
+  const loadProject = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (file !== undefined) {
+      await loadNativeProjectFile(file, input.ownerDocument, null)
+    }
+  }
+
+  const pickNativeProjectFile = async (ownerDocument: Document) => {
+    const ownerWindow = ownerDocument.defaultView as NativeProjectPickerWindow | null
+    if (ownerWindow?.showOpenFilePicker === undefined) {
+      nativeFileInputRef.current?.click()
+      return
+    }
+    try {
+      const [fileHandle] = await ownerWindow.showOpenFilePicker({
+        multiple: false,
+        types: [{
+          description: 'VIC-20 SDD project',
+          accept: { 'application/json': ['.json'] },
+        }],
+      })
+      if (fileHandle !== undefined) {
+        await loadNativeProjectFile(
+          await fileHandle.getFile(),
+          ownerDocument,
+          fileHandle,
+        )
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return
+      }
       ownerWindow?.alert(
         error instanceof Error ? error.message : 'Unable to load project file.',
       )
@@ -150,6 +237,7 @@ export function ProjectMenu() {
         return
       }
       session.startNewProject(imported.project)
+      clearOpenedNativeFile()
       if (imported.warnings.length > 0) {
         ownerWindow?.console.warn(
           'Legacy project imported with warnings:',
@@ -189,6 +277,7 @@ export function ProjectMenu() {
       type: 'project/replace',
       project: createMinigrafikProject(project),
     })
+    clearOpenedNativeFile()
   }
 
   const exportMinigrafik = async (ownerDocument: Document) => {
@@ -225,6 +314,7 @@ export function ProjectMenu() {
         return
       }
       session.startNewProject(loadedProject)
+      clearOpenedNativeFile()
     } catch (error) {
       ownerWindow?.alert(
         error instanceof Error ? error.message : 'Unable to load MINIGRAFIK file.',
@@ -261,9 +351,9 @@ export function ProjectMenu() {
             role="menuitem"
             type="button"
             title="Load a native VIC-20 SDD project file"
-            onClick={() => {
+            onClick={(event) => {
               setOpen(false)
-              nativeFileInputRef.current?.click()
+              void pickNativeProjectFile(event.currentTarget.ownerDocument)
             }}
           >
             Load...

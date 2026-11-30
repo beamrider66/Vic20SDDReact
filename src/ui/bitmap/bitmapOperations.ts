@@ -17,6 +17,7 @@ export interface BitmapRect extends BitmapPoint {
 export interface BitmapBuffer {
   readonly width: number
   readonly height: number
+  /** Hires entries are bits; all-MC surfaces store one 0..3 selector per pixel. */
   readonly bits: readonly number[]
 }
 
@@ -35,13 +36,38 @@ export type BitmapOperation =
 
 type BitmapScreen = ProjectSnapshot['screens'][number]
 
+export function bitmapCoordinatesUseMulticolourPixels(
+  project: ProjectSnapshot,
+  screen: BitmapScreen,
+  config: BitmapEditorConfig,
+): boolean {
+  const hardware = getHardwareProfile(project.target.hardware)
+  for (let row = config.firstRow; row <= config.lastRow; row += 1) {
+    for (let column = config.firstColumn; column <= config.lastColumn; column += 1) {
+      const cellIndex = row * project.target.columns + column
+      if (!decodeColourCell(hardware, screen.colourRam[cellIndex] ?? 0).multicolour) {
+        return false
+      }
+    }
+  }
+  return true
+}
+
 export function bitmapSurfaceSize(
   project: ProjectSnapshot,
+  screen: BitmapScreen,
   config: BitmapEditorConfig,
 ): { readonly width: number; readonly height: number } {
   const hardware = getHardwareProfile(project.target.hardware)
+  const pixelColumnsPerCell = bitmapCoordinatesUseMulticolourPixels(
+    project,
+    screen,
+    config,
+  )
+    ? hardware.character.width / 2
+    : hardware.character.width
   return {
-    width: (config.lastColumn - config.firstColumn + 1) * hardware.character.width,
+    width: (config.lastColumn - config.firstColumn + 1) * pixelColumnsPerCell,
     height: (config.lastRow - config.firstRow + 1) * project.target.characterHeight,
   }
 }
@@ -53,11 +79,18 @@ export function bitmapSelectionIsMulticolour(
   rect?: BitmapRect,
 ): boolean {
   const hardware = getHardwareProfile(project.target.hardware)
-  const firstColumn = config.firstColumn + Math.floor((rect?.x ?? 0) / hardware.character.width)
+  const pixelColumnsPerCell = bitmapCoordinatesUseMulticolourPixels(
+    project,
+    screen,
+    config,
+  )
+    ? hardware.character.width / 2
+    : hardware.character.width
+  const firstColumn = config.firstColumn + Math.floor((rect?.x ?? 0) / pixelColumnsPerCell)
   const lastColumn = rect === undefined
     ? config.lastColumn
     : config.firstColumn + Math.floor(
-        (rect.x + rect.width - 1) / hardware.character.width,
+        (rect.x + rect.width - 1) / pixelColumnsPerCell,
       )
   const firstRow = config.firstRow + Math.floor(
     (rect?.y ?? 0) / project.target.characterHeight,
@@ -134,7 +167,7 @@ export function createBitmapDropCommands(
   if (source.x === destination.x && source.y === destination.y) {
     return []
   }
-  const surface = bitmapSurfaceSize(project, config)
+  const surface = bitmapSurfaceSize(project, screen, config)
   const fullRect = { x: 0, y: 0, ...surface }
   const output = readBitmapBuffer(project, screen, config, fullRect)
   const moved = cropBitmapBuffer(output, source)
@@ -167,18 +200,33 @@ function bitLocation(
   config: BitmapEditorConfig,
   x: number,
   y: number,
+  multicolourCoordinates: boolean,
 ) {
   const hardware = getHardwareProfile(project.target.hardware)
-  const cellColumn = Math.floor(x / hardware.character.width)
+  const pixelColumnsPerCell = multicolourCoordinates
+    ? hardware.character.width / 2
+    : hardware.character.width
+  const cellColumn = Math.floor(x / pixelColumnsPerCell)
   const cellRow = Math.floor(y / project.target.characterHeight)
   const screenColumn = config.firstColumn + cellColumn
   const screenRow = config.firstRow + cellRow
   const cellIndex = screenRow * project.target.columns + screenColumn
+  const multicolour = decodeColourCell(
+    hardware,
+    screen.colourRam[cellIndex] ?? 0,
+  ).multicolour
+  const localPixelColumn = x % pixelColumnsPerCell
   return {
     cellIndex,
     characterIndex: screen.characterRam[cellIndex] ?? 0,
     characterRow: y % project.target.characterHeight,
-    mask: 1 << (hardware.character.width - 1 - (x % hardware.character.width)),
+    multicolourCoordinates,
+    multicolour,
+    selectorShift: hardware.character.width - 2 -
+      (multicolourCoordinates
+        ? localPixelColumn
+        : Math.floor(localPixelColumn / 2)) * 2,
+    mask: 1 << (hardware.character.width - 1 - localPixelColumn),
   }
 }
 
@@ -190,19 +238,29 @@ export function createBitmapFillBuffer(
   source: PixelColourSource,
 ): BitmapBuffer {
   const hardware = getHardwareProfile(project.target.hardware)
+  const multicolourCoordinates = bitmapCoordinatesUseMulticolourPixels(
+    project,
+    screen,
+    config,
+  )
   const selector = pixelSourceValue(hardware, source)
   const bits: number[] = []
   for (let row = 0; row < rect.height; row += 1) {
     for (let column = 0; column < rect.width; column += 1) {
       const x = rect.x + column
-      const location = bitLocation(project, screen, config, x, rect.y + row)
-      const multicolour = decodeColourCell(
-        hardware,
-        screen.colourRam[location.cellIndex] ?? 0,
-      ).multicolour
-      bits.push(multicolour
-        ? (selector >> (1 - (x % hardware.character.width) % 2)) & 1
-        : selector >= 2 ? 1 : 0)
+      const location = bitLocation(
+        project,
+        screen,
+        config,
+        x,
+        rect.y + row,
+        multicolourCoordinates,
+      )
+      bits.push(location.multicolourCoordinates
+        ? selector
+        : location.multicolour
+          ? (selector >> (1 - (x % hardware.character.width) % 2)) & 1
+          : selector >= 2 ? 1 : 0)
     }
   }
   return { width: rect.width, height: rect.height, bits }
@@ -214,7 +272,12 @@ export function readBitmapBuffer(
   config: BitmapEditorConfig,
   rect: BitmapRect,
 ): BitmapBuffer {
-  const surface = bitmapSurfaceSize(project, config)
+  const surface = bitmapSurfaceSize(project, screen, config)
+  const multicolourCoordinates = bitmapCoordinatesUseMulticolourPixels(
+    project,
+    screen,
+    config,
+  )
   if (!bitmapRectContains({ x: 0, y: 0, ...surface }, rect)) {
     throw new RangeError('Bitmap selection is outside the observed screen range')
   }
@@ -227,10 +290,13 @@ export function readBitmapBuffer(
         config,
         rect.x + column,
         rect.y + row,
+        multicolourCoordinates,
       )
       const rowValue = project.characters[location.characterIndex]
         ?.rows[location.characterRow] ?? 0
-      bits.push((rowValue & location.mask) === 0 ? 0 : 1)
+      bits.push(location.multicolourCoordinates
+        ? (rowValue >> location.selectorShift) & 0b11
+        : (rowValue & location.mask) === 0 ? 0 : 1)
     }
   }
   return { width: rect.width, height: rect.height, bits }
@@ -261,7 +327,12 @@ export function createBitmapWriteCommands(
   origin: BitmapPoint,
   buffer: BitmapBuffer,
 ): readonly ReplaceCharacterBitmapCommand[] {
-  const surface = bitmapSurfaceSize(project, config)
+  const surface = bitmapSurfaceSize(project, screen, config)
+  const multicolourCoordinates = bitmapCoordinatesUseMulticolourPixels(
+    project,
+    screen,
+    config,
+  )
   const changedRows = new Map<number, number[]>()
   for (let row = 0; row < buffer.height; row += 1) {
     const y = origin.y + row
@@ -274,7 +345,14 @@ export function createBitmapWriteCommands(
         continue
       }
       const bit = buffer.bits[row * buffer.width + column] ?? 0
-      const location = bitLocation(project, screen, config, x, y)
+      const location = bitLocation(
+        project,
+        screen,
+        config,
+        x,
+        y,
+        multicolourCoordinates,
+      )
       const character = project.characters[location.characterIndex]
       if (character === undefined) {
         continue
@@ -284,9 +362,15 @@ export function createBitmapWriteCommands(
         changedRows.set(location.characterIndex, rows)
       }
       const current = rows[location.characterRow] ?? 0
-      rows[location.characterRow] = bit === 0
-        ? current & ~location.mask
-        : current | location.mask
+      if (location.multicolourCoordinates) {
+        const mask = 0b11 << location.selectorShift
+        rows[location.characterRow] =
+          (current & ~mask) | ((bit & 0b11) << location.selectorShift)
+      } else {
+        rows[location.characterRow] = bit === 0
+          ? current & ~location.mask
+          : current | location.mask
+      }
     }
   }
   return [...changedRows.entries()]
@@ -331,16 +415,30 @@ function rotateRows(
 export function transformBitmapBuffer(
   buffer: BitmapBuffer,
   operation: BitmapOperation,
+  multicolourPixels = false,
 ): BitmapBuffer {
   const rows = rowsFromBuffer(buffer)
   switch (operation) {
     case 'clear':
       return { ...buffer, bits: buffer.bits.map(() => 0) }
     case 'invert':
-      return { ...buffer, bits: buffer.bits.map((bit) => bit === 0 ? 1 : 0) }
+      return {
+        ...buffer,
+        bits: buffer.bits.map((pixel) => multicolourPixels
+          ? pixel ^ 0b11
+          : pixel === 0 ? 1 : 0),
+      }
     case 'flip-horizontal':
+      if (multicolourPixels) {
+        return bufferFromRows(rows.map((row) => row.reverse().map((pixel) =>
+          ((pixel & 0b01) << 1) | ((pixel & 0b10) >> 1),
+        )))
+      }
       return bufferFromRows(rows.map((row) => [...row].reverse()))
     case 'flip-horizontal-multicolour':
+      if (multicolourPixels) {
+        return bufferFromRows(rows.map((row) => [...row].reverse()))
+      }
       if (buffer.width % 2 !== 0) {
         throw new RangeError('MC horizontal flip requires an even selection width')
       }

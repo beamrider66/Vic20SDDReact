@@ -81,12 +81,13 @@ export async function downloadMinigrafikFile(
 export async function downloadProjectFile(
   ownerDocument: Document,
   project: ProjectSnapshot,
+  fileName = projectDownloadFileName(project.name),
 ): Promise<void> {
   const { serializeProjectFile } = await import('../io/native/projectFile')
   downloadTextFile(
     ownerDocument,
     serializeProjectFile(project),
-    projectDownloadFileName(project.name),
+    fileName,
     'application/json;charset=utf-8',
   )
 }
